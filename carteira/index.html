@@ -869,7 +869,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
 
         <section class="section" id="resumo" data-nav="Resumo">
           <div class="head">
-            <h2>A carteira hoje, contra o CDI e o Ibovespa.</h2>
+            <h2>A carteira hoje, contra o CDI, o Ibovespa e a inflação.</h2>
           </div>
           <section class="stats">
             <div class="stat"><span class="stat__fig" id="k-lucro">—</span><span class="stat__label">Lucro consolidado</span></div>
@@ -880,6 +880,11 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             <div class="stat"><span class="stat__fig" id="k-ret-p">—</span><span class="stat__label">Retorno no período</span></div>
             <div class="stat"><span class="stat__fig" id="k-cdi-p">—</span><span class="stat__label">CDI no período</span></div>
             <div class="stat"><span class="stat__fig" id="k-ibov-p">—</span><span class="stat__label">Ibov no período</span></div>
+          </section>
+          <section class="stats" aria-live="polite">
+            <div class="stat"><span class="stat__fig" id="k-real-p">—</span><span class="stat__label" id="l-real-p">Ganho real da carteira</span></div>
+            <div class="stat"><span class="stat__fig" id="k-ipca-p">—</span><span class="stat__label" id="l-ipca-p">IPCA no período</span></div>
+            <div class="stat"><span class="stat__fig" id="k-cdireal-p">—</span><span class="stat__label">Ganho real do CDI</span></div>
           </section>
           <figure class="chart">
             <figcaption class="chart__cap" id="cap-curva">Carteira, CDI e Ibov desde o início<small>Base 100 no primeiro mês</small></figcaption>
@@ -1836,7 +1841,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
       window.__renderPainel = function (D) {
         var K = D.kpis || {};
         var ANO = String(D.asof || "").split("/")[2] || "Ano";
-        var C = { carteira: "var(--chart-ink)", cdi: "var(--chart-6)", ibov: "var(--chart-3)", compra: "var(--chart-6)", venda: "var(--chart-3)" };
+        var C = { carteira: "var(--chart-ink)", cdi: "var(--chart-6)", ibov: "var(--chart-3)", ipca: "var(--chart-4)", compra: "var(--chart-6)", venda: "var(--chart-3)" };
         var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
         // formatting, pt-BR
@@ -1907,12 +1912,13 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
             datasets: [
               { label: "Carteira", data: [], borderColor: C.carteira, borderWidth: 2 },
               { label: "CDI", data: [], borderColor: C.cdi },
-              { label: "Ibov", data: [], borderColor: C.ibov }
+              { label: "Ibov", data: [], borderColor: C.ibov },
+              { label: "IPCA", data: [], borderColor: C.ipca, borderDash: [4, 3], spanGaps: false }
             ]
           },
           options: {
             interaction: { mode: "index", intersect: false },
-            plugins: { legend: { display: false }, datalabels: Hark.labels.ends, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + num(c.raw, 1); } } } }
+            plugins: { legend: { display: false }, datalabels: Hark.labels.ends, tooltip: { callbacks: { label: function (c) { return c.dataset.label + ": " + (c.raw == null ? "—" : num(c.raw, 1)); } } } }
           }
         });
         function drawCurva() {
@@ -1920,15 +1926,19 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           var ini = addM(periodo.de, -1);
           var rows = cb.filter(function (d) { return d.mes >= ini && d.mes <= periodo.ate; });
           var b = rows[0];
-          var reb = function (k) { return rows.map(function (d) { return +((d[k] / b[k]) * 100).toFixed(1); }); };
+          var reb = function (k) { return rows.map(function (d) { return (d[k] == null || b[k] == null) ? null : +((d[k] / b[k]) * 100).toFixed(1); }); };
           chCurva.data.labels = rows.map(function (d) { return mesLabel(d.mes); });
           chCurva.data.datasets[0].data = b ? reb("carteira") : [];
           chCurva.data.datasets[1].data = b ? reb("cdi") : [];
           chCurva.data.datasets[2].data = b ? reb("ibov") : [];
+          chCurva.data.datasets[3].data = b ? reb("ipca") : [];
           chCurva.update();
           if (rows.length > 1) {
             var n = rows.length - 1, f = function (k) { return num(chCurva.data.datasets[k].data[n], 1); };
-            $("cap-curva").innerHTML = "Carteira em " + f(0) + ", CDI em " + f(1) + " e Ibov em " + f(2) + "<small>Base 100 no fim de " + esc(mesLongo(b.mes)) + " · até " + esc(mesLongo(rows[n].mes)) + "</small>";
+            var ipD = chCurva.data.datasets[3].data, ni = -1;
+            for (var q = ipD.length - 1; q >= 1; q--) { if (ipD[q] != null) { ni = q; break; } }
+            var ipTxt = ni > 0 ? ", IPCA em " + num(ipD[ni], 1) + (ni < n ? " (até " + esc(mesLabel(rows[ni].mes)) + ")" : "") : "";
+            $("cap-curva").innerHTML = "Carteira em " + f(0) + ", CDI em " + f(1) + ", Ibov em " + f(2) + ipTxt + "<small>Base 100 no fim de " + esc(mesLongo(b.mes)) + " · até " + esc(mesLongo(rows[n].mes)) + "</small>";
           } else {
             $("cap-curva").innerHTML = "Carteira, CDI e Ibov<small>Sem dados suficientes no período</small>";
           }
@@ -1936,6 +1946,16 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           txt("k-ret-p", pctOu(compor(rmP, "carteira")));
           txt("k-cdi-p", pctOu(compor(rmP, "cdi")));
           txt("k-ibov-p", pctOu(ibovRet(periodo.de, periodo.ate)));
+          // inflação: só os meses com IPCA publicado; o ganho real usa os mesmos meses
+          var rmI = rmP.filter(function (d) { return d.ipca != null; });
+          var ip = compor(rmI, "ipca"), cI = compor(rmI, "carteira"), dI = compor(rmI, "cdi");
+          var real = function (v) { return (v == null || ip == null) ? null : ((1 + v / 100) / (1 + ip / 100) - 1) * 100; };
+          txt("k-ipca-p", pctOu(ip));
+          txt("k-real-p", pctOu(real(cI)));
+          txt("k-cdireal-p", pctOu(real(dI)));
+          var ate = rmI.length && rmI.length < rmP.length ? " (até " + mesLabel(rmI[rmI.length - 1].mes) + ")" : "";
+          txt("l-real-p", "Ganho real da carteira" + ate);
+          txt("l-ipca-p", "IPCA no período" + ate);
         }
 
         // alocação atual x alvo
@@ -2848,6 +2868,24 @@ function cdiMensal_(desde) {
   return out;
 }
 
+/** IPCA mensal {'AAAA-MM': %}. Série 433 do BCB. Cache de 6 h. Falha → {} (painel segue sem IPCA). */
+function ipcaMensal_(desde) {
+  var cache = CacheService.getScriptCache();
+  var key = 'ipca_mensal_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var ini = Utilities.formatDate(desde, TZ, 'dd/MM/yyyy'), m = {};
+  for (var i = 0; i < 3; i++) {
+    try {
+      httpJson_('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=' + ini)
+        .forEach(function (x) { m[x.data.substr(6, 4) + '-' + x.data.substr(3, 2)] = parseFloat(x.valor); });
+      break;
+    } catch (err) { Utilities.sleep(1500 * (i + 1)); }
+  }
+  if (Object.keys(m).length) { try { cache.put(key, JSON.stringify(m), 6 * 3600); } catch (err) {} }
+  return m;
+}
+
 // ------------------------------------------------------------------ regras
 /**
  * "Aporte Total" é acumulado: só pode subir. Na aba Rentabilidade há dias em que a fórmula devolve o
@@ -2951,15 +2989,22 @@ function getPainelDados() {
   var cdiObj = cdiMensal_(new Date(dias[0].d.getFullYear(), dias[0].d.getMonth(), 1));
   var cdi = cdiObj.cdi;
 
-  var curva = [], retM = [], fcdi = 1;
+  var ipca = {};
+  try { ipca = ipcaMensal_(new Date(dias[0].d.getFullYear(), dias[0].d.getMonth(), 1)); } catch (e) { ipca = {}; }
+  var curva = [], retM = [], fcdi = 1, fipca = 1;
   meses.forEach(function (k, ki) {
     var x = mes[k];
     if (ki > 0) {
       var cm = (k in cdi) ? cdi[k] : 0;
       fcdi *= 1 + cm / 100;
-      retM.push({ mes: k, carteira: r2_((x.cota / mes[meses[ki - 1]].cota - 1) * 100), cdi: r2_(cm) });
+      var im = (k in ipca) ? ipca[k] : null;
+      if (im !== null) fipca *= 1 + im / 100;
+      retM.push({ mes: k, carteira: r2_((x.cota / mes[meses[ki - 1]].cota - 1) * 100), cdi: r2_(cm),
+        ipca: im === null ? null : r2_(im) });
     }
+    var temIpca = ki === 0 || (k in ipca);
     curva.push({ mes: k, carteira: r1_(x.cota / c0 * 100), cdi: ki === 0 ? 100 : r1_(fcdi * 100),
+      ipca: temIpca ? (ki === 0 ? 100 : r1_(fipca * 100)) : null,
       ibov: (x.ibov && i0) ? r1_(x.ibov / i0 * 100) : null });
   });
 
