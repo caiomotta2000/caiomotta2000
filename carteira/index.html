@@ -1916,7 +1916,9 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           }
         });
         function drawCurva() {
-          var rows = cb.filter(function (d) { return noPeriodo(d.mes); });
+          // base 100 no fim do mês anterior ao início, para bater com os retornos do período (que compõem o mês inicial)
+          var ini = addM(periodo.de, -1);
+          var rows = cb.filter(function (d) { return d.mes >= ini && d.mes <= periodo.ate; });
           var b = rows[0];
           var reb = function (k) { return rows.map(function (d) { return +((d[k] / b[k]) * 100).toFixed(1); }); };
           chCurva.data.labels = rows.map(function (d) { return mesLabel(d.mes); });
@@ -1926,7 +1928,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
           chCurva.update();
           if (rows.length > 1) {
             var n = rows.length - 1, f = function (k) { return num(chCurva.data.datasets[k].data[n], 1); };
-            $("cap-curva").innerHTML = "Carteira em " + f(0) + ", CDI em " + f(1) + " e Ibov em " + f(2) + "<small>Base 100 em " + esc(mesLongo(b.mes)) + " · até " + esc(mesLongo(rows[n].mes)) + "</small>";
+            $("cap-curva").innerHTML = "Carteira em " + f(0) + ", CDI em " + f(1) + " e Ibov em " + f(2) + "<small>Base 100 no fim de " + esc(mesLongo(b.mes)) + " · até " + esc(mesLongo(rows[n].mes)) + "</small>";
           } else {
             $("cap-curva").innerHTML = "Carteira, CDI e Ibov<small>Sem dados suficientes no período</small>";
           }
