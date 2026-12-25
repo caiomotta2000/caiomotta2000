@@ -1,11 +1,11 @@
 /* Service worker: guarda o app para funcionar offline.
  * Ao lançar versão nova, mude CACHE_NAME (igual ao APP_VERSION). */
-const CACHE_NAME = 'mesada-lili-v1.2.0';
+const CACHE_NAME = 'mesada-lili-v2.0.0';
 // SDK do Firebase (só baixado quando a sincronização está ligada): guardado para abrir offline
 const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/app.css',
-  './js/version.js', './js/i18n.js', './js/logic.js', './js/missions.js', './js/lili.js',
+  './js/version.js', './js/i18n.js', './js/logic.js', './js/missions.js', './js/market.js', './js/tree.js', './js/lili.js',
   './js/firebase-config.js', './js/adapters/firestore-adapter.js', './js/store.js', './js/sync-core.js', './js/sync.js', './js/ui.js', './js/app.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];

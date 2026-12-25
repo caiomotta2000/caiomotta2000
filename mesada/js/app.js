@@ -11,12 +11,13 @@
   };
   const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐸', '🐵', '🦄', '🐲', '🦖', '🐶', '🐱', '🐰', '🐧', '🚀', '⚽', '🎮'];
   const COLORS = ['#7c4dff', '#2979ff', '#00a896', '#ff6d00', '#e91e63', '#f9a825', '#43a047', '#6d4c41'];
-  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅' };
-  const H_SIGN = { allowance: 1, extra: 1, interest: 1, withdraw: -1, tithe: -1, goalBuy: -1 };
+  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️' };
+  const H_SIGN = { allowance: 1, extra: 1, interest: 1, withdraw: -1, tithe: -1, goalBuy: -1, wishBuy: -1 };
 
   const ui = {
     screen: 'profiles', childId: null, parentOk: false, pChildId: null, pTab: 'money',
-    histFilter: 'all', chartMonths: 12, counts: {}, mission: null, liliMsg: null
+    histFilter: 'all', chartMonths: 12, counts: {}, mission: null, liliMsg: null,
+    histView: 'summary', sumMonth: null, game: null, gameLevel: null
   };
 
   // ---------------- helpers ----------------
@@ -34,7 +35,7 @@
   function act(fn) { // executa mutação com tratamento de erro
     try { return g.Store.update(fn); } catch (e) {
       const m = String(e.message || e);
-      const map = { balance: 'notEnough', amount: 'invalidAmount', full: 'goalFull', target: 'invalidAmount' };
+      const map = { balance: 'notEnough', amount: 'invalidAmount', full: 'goalFull', target: 'invalidAmount', request: 'reqGone', wait: 'wishWait', challenge: 'challengeClosed', name: 'invalidName', wish: 'reqGone' };
       g.UI.toast(T(map[m] || (m.startsWith('pcts') ? 'pctError' : 'invalidAmount')), 'error');
       return undefined;
     }
@@ -250,7 +251,7 @@
   function render() {
     const s = S();
     const c = child();
-    if (['kidHome', 'bank', 'goals', 'missions', 'mission', 'kidHistory'].includes(ui.screen)) {
+    if (['kidHome', 'bank', 'goals', 'missions', 'mission', 'kidHistory', 'wishlist', 'market', 'marketPlay'].includes(ui.screen)) {
       if (!c) { ui.screen = 'profiles'; }
       else {
         useLang(c.lang);
@@ -318,6 +319,7 @@
     const s = S();
     const name = c.name;
     if (c.pots.tithe > 0) return T('liliTipTithe', { name });
+    if ((c.wishlist || []).some(w => L.wishReady(w))) return T('liliWishReady', { name });
     const idx = currentMissionIndex(c);
     if (idx >= 0 && !c.medals[g.MISSIONS[idx].id]) return T('liliMission', { name });
     if (c.type === 'complete' && L.emergencyReached(c)) return T('liliTipEmergency', { name });
@@ -330,7 +332,7 @@
     const c = child();
     const pots = L.POTS[c.type];
     const total = L.totalBalance(c);
-    const medals = Object.keys(c.medals).length;
+    const medals = Object.keys(c.medals).length + Object.keys(c.badges || {}).length;
     const cards = pots.map(k => potCard(c, k)).join('');
     return kidShell(`
       <section class="kid-hero">
@@ -341,9 +343,13 @@
           <button class="medal-chip" data-act="nav" data-to="missions">🏅 ${T('medalsCount', { n: medals })}</button>
         </div>
       </section>
+      ${kidNotesCard(c)}
+      ${kidChallengesHTML(c)}
       <h2 class="section-title">${T('myPots')}</h2>
       <section class="pot-grid pots-${pots.length}">${cards}</section>
+      ${simpleTreeCard(c)}
       ${kidChoresCard(c)}
+      <button class="card promo-card" data-act="nav" data-to="market"><span class="promo-emoji">🛒</span><span><b>${T('marketTitle')}</b><small>${T('marketPromo')}</small></span><span class="promo-go">▶</span></button>
       ${footer()}`, 'kidHome');
   };
 
@@ -353,22 +359,34 @@
     if (!std.length && !ext.length) return '';
     const ratio = L.choreRatio(c);
     const pct = Math.round(ratio * 100);
+    // v2.0.0: a criança toca em "Fiz!" e o pedido espera a aprovação do pai (estrela de ampulheta)
     const items = std.map(ch => {
       const full = ch.perCycle > 0 && ch.done >= ch.perCycle;
+      const pend = L.pendingFor(c, ch.id);
+      const can = L.canRequest(c, 'standard', ch.id);
       const stars = ch.perCycle > 0 && ch.perCycle <= 10
-        ? Array.from({ length: ch.perCycle }, (_, i) => `<span class="star ${i < ch.done ? 'on' : ''}">${i < ch.done ? '⭐' : '☆'}</span>`).join('')
+        ? Array.from({ length: ch.perCycle }, (_, i) => i < ch.done ? '<span class="star on">⭐</span>' : i < ch.done + pend ? '<span class="star pend" title="⏳">⏳</span>' : '<span class="star">☆</span>').join('')
         : '';
       return `
         <li class="kchore ${full ? 'full' : ''}">
           <div class="chore-name"><b>${full ? '✅ ' : ''}${esc(ch.name)}</b>
             <small class="muted">${T('kidChoreCount', { done: ch.done, per: ch.perCycle })}</small>
             ${stars ? `<div class="stars" aria-hidden="true">${stars}</div>` : progressBar(ch.perCycle ? ch.done / ch.perCycle * 100 : 0, c.color)}
+            ${pend ? `<small class="waiting">⏳ ${T('waitingDad', { n: pend })}</small>` : ''}
           </div>
+          ${full ? '' : `<button class="btn did-btn" data-act="kidDid" data-kind="standard" data-id="${ch.id}" ${can ? '' : 'disabled'}>🙋 ${T('iDidIt')}</button>`}
         </li>`;
     }).join('');
     const extras = ext.length ? `
         <h3 class="kchores-sub">⭐ ${T('kidExtraTitle')}</h3>
-        <div class="extra-list">${ext.map(x => `<span class="chip-extra">${esc(x.name)} <b>+${M(x.value)}</b></span>`).join('')}</div>` : '';
+        <ul class="chores">${ext.map(x => {
+          const pend = L.pendingFor(c, x.id);
+          return `<li class="kchore extra">
+            <div class="chore-name"><b>${esc(x.name)}</b> <span class="chip-extra"><b>+${M(x.value)}</b></span>
+              ${pend ? `<small class="waiting">⏳ ${T('waitingDad', { n: pend })}</small>` : ''}</div>
+            <button class="btn did-btn" data-act="kidDid" data-kind="extra" data-id="${x.id}" ${pend ? 'disabled' : ''}>${pend ? '⏳' : '🙋 ' + T('iDidIt')}</button>
+          </li>`;
+        }).join('')}</ul>` : '';
     return `
       <h2 class="section-title">✅ ${T('kidChoresTitle')}</h2>
       <section class="card kid-chores">
@@ -405,6 +423,10 @@
       action = `<button class="btn pot-btn" data-act="nav" data-to="goals">${T('goToGoals')}</button>`;
     } else {
       action = `<button class="btn pot-btn" data-act="withdraw" data-pot="${k}">${T('spendBtn')}</button>`;
+      if (k === L.wishPot(c)) {
+        const n = (c.wishlist || []).length;
+        action += `<button class="btn ghost pot-btn wish-btn" data-act="nav" data-to="wishlist">⭐ ${T('wishlistTitle')}${n ? ` <span class="badge">${n}</span>` : ''}</button>`;
+      }
     }
     return `
       <article class="pot pot-${k}" style="--c:${meta.color}">
@@ -444,6 +466,7 @@
         ${liliSays(T('liliBank', { name: c.name }), 'happy', 120)}
         <div class="total-card bank"><span class="total-label">🏦 ${T('bankTotal')}</span><span class="total-value">${count('bank', L.bankTotal(c))}</span></div>
       </section>
+      ${bankTreeCard(c)}
       <section class="bank-grid">
         <article class="card liquid">
           <h3>💧 ${T('liquidAccount')}</h3>
@@ -553,39 +576,64 @@
     return w;
   }
 
-  SCREENS.missions = function () {
-    const c = child(), s = S();
+  function missionCardHTML(m, unlocked, isCur, lockedText, c) {
     const lang = g.i18n.getLang();
-    const cur = currentMissionIndex(c);
-    const medals = Object.keys(c.medals).length;
-    const list = g.MISSIONS.map((m, i) => {
-      const unlocked = L.missionUnlocked(s, c, i);
-      const medal = c.medals[m.id];
-      return `
-        <article class="mission ${unlocked ? '' : 'locked'} ${i === cur && !medal ? 'current' : ''}" style="--c:${m.color}">
+    const medal = c.medals[m.id];
+    return `
+        <article class="mission ${unlocked ? '' : 'locked'} ${isCur && !medal ? 'current' : ''}" style="--c:${m.color}">
           <div class="mission-emoji">${unlocked ? m.emoji : '🔒'}</div>
           <div class="mission-body">
-            ${i === cur ? `<span class="tag week">⭐ ${T('missionOfWeek')}</span>` : ''}
+            ${isCur ? `<span class="tag week">⭐ ${T('missionOfWeek')}</span>` : ''}
+            ${m.level === 2 ? `<span class="tag lvl2">🚀 ${T('level2Short')}</span>` : ''}
             <h3>${esc(m.title[lang])}</h3>
-            <p class="muted">${unlocked ? (medal ? (medal.stars === 3 ? T('medalGold') : T('medalSilver')) : '') : T('missionLocked', { n: i + 1 })}</p>
+            <p class="muted">${unlocked ? (medal ? (medal.stars === 3 ? T('medalGold') : T('medalSilver')) : '') : lockedText}</p>
           </div>
           ${unlocked ? `<button class="btn ${medal ? 'ghost small' : 'primary'}" data-act="startMission" data-id="${m.id}">${medal ? '🔁 ' + T('missionReplay') : T('missionStart') + ' ➜'}</button>` : ''}
         </article>`;
-    }).join('');
+  }
+  // v2.0.0: Missões e Jogos dividem a mesma aba (a barra de baixo continua cabendo no iPhone)
+  function playTabs(active) {
+    return `<div class="seg-tabs" role="tablist">
+      <button class="segbtn ${active === 'missions' ? 'on' : ''}" data-act="nav" data-to="missions">🦉 ${T('tab_missions')}</button>
+      <button class="segbtn ${active === 'market' ? 'on' : ''}" data-act="nav" data-to="market">🛒 ${T('marketShort')}</button>
+    </div>`;
+  }
+  function badgesRowHTML(c, keys) {
+    const lang = g.i18n.getLang();
+    const B = g.Market.BADGES;
+    return `<div class="badge-row">${(keys || Object.keys(B)).map(k => `<span class="sbadge ${c.badges && c.badges[k] ? 'got' : ''}" title="${esc(B[k].name[lang])}"><i>${c.badges && c.badges[k] ? B[k].emoji : '⚪'}</i><small>${esc(B[k].name[lang])}</small></span>`).join('')}</div>`;
+  }
+
+  SCREENS.missions = function () {
+    const c = child(), s = S();
+    const cur = currentMissionIndex(c);
+    const l1 = g.MISSIONS.map(m => m.id);
+    const l2 = L.level2Unlocked(c, l1);
+    const shown = l2 ? g.allMissions() : g.MISSIONS;
+    const medals = shown.filter(m => c.medals[m.id]).length;
+    const list = g.MISSIONS.map((m, i) => missionCardHTML(m, L.missionUnlocked(s, c, i), i === cur, T('missionLocked', { n: i + 1 }), c)).join('');
+    const missing = g.MISSIONS.filter(m => !c.medals[m.id]).length;
+    const list2 = l2 ? g.MISSIONS2.map(m => missionCardHTML(m, true, false, '', c)).join('')
+      : `<article class="mission locked lvl2-lock"><div class="mission-emoji">🚀</div><div class="mission-body"><h3>${T('level2Title')}</h3><p class="muted">${T('level2Locked', { n: missing })}</p></div></article>`;
     return kidShell(`
+      ${playTabs('missions')}
       <section class="missions-hero">
         ${liliSays(T('liliMissionsIntro', { name: c.name }), 'wink', 120)}
-        <div class="total-card medals"><span class="total-label">${T('myMedals')}</span><span class="total-value">🏅 ${medals}/${g.MISSIONS.length}</span>
-          <div class="medal-row">${g.MISSIONS.map(m => `<span class="medal ${c.medals[m.id] ? 'got' : ''}" title="${esc(m.title[lang])}">${c.medals[m.id] ? (c.medals[m.id].stars === 3 ? '🥇' : '🥈') : '⚪'}</span>`).join('')}</div>
+        <div class="total-card medals"><span class="total-label">${T('myMedals')}</span><span class="total-value">🏅 ${medals}/${shown.length}</span>
+          <div class="medal-row">${shown.map(m => `<span class="medal ${c.medals[m.id] ? 'got' : ''}" title="${esc(m.title[g.i18n.getLang()])}">${c.medals[m.id] ? (c.medals[m.id].stars === 3 ? '🥇' : '🥈') : '⚪'}</span>`).join('')}</div>
         </div>
       </section>
-      <section class="mission-list">${list}</section>`, 'missions');
+      <section class="mission-list">${list}</section>
+      <h2 class="section-title">🚀 ${T('level2Title')}</h2>
+      <section class="mission-list">${list2}</section>
+      <h2 class="section-title">🌟 ${T('specialMedals')}</h2>
+      <section class="card">${badgesRowHTML(c)}</section>`, 'missions');
   };
 
   SCREENS.mission = function () {
     const c = child();
     const st = ui.mission;
-    const m = g.MISSIONS.find(x => x.id === st.id);
+    const m = g.findMission(st.id);
     const lang = g.i18n.getLang();
     const fill = s => s.replace(/\{name\}/g, c.name);
     let body = '';
@@ -650,7 +698,7 @@
     return `<ul class="history">${items.slice(0, 300).map(h => {
       const sign = H_SIGN[h.kind] || 0;
       let note = h.note || '';
-      if (h.kind === 'medal') { const m = g.MISSIONS.find(x => x.id === h.note); note = m ? m.title[g.i18n.getLang()] + (h.stars === 3 ? ' 🥇' : ' 🥈') : ''; }
+      if (h.kind === 'medal') { const m = g.findMission(h.note); note = m ? m.title[g.i18n.getLang()] + (h.stars === 3 ? ' 🥇' : ' 🥈') : ''; }
       if (h.kind === 'typeChange') note = T('type_' + h.note);
       if (h.kind === 'bankRedeem' && h.early) note = T('early');
       if (h.kind === 'bankLock') note = T('tier_' + h.tier);
@@ -668,7 +716,7 @@
 
   SCREENS.kidHistory = function () {
     const c = child();
-    return kidShell(`<h2 class="section-title">📜 ${T('history')}</h2><section class="card">${historyHTML(c, 'all')}</section>`, 'kidHistory');
+    return kidShell(`${histTabs()}${ui.histView === 'list' ? `<h2 class="section-title">📜 ${T('history')}</h2><section class="card">${historyHTML(c, 'all')}</section>` : summaryHTML(c)}`, 'kidHistory');
   };
 
   // ---------------- área do pai ----------------
@@ -724,18 +772,19 @@
     const s = S();
     const kids = s.children.map(c => {
       const due = L.allowanceDue(c);
+      const pend = L.pendingCount(c);
       return `
       <article class="card kid-row" style="--c:${c.color}">
         <button class="kid-row-main" data-act="pChild" data-id="${c.id}">
           <span class="avatar md">${esc(c.avatar)}</span>
-          <div><b>${esc(c.name)}</b><small class="muted">${T('type_' + c.type)} · ${M(c.allowance)}/${g.i18n.getLang() === 'pt' ? 'mês' : 'mo'}</small>
+          <div><b>${esc(c.name)}</b>${pend ? ` <span class="badge" title="${esc(T('pendingTitle'))}">⏳ ${pend}</span>` : ''}<small class="muted">${T('type_' + c.type)} · ${M(c.allowance)}/${g.i18n.getLang() === 'pt' ? 'mês' : 'mo'}</small>
           <small class="muted">${c.lastPaidAt ? T('lastPaid', { date: g.i18n.date(c.lastPaidAt) }) : T('neverPaid')}</small></div>
           <div class="kid-row-total">${M(L.totalBalance(c))}</div>
         </button>
         <div class="kid-row-chores">${T('choresProgress', { pct: Math.round(L.choreRatio(c) * 100) })} ${progressBar(L.choreRatio(c) * 100, c.color)}</div>
         <div class="btn-row left">
           <button class="btn primary" data-act="pChild" data-id="${c.id}" data-tab="money">💰 ${T('payAllowance')} (${M(due)})</button>
-          <button class="btn ghost" data-act="pChild" data-id="${c.id}" data-tab="chores">✅ ${T('tabChores')}</button>
+          <button class="btn ${pend ? 'primary pend-btn' : 'ghost'}" data-act="pChild" data-id="${c.id}" data-tab="chores">✅ ${T('tabChores')}${pend ? ` <span class="badge">${pend}</span>` : ''}</button>
         </div>
       </article>`;
     }).join('');
@@ -746,6 +795,7 @@
         <h2 class="section-title">${T('children')}</h2>
         ${kids}
         <button class="btn add-btn" data-act="newChild">＋ ${T('addChild')}</button>
+        ${parentChallengesHTML()}
 
         <h2 class="section-title">⚙️ ${T('settings')}</h2>
         <section class="card">
@@ -813,7 +863,7 @@
     else body = parentHistoryTab(c);
     return `
       ${parentHeader(`<span class="avatar sm">${esc(c.avatar)}</span> ${esc(c.name)}`, 'toParentHome')}
-      <nav class="ptabs">${tabs.map(([k, i, l]) => `<button class="ptab ${ui.pTab === k ? 'on' : ''}" data-act="pTab" data-tab="${k}">${i} ${T(l)}</button>`).join('')}</nav>
+      <nav class="ptabs">${tabs.map(([k, i, l]) => `<button class="ptab ${ui.pTab === k ? 'on' : ''}" data-act="pTab" data-tab="${k}">${i} ${T(l)}${k === 'chores' && L.pendingCount(c) ? ` <span class="badge">${L.pendingCount(c)}</span>` : ''}</button>`).join('')}</nav>
       <main class="parent-main">${body}</main>`;
   };
 
@@ -873,12 +923,13 @@
     if (ui.pTab === 'profile') bindProfileForm(pChild());
     if (ui.pTab === 'history') {
       const sel = document.getElementById('hist-filter');
-      sel.addEventListener('change', () => { ui.histFilter = sel.value; render(); });
+      if (sel) sel.addEventListener('change', () => { ui.histFilter = sel.value; render(); });
     }
   };
 
   function parentChoresTab(c) {
     return `
+      ${parentRequestsCard(c)}
       <section class="card">
         <h3>✅ ${T('standardChores')}</h3>
         <p class="muted">${T('standardChoresHint')}</p>
@@ -909,8 +960,9 @@
   }
 
   function parentHistoryTab(c) {
-    const kinds = ['all', 'allowance', 'extra', 'withdraw', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'medal', 'adjust', 'typeChange'];
-    return `<section class="card">
+    const kinds = ['all', 'allowance', 'extra', 'choreOk', 'withdraw', 'wishBuy', 'wishSkip', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'challengeIn', 'challengeBack', 'medal', 'adjust', 'typeChange'];
+    if (ui.histView !== 'list') return histTabs() + summaryHTML(c);
+    return `${histTabs()}<section class="card">
       <div class="hist-head"><h3>📜 ${T('fullHistory')}</h3>
       <select id="hist-filter" class="input select">${kinds.map(k => `<option value="${k}" ${ui.histFilter === k ? 'selected' : ''}>${k === 'all' ? T('allKinds') : T('h_' + k)}</option>`).join('')}</select></div>
       ${historyHTML(c, ui.histFilter)}</section>`;
@@ -919,7 +971,7 @@
   // ---------- formulário de perfil (criar/editar) ----------
   function profileFormHTML(c) {
     const isNew = !c;
-    const d = c || { name: '', avatar: AVATARS[0], color: COLORS[0], lang: S().parent.lang, type: 'complete', allowance: L.DEFAULT_ALLOWANCE, pcts: L.DEFAULT_PCTS, pinHash: null };
+    const d = c || { name: '', avatar: AVATARS[0], color: COLORS[0], lang: S().parent.lang, type: 'complete', allowance: L.DEFAULT_ALLOWANCE, pcts: L.DEFAULT_PCTS, pinHash: null, age: null, level2: false };
     const pctGroup = type => `
       <div class="pct-group" data-type="${type}" ${d.type === type ? '' : 'hidden'}>
         ${L.POTS[type].map(k => `<label class="pct">${POT_META[k].icon} ${T('pot_' + k)}<span class="pct-in"><input class="input" name="pct_${type}_${k}" inputmode="numeric" value="${d.pcts[type][k]}" ${k === 'tithe' ? 'readonly' : ''}>%</span></label>`).join('')}
@@ -936,6 +988,9 @@
         ${!isNew && d.pinHash ? `<small class="muted">${T('pinKeep')}</small> <label class="switch-row inline"><input type="checkbox" name="removePin"><span>${T('removePin')}</span></label>` : ''}
         <label class="lbl">${T('childLang')}</label>
         <div class="seg"><label><input type="radio" name="lang" value="pt" ${d.lang === 'pt' ? 'checked' : ''}><span>🇧🇷 Português</span></label><label><input type="radio" name="lang" value="en" ${d.lang === 'en' ? 'checked' : ''}><span>🇺🇸 English</span></label></div>
+        <label class="lbl">${T('ageOptional')}<input class="input age-in" name="age" inputmode="numeric" maxlength="2" value="${Number.isFinite(d.age) ? d.age : ''}"></label>
+        <small class="muted">${T('ageHint')}</small>
+        <label class="switch-row"><input type="checkbox" name="level2" ${d.level2 ? 'checked' : ''}><span>🚀 ${T('level2Toggle')}</span></label>
         <label class="lbl">${T('appType')}</label>
         <div class="type-pick">${['simple', 'complete'].map(tp => `<label><input type="radio" name="type" value="${tp}" ${d.type === tp ? 'checked' : ''}><span><b>${T('type_' + tp)}</b><small>${T('typeDesc_' + tp)}</small></span></label>`).join('')}</div>
         <label class="lbl">${T('monthlyAllowance')}${amountField('allowance', d.allowance)}</label>
@@ -961,6 +1016,9 @@
       el.classList.toggle('bad', sum !== 100);
     };
     f.addEventListener('input', upd); f.addEventListener('change', upd); upd();
+    let l2Touched = false;
+    f.level2.addEventListener('change', () => { l2Touched = true; });
+    f.age.addEventListener('input', () => { const a = parseInt(f.age.value, 10); if (!c && !l2Touched) f.level2.checked = a >= 8; });
     f.addEventListener('submit', async e => {
       e.preventDefault();
       const tp = typeOf();
@@ -972,8 +1030,11 @@
       if (L.validatePcts(tp, pcts)) return g.UI.toast(T('pctError'), 'error');
       const pin = f.pin.value.trim();
       if (pin && !/^\d{4}$/.test(pin)) return g.UI.toast(T('pinOptional'), 'error');
+      const ageTxt = f.age.value.trim();
+      const age = ageTxt === '' ? null : parseInt(ageTxt, 10);
+      if (age !== null && !(age >= 2 && age <= 18)) return g.UI.toast(T('ageOptional'), 'error');
       const pinHash = pin ? await g.UI.sha256('pin:' + pin) : null;
-      const data = { name, avatar: f.querySelector('[name=avatar]:checked').value, color: f.querySelector('[name=color]:checked').value, lang: f.querySelector('[name=lang]:checked').value, type: tp, allowance };
+      const data = { name, avatar: f.querySelector('[name=avatar]:checked').value, color: f.querySelector('[name=color]:checked').value, lang: f.querySelector('[name=lang]:checked').value, type: tp, allowance, age, level2: f.level2.checked };
       if (!c) {
         const created = act(s => { const ch = L.createChild(s, Object.assign({}, data, { pinHash })); L.setPcts(ch, tp, pcts); return ch; });
         if (created) { g.UI.closeModal(); g.UI.toast(T('saved')); ui.pChildId = created.id; ui.pTab = 'money'; go('parentChild'); }
@@ -983,7 +1044,7 @@
       const ok = act(s => {
         const ch = L.getChild(s, c.id);
         if (ch.type !== tp) L.changeType(s, ch.id, tp);
-        Object.assign(ch, { name: data.name, avatar: data.avatar, color: data.color, lang: data.lang, allowance: data.allowance });
+        Object.assign(ch, { name: data.name, avatar: data.avatar, color: data.color, lang: data.lang, allowance: data.allowance, age: data.age, level2: data.level2 });
         L.setPcts(ch, tp, pcts);
         if (pinHash) ch.pinHash = pinHash; else if (f.removePin && f.removePin.checked) ch.pinHash = null;
         return true;
@@ -1008,11 +1069,20 @@
         <div class="btn-row"><button type="button" class="btn ghost" data-close>${T('cancel')}</button><button class="btn primary" type="submit">${T('confirm')}</button></div>
       </form>`);
     bindChips(card, 'amount');
-    card.querySelector('form').addEventListener('submit', e => {
+    let nudged = false;
+    card.querySelector('form').addEventListener('submit', async e => {
       e.preventDefault();
-      const v = g.i18n.parseMoney(e.target.amount.value);
+      const f = e.target;
+      const v = g.i18n.parseMoney(f.amount.value);
       if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
-      if (act(s => L.withdraw(s, c.id, pot, v, e.target.note.value.trim()))) {
+      // v2.0.0: gasto grande do Livre/Gastar -> Lili sugere a lista de desejos (sem bloquear)
+      if (!nudged && L.wishNudge(c, pot, v) && v <= bal) {
+        nudged = true;
+        const choice = await nudgeModal(v);
+        if (choice === 'wish') { g.UI.closeModal(); wishModal({ name: f.note.value.trim(), price: v }); return; }
+        if (choice !== 'buy') { nudged = false; return; }
+      }
+      if (act(s => L.withdraw(s, c.id, pot, v, f.note.value.trim()))) {
         g.UI.closeModal(); g.UI.toast(T('withdrawDone', { value: M(v), pot: T('pot_' + pot) })); render();
       }
     });
@@ -1143,6 +1213,552 @@
     act(s => { s.settings.lastSeenVersion = g.APP_VERSION; });
   }
 
+  // ================= v2.0.0: telas e cartões novos =================
+  const DAY_MS = 864e5;
+  const WISH_EMOJIS = ['⭐', '🧸', '🎮', '⚽', '📚', '🍦', '🎨', '🚲', '🦖', '👟', '🧩', '🎧'];
+  const CH_EMOJIS = ['🎯', '🏖️', '🎢', '🍕', '🎮', '🐶', '⚽', '🎬', '🏕️', '🎡'];
+  const monthLabel = mk => { const [y, m] = mk.split('-').map(Number); const t = new Intl.DateTimeFormat(g.i18n.locale(), { month: 'long', year: 'numeric' }).format(new Date(y, m - 1, 1)); return t.charAt(0).toUpperCase() + t.slice(1); };
+
+  // ---- 1. avisos de pedidos aprovados/recusados (aparecem uma vez) ----
+  function kidNotesCard(c) {
+    const notes = L.unseenRequestNotes(c);
+    if (!notes.length) return '';
+    const anyNo = notes.some(n => n.st === 'no');
+    const anyOk = notes.some(n => n.st === 'ok');
+    const msg = anyOk && !anyNo ? T('liliReqOk', { name: c.name }) : anyOk ? T('liliReqMixed', { name: c.name }) : T('liliReqNo', { name: c.name });
+    return `
+      <section class="card kid-notes">
+        ${liliSays(msg, anyNo && !anyOk ? 'happy' : 'wink', 80)}
+        <ul class="notes">${notes.slice(-5).map(n => n.st === 'ok'
+          ? `<li class="note ok">⭐ ${T('reqApprovedNote', { name: esc(n.name) })}${n.value ? ` <b class="green">+${M(n.value)}</b>` : ''}</li>`
+          : `<li class="note no">💜 ${T('reqRejectedNote', { name: esc(n.name) })}</li>`).join('')}</ul>
+        <div class="btn-row"><button class="btn primary" data-act="notesOk">👍 ${T('ok')}</button></div>
+      </section>`;
+  }
+
+  function parentRequestsCard(c) {
+    const reqs = c.requests || [];
+    if (!reqs.length) return '';
+    return `
+      <section class="card req-card">
+        <h3>⏳ ${T('pendingTitle')} <span class="badge">${reqs.length}</span></h3>
+        <p class="muted">${T('pendingHint', { name: esc(c.name) })}</p>
+        <ul class="chores">${reqs.map(r => {
+          const x = r.kind === 'extra' ? c.chores.extra.find(e => e.id === r.choreId) : null;
+          const val = r.kind === 'extra' ? (x ? x.value : r.value) : 0;
+          return `<li class="chore req">
+            <div class="chore-name"><b>${r.kind === 'extra' ? '⭐' : '✅'} ${esc(r.name)}</b><small class="muted">${val ? M(val) + ' · ' : ''}${g.i18n.dateTime(r.createdAt)}</small></div>
+            <div class="req-btns">
+              <button class="btn ghost small" data-act="rejectReq" data-id="${r.id}">✕ ${T('reject')}</button>
+              <button class="btn primary small" data-act="approveReq" data-id="${r.id}">✓ ${T('approve')}</button>
+            </div>
+          </li>`;
+        }).join('')}</ul>
+      </section>`;
+  }
+
+  // ---- 4. árvore do dinheiro ----
+  function bankTreeCard(c) {
+    const total = L.bankTotal(c);
+    const stage = L.treeStage(total, c.allowance);
+    const st = L.interestStats(c);
+    const cap = g.MoneyTree.FRUIT_CAP[stage];
+    const next = L.treeNextAt(total, c.allowance);
+    const shownFruits = Math.min(st.credits, cap);
+    return `
+      <section class="card tree-card">
+        <div class="tree-art">${g.moneyTreeSVG({ stage, fruits: st.credits, size: 300, label: T('treeTitle') })}</div>
+        <div class="tree-text">
+          <h3>🌳 ${T('treeTitle')}</h3>
+          <p class="tree-cap">${T('treeCaption')}</p>
+          <div class="tree-stats">
+            <span class="tstat">🪙 <b>${st.credits}</b> ${T(st.credits === 1 ? 'treeFruit1' : 'treeFruits')}${st.credits > shownFruits ? ` <small>(${T('treeMoreFruits', { n: st.credits - shownFruits })})</small>` : ''}</span>
+            <span class="tstat">📈 ${T('treeInterestTotal', { value: M(st.total) })}</span>
+          </div>
+          <p class="hint">${stage === 0 ? '🌰 ' + T('treeSeed') : next === null ? '🏆 ' + T('treeMax') : '🌱 ' + T('treeNext', { value: M(next) })}</p>
+        </div>
+      </section>`;
+  }
+  function simpleTreeCard(c) {
+    if (c.type !== 'simple') return '';
+    const stage = L.treeStage(c.pots.save, c.allowance);
+    const next = L.treeNextAt(c.pots.save, c.allowance);
+    return `
+      <section class="card tree-card mini">
+        <div class="tree-art">${g.moneyTreeSVG({ stage, fruits: 0, size: 200, mini: true, label: T('plantTitle') })}</div>
+        <div class="tree-text">
+          <h3>🌱 ${T('plantTitle')}</h3>
+          <p class="tree-cap">${T('plantCaption')}</p>
+          <p class="hint">${stage === 0 ? '🌰 ' + T('plantSeed') : next === null ? '🏆 ' + T('treeMax') : '🌱 ' + T('treeNext', { value: M(next) })}</p>
+        </div>
+      </section>`;
+  }
+
+  // ---- 6. desafio dos irmãos ----
+  function challengeVisual(ch, cls) {
+    return `<div class="ch-photo ${cls || ''}">${isPhoto(ch.photo) ? `<img src="${ch.photo}" alt="">` : `<span>${esc(ch.emoji || '🎯')}</span>`}</div>`;
+  }
+  function brothersHTML(s, chId) {
+    const tot = L.challengeTotals(s, chId);
+    return `<div class="bros">${s.children.map(k => {
+      const a = (tot.byChild.find(x => x.childId === k.id) || {}).amount || 0;
+      return `<div class="bro" style="--c:${k.color}"><span class="avatar md">${esc(k.avatar)}</span><b>${esc(k.name)}</b><span>${M(a)}</span></div>`;
+    }).join('<span class="bro-plus">+</span>')}</div>`;
+  }
+  function kidChallengesHTML(c) {
+    const s = S();
+    const list = L.challengeList(s).filter(x => x.status === 'active' || (x.status === 'done' && L.now() - (x.doneAt || 0) < 14 * DAY_MS));
+    if (!list.length) return '';
+    const pot = L.challengePot(c);
+    return `<h2 class="section-title">🤝 ${T('challengeTitle')}</h2>` + list.map(ch => {
+      const tot = L.challengeTotals(s, ch.id).total;
+      const reached = tot >= ch.target;
+      const pct = ch.target ? tot / ch.target * 100 : 0;
+      return `
+      <section class="card challenge ${reached ? 'reached' : ''} ${ch.status}">
+        ${challengeVisual(ch)}
+        <div class="ch-body">
+          <h3>${esc(ch.name)}</h3>
+          <p class="ch-together">${T('challengeTogether', { saved: M(tot), target: M(ch.target) })}</p>
+          ${progressBar(pct, reached ? '#43a047' : '#ff9800')}
+          ${brothersHTML(s, ch.id)}
+          ${ch.status === 'done' ? `<p class="ch-msg">🏆 ${T('challengeDoneKid')}</p>`
+            : reached ? `<p class="ch-msg">🎉 ${T('challengeReachedWait')}</p>`
+            : `<div class="btn-row left"><button class="btn primary" data-act="contribute" data-id="${ch.id}" ${c.pots[pot] > 0 ? '' : 'disabled'}>🤝 ${T('contribute')}</button>
+               <small class="muted">${T('contributeFrom', { pot: T('pot_' + pot), value: M(c.pots[pot]) })}</small></div>`}
+        </div>
+      </section>`;
+    }).join('');
+  }
+  function parentChallengesHTML() {
+    const s = S();
+    const list = L.challengeList(s);
+    const cards = list.map(ch => {
+      const tot = L.challengeTotals(s, ch.id).total;
+      const reached = tot >= ch.target;
+      let btns = '';
+      if (ch.status === 'active') btns = `<button class="btn primary small" data-act="challengeDone" data-id="${ch.id}" ${reached ? '' : 'disabled'}>🎉 ${T('challengeMarkDone')}</button>
+          <button class="btn ghost small danger-t" data-act="challengeCancel" data-id="${ch.id}">↩️ ${T('challengeCancel')}</button>`;
+      else if (ch.status === 'cancelled' && tot > 0) btns = `<button class="btn primary small" data-act="challengeCancel" data-id="${ch.id}">↩️ ${T('challengeRefundLeft', { value: M(tot) })}</button>`;
+      else btns = `<button class="btn ghost small" data-act="challengeRemove" data-id="${ch.id}">🗑️ ${T('challengeRemove')}</button>`;
+      const status = ch.status === 'done' ? `🏆 ${T('challengeStatusDone')}` : ch.status === 'cancelled' ? `↩️ ${T('challengeStatusCancelled')}` : reached ? `🎉 ${T('challengeStatusReached')}` : `⏳ ${T('challengeStatusActive')}`;
+      return `
+        <article class="challenge p ${ch.status}">
+          ${challengeVisual(ch, 'sm')}
+          <div class="ch-body">
+            <div class="goal-top"><h3>${esc(ch.name)}</h3><span class="tag">${status}</span></div>
+            <p class="muted">${T('challengeTogether', { saved: M(tot), target: M(ch.target) })}</p>
+            ${progressBar(ch.target ? tot / ch.target * 100 : 0, reached ? '#43a047' : '#ff9800')}
+            ${brothersHTML(s, ch.id)}
+            <div class="btn-row left">${btns}</div>
+          </div>
+        </article>`;
+    }).join('');
+    return `
+      <h2 class="section-title">🤝 ${T('challengeTitle')}</h2>
+      <section class="card ch-parent">
+        <p class="muted">${T('challengeParentHint')}</p>
+        ${cards}
+        <button class="btn ghost" data-act="newChallenge">＋ ${T('challengeNew')}</button>
+      </section>`;
+  }
+  function challengeModal() {
+    let photo = null;
+    const card = g.UI.openModal(`
+      <form class="sheet">
+        <h2>🤝 ${T('challengeNew')}</h2>
+        <div class="photo-pick">
+          <div class="photo-prev"><span>📷</span></div>
+          <label class="btn ghost file-btn">📷 ${T('choosePhoto')}<input type="file" accept="image/*" name="photo" hidden></label>
+        </div>
+        <label class="lbl">${T('challengeName')}<input class="input" name="name" maxlength="40" placeholder="${T('challengeNamePh')}" required></label>
+        <label class="lbl">${T('goalTarget')}</label>${amountField('target', 0)}
+        <label class="lbl">${T('emoji')}</label>
+        <div class="emoji-pick">${CH_EMOJIS.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? 'checked' : ''}><span>${e}</span></label>`).join('')}</div>
+        <div class="btn-row"><button type="button" class="btn ghost" data-close>${T('cancel')}</button><button class="btn primary" type="submit">${T('save')}</button></div>
+      </form>`, { sticky: true });
+    const f = card.querySelector('form');
+    f.photo.addEventListener('change', async () => {
+      const file = f.photo.files[0]; if (!file) return;
+      // foto pequena: fica no documento da família (sincroniza junto) sem pesar
+      try { photo = await g.UI.resizeImage(file, 240, 0.6); card.querySelector('.photo-prev').innerHTML = `<img src="${photo}" alt="">`; } catch (e) { g.UI.toast('📷 ?', 'error'); }
+    });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const target = g.i18n.parseMoney(f.target.value);
+      if (!f.name.value.trim()) return g.UI.toast(T('challengeName'), 'error');
+      if (!(target > 0)) return g.UI.toast(T('invalidAmount'), 'error');
+      const emoji = f.querySelector('[name=emoji]:checked').value;
+      if (act(s => L.addChallenge(s, { name: f.name.value, target, emoji, photo }))) { g.UI.closeModal(); g.UI.toast(T('saved')); render(); }
+    });
+  }
+  function contributeModal(chId) {
+    const c = child(), s = S();
+    const ch = L.getChallenge(s, chId);
+    const pot = L.challengePot(c);
+    const room = ch.target - L.challengeTotals(s, chId).total;
+    const max = Math.min(c.pots[pot], room);
+    const card = g.UI.openModal(`
+      <form class="sheet">
+        <h2>🤝 ${T('contributeTitle', { name: esc(ch.name) })}</h2>
+        ${liliSays(T('liliContribute', { name: c.name }), 'happy', 70)}
+        <p class="muted">${T('contributeFrom', { pot: T('pot_' + pot), value: M(c.pots[pot]) })} · ${T('challengeMissing', { value: M(room) })}</p>
+        <label class="lbl">${T('amount')}</label>${amountField('amount', 0, true)}
+        ${chips([100, 200, 500, 1000].filter(v => v < max), max > 0 ? max : undefined)}
+        <div class="btn-row"><button type="button" class="btn ghost" data-close>${T('cancel')}</button><button class="btn primary" type="submit">${T('confirm')}</button></div>
+      </form>`);
+    bindChips(card, 'amount');
+    card.querySelector('form').addEventListener('submit', e => {
+      e.preventDefault();
+      const v = g.i18n.parseMoney(e.target.amount.value);
+      if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
+      const res = act(st => L.contributeChallenge(st, c.id, chId, v));
+      if (!res) return;
+      g.UI.closeModal(); render();
+      if (res.justReached) celebrate(T('challengeReachedKid', { name: ch.name }));
+      else { g.UI.confetti(30); g.UI.toast(T('contributeDone', { value: M(res.amount) })); }
+    });
+  }
+
+  // ---- 3. lista de desejos ----
+  function nudgeModal(v) {
+    return new Promise(resolve => {
+      let done = false;
+      const card = g.UI.openModal(`
+        <div class="confirm-body nudge">
+          ${liliSays(T('liliNudge', { value: M(v) }), 'wow', 80)}
+          <div class="btn-col">
+            <button class="btn primary big" data-n="wish">⭐ ${T('nudgeWish')}</button>
+            <button class="btn ghost" data-n="buy">${T('nudgeBuy')}</button>
+          </div>
+        </div>`, { onClose: () => { if (!done) resolve(null); } });
+      card.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { done = true; resolve(b.dataset.n); g.UI.closeModal(); }));
+    });
+  }
+  function wishModal(pre) {
+    const c = child();
+    pre = pre || {};
+    const card = g.UI.openModal(`
+      <form class="sheet">
+        <h2>⭐ ${T('wishAdd')}</h2>
+        ${liliSays(T('liliWishAdd'), 'happy', 64)}
+        <label class="lbl">${T('wishName')}<input class="input" name="name" maxlength="40" placeholder="${T('wishNamePh')}" value="${esc(pre.name || '')}" required></label>
+        <label class="lbl">${T('wishPrice')}</label>${amountField('price', pre.price || 0)}
+        <label class="lbl">${T('emoji')}</label>
+        <div class="emoji-pick">${WISH_EMOJIS.map((e, i) => `<label><input type="radio" name="emoji" value="${e}" ${i === 0 ? 'checked' : ''}><span>${e}</span></label>`).join('')}</div>
+        <div class="btn-row"><button type="button" class="btn ghost" data-close>${T('cancel')}</button><button class="btn primary" type="submit">${T('save')}</button></div>
+      </form>`);
+    const f = card.querySelector('form');
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const price = g.i18n.parseMoney(f.price.value);
+      if (!f.name.value.trim()) return g.UI.toast(T('wishName'), 'error');
+      if (!(price > 0)) return g.UI.toast(T('invalidAmount'), 'error');
+      const emoji = f.querySelector('[name=emoji]:checked').value;
+      if (act(s => L.addWish(s, c.id, { name: f.name.value, price, emoji }))) {
+        g.UI.closeModal(); g.UI.toast(T('wishAdded', { n: L.WISH_WAIT_DAYS }));
+        if (ui.screen !== 'wishlist') go('wishlist'); else render();
+      }
+    });
+  }
+  SCREENS.wishlist = function () {
+    const c = child();
+    const pot = L.wishPot(c);
+    const bal = c.pots[pot];
+    const items = (c.wishlist || []).slice().sort((a, b) => a.createdAt - b.createdAt).map(w => {
+      const ready = L.wishReady(w);
+      const left = L.wishDaysLeft(w);
+      const pct = Math.min(100, (L.now() - w.createdAt) / (L.WISH_WAIT_DAYS * DAY_MS) * 100);
+      if (ready) {
+        const can = bal >= w.price;
+        return `
+        <article class="wish ready">
+          <div class="wish-emoji">${esc(w.emoji || '⭐')}</div>
+          <div class="wish-body">
+            <div class="goal-top"><h3>${esc(w.name)}</h3><b class="wish-price">${M(w.price)}</b></div>
+            ${liliSays(T('liliStillWant', { name: c.name }), 'wow', 56)}
+            <div class="btn-row left">
+              <button class="btn primary" data-act="wishBuy" data-id="${w.id}" ${can ? '' : 'disabled'}>🛍️ ${T('wishBuy')}</button>
+              <button class="btn ghost" data-act="wishDrop" data-id="${w.id}">🙅 ${T('wishDrop')}</button>
+            </div>
+            ${can ? '' : `<small class="muted">${T('wishMissing', { value: M(w.price - bal), pot: T('pot_' + pot) })}</small>`}
+          </div>
+        </article>`;
+      }
+      return `
+        <article class="wish">
+          <div class="wish-emoji">${esc(w.emoji || '⭐')}</div>
+          <div class="wish-body">
+            <div class="goal-top"><h3>${esc(w.name)}</h3><button class="icon-btn small" data-act="wishDel" data-id="${w.id}" aria-label="${T('delete')}">🗑️</button></div>
+            <div class="wish-count"><span class="days">${left}</span><span>${T(left === 1 ? 'wishDayLeft' : 'wishDaysLeft', { n: left })}</span><b class="wish-price">${M(w.price)}</b></div>
+            ${progressBar(pct, '#ffb300')}
+            <small class="muted">⏳ ${T('wishLockedHint')}</small>
+          </div>
+        </article>`;
+    }).join('');
+    return kidShell(`
+      <section class="goals-hero">
+        ${liliSays(T('liliWishlist', { name: c.name, n: L.WISH_WAIT_DAYS }), 'happy', 120)}
+        <div class="total-card wishes"><span class="total-label">${POT_META[pot].icon} ${T('pot_' + pot)}</span><span class="total-value">${count('wishPot', bal)}</span>
+          <button class="btn primary" data-act="wishAdd">＋ ${T('wishAdd')}</button></div>
+      </section>
+      <h2 class="section-title">⭐ ${T('wishlistTitle')}</h2>
+      <section class="goal-list">${items || `<p class="empty">${T('wishEmpty')}</p>`}</section>
+      <div class="center"><button class="btn ghost" data-act="nav" data-to="kidHome">⬅ ${T('back')}</button></div>`, 'kidHome');
+  };
+
+  // ---- 5. Mercadinho da Lili ----
+  function starsHTML(n, max) { return Array.from({ length: max || 3 }, (_, i) => `<span class="gstar ${i < n ? 'on' : ''}">${i < n ? '⭐' : '☆'}</span>`).join(''); }
+  function currentGameLevel(c) { return ui.gameLevel || L.gameLevel(c) || 'normal'; }
+  SCREENS.market = function () {
+    const c = child();
+    const lang = g.i18n.getLang();
+    const auto = L.gameLevel(c);
+    const lv = currentGameLevel(c);
+    const cards = g.Market.SCENARIOS.map(sc => {
+      const best = (c.game && c.game.best[sc.id]) || 0;
+      return `
+        <article class="game-card" style="--c:${sc.color}">
+          <div class="game-emoji">${sc.emoji}</div>
+          <h3>${esc(sc.title[lang])}</h3>
+          <div class="game-stars">${starsHTML(best)}</div>
+          <button class="btn primary" data-act="gameStart" data-id="${sc.id}">${best ? '🔁 ' + T('playAgain') : '▶ ' + T('play')}</button>
+        </article>`;
+    }).join('');
+    return kidShell(`
+      ${playTabs('market')}
+      <section class="missions-hero">
+        ${liliSays(T('liliMarket', { name: c.name }), 'wink', 120)}
+        <div class="total-card market"><span class="total-label">🛒 ${T('marketTitle')}</span>
+          <span class="market-sub">🪙 ${T('marketPlayMoney')}</span>
+          <div class="seg-tabs small">
+            <button class="segbtn ${lv === 'easy' ? 'on' : ''}" data-act="gameLevel" data-v="easy">🐣 ${T('levelEasy')}</button>
+            <button class="segbtn ${lv === 'normal' ? 'on' : ''}" data-act="gameLevel" data-v="normal">🦉 ${T('levelNormal')}</button>
+          </div>
+          ${auto && !ui.gameLevel ? `<small>${T('levelAuto', { age: c.age })}</small>` : ''}
+        </div>
+      </section>
+      <section class="game-grid">${cards}</section>
+      <h2 class="section-title">🌟 ${T('specialMedals')}</h2>
+      <section class="card">${badgesRowHTML(c, ['market_first', 'market_saver', 'market_all'])}</section>`, 'missions');
+  };
+
+  SCREENS.marketPlay = function () {
+    const c = child();
+    const st = ui.game;
+    const r = g.Market.resolve(st.id, st.level);
+    const lang = g.i18n.getLang();
+    const ev = g.Market.evaluate(r, st.picks);
+    let body = '';
+    if (st.phase === 'intro') {
+      body = `
+        <div class="lesson">
+          <div class="lesson-lili">${g.liliSVG({ size: 160, mood: r.kind === 'inflation' ? 'wow' : 'happy' })}</div>
+          <div class="lesson-bubble"><p>${esc(r.intro[lang].replace('{budget}', M(r.budget)))}</p></div>
+        </div>
+        <div class="purse"><span>🪙</span><b>${M(r.budget)}</b><small>${T('liliCoins')}</small></div>
+        <div class="btn-row"><button class="btn primary big" data-act="gameGo">🛒 ${T('gameGo')} ➜</button></div>`;
+    } else if (st.phase === 'shop' && r.kind === 'choice') {
+      body = `
+        <div class="wallet"><span>🪙 ${T('liliCoins')}: <b>${M(r.budget)}</b></span></div>
+        <h2 class="quiz-q">${T('gameChooseOne')}</h2>
+        <div class="choice-grid">${r.choices.map((o, i) => `
+          <button class="shop-opt choice ${st.picks[0] === i ? 'on' : ''}" data-act="gamePick" data-i="0" data-o="${i}">
+            <span class="so-emoji">${o.emoji}</span><span class="so-name">${esc(o.name[lang])}</span><b class="so-price">${M(o.price)}</b></button>`).join('<span class="or">OU</span>'.replace('OU', T('or')))}</div>
+        <p class="muted center">${T('gameCantBoth', { total: M(r.choices.reduce((s, o) => s + o.price, 0)) })}</p>
+        <div class="btn-row"><button class="btn primary big" data-act="gamePay" ${ev.complete ? '' : 'disabled'}>✓ ${T('gameChoose')}</button></div>`;
+    } else if (st.phase === 'shop') {
+      const left = r.budget - ev.total;
+      body = `
+        <div class="wallet ${left < 0 ? 'over' : ''}">
+          <span>🪙 ${T('liliCoins')}: <b>${M(r.budget)}</b></span>
+          <span>🛒 ${T('gameCart')}: <b>${M(ev.total)}</b></span>
+          <span>${left < 0 ? '😬' : '🐷'} ${T(left < 0 ? 'gameOverBy' : 'gameLeft')}: <b>${M(Math.abs(left))}</b></span>
+        </div>
+        ${r.kind === 'inflation' ? `<p class="hint center">🎈 ${T('gameInflationHint')}</p>` : ''}
+        ${r.items.map((it, i) => `
+          <section class="shop-item">
+            <h3>${i + 1}. ${esc(it.name[lang])} ${Number.isInteger(st.picks[i]) ? '✅' : ''}</h3>
+            <div class="shop-opts">${it.options.map((o, j) => `
+              <button class="shop-opt ${st.picks[i] === j ? 'on' : ''}" data-act="gamePick" data-i="${i}" data-o="${j}">
+                <span class="so-emoji">${o.emoji}</span><span class="so-name">${esc(o.name[lang])}</span>
+                <span class="so-prices">${o.oldPrice !== undefined ? `<s>${M(o.oldPrice)}</s> ` : ''}<b class="so-price">${o.price ? M(o.price) : T('free')}</b></span>
+              </button>`).join('')}</div>
+          </section>`).join('')}
+        ${ev.complete && !ev.within ? `<p class="feedback no">😬 ${T('gameTooMuch', { value: M(-left) })}</p>` : ''}
+        <div class="btn-row"><button class="btn primary big" data-act="gamePay" ${ev.complete && ev.within ? '' : 'disabled'}>💳 ${T('gamePay')}</button></div>`;
+    } else {
+      const res = st.res;
+      let lesson;
+      if (r.kind === 'choice') {
+        const ch = r.choices[st.picks[0]], other = r.choices[1 - st.picks[0]];
+        lesson = r.lesson[lang].replace('{chosen}', ch.name[lang]).replace('{other}', other.name[lang]);
+      } else if (r.kind === 'inflation') {
+        lesson = r.lesson[lang] + ' ' + (res.leftover > 0 ? T('gameLeftover', { value: M(res.leftover) }) : T('gameExact'));
+      } else {
+        lesson = res.leftover > 0 ? T('gameLeftover', { value: M(res.leftover) }) : T('gameExact');
+      }
+      const B = g.Market.BADGES;
+      body = `
+        <div class="result">
+          <div class="result-stars">${starsHTML(res.stars)}</div>
+          ${liliSays(lesson, 'wink', 110)}
+          ${r.kind !== 'choice' ? `<p class="big">${T('gameSpent', { total: M(res.total), budget: M(r.budget) })}</p>` : ''}
+          ${(st.earned || []).length ? `<div class="earned">${st.earned.map(k => `<span class="sbadge got"><i>${B[k].emoji}</i><small>${esc(B[k].name[lang])}</small></span>`).join('')}</div><p class="medal-text">${T('newMedal')}</p>` : ''}
+          <p class="muted">🪙 ${T('marketPlayMoney')}</p>
+          <div class="btn-row">
+            <button class="btn ghost" data-act="gameStart" data-id="${r.id}">🔁 ${T('playAgain')}</button>
+            <button class="btn primary" data-act="nav" data-to="market">🛒 ${T('otherGames')}</button>
+          </div>
+        </div>`;
+    }
+    const steps = st.phase === 'intro' ? 0 : st.phase === 'result' ? 100 : 50;
+    return `
+      <div class="mission-screen game-screen" style="--c:${r.color}">
+        <header class="mission-top">
+          <button class="icon-btn" data-act="nav" data-to="market" aria-label="${T('close')}">✕</button>
+          <div class="mission-title">${r.emoji} ${esc(r.title[lang])} <small class="tag">${r.level === 'easy' ? '🐣 ' + T('levelEasy') : '🦉 ' + T('levelNormal')}</small></div>
+          <div class="steps">${progressBar(steps, r.color)}</div>
+        </header>
+        <main class="mission-main">${body}</main>
+      </div>`;
+  };
+
+  // ---- 8. resumo do mês ----
+  function histTabs() {
+    return `<div class="seg-tabs" role="tablist">
+      <button class="segbtn ${ui.histView !== 'list' ? 'on' : ''}" data-act="histView" data-v="summary">📊 ${T('summaryTitle')}</button>
+      <button class="segbtn ${ui.histView === 'list' ? 'on' : ''}" data-act="histView" data-v="list">📜 ${T('history')}</button>
+    </div>`;
+  }
+  function summaryHTML(c) {
+    const months = L.summaryMonths(c);
+    const mk = ui.sumMonth && months.includes(ui.sumMonth) ? ui.sumMonth : months[0];
+    const i = months.indexOf(mk);
+    const r = L.monthSummary(c, mk);
+    const comments = L.summaryComments(r).map(([k, v]) => {
+      const vv = Object.assign({}, v, { name: c.name });
+      if (v.value !== undefined) vv.value = M(v.value);
+      return T(k, vv);
+    });
+    const rows = [
+      { k: 'income', icon: '💰', label: T('sumIncome'), v: r.income, color: '#43a047' },
+      { k: 'spent', icon: '🛍️', label: T('sumSpent'), v: r.spent, color: '#ff7043' },
+      { k: 'tithe', icon: '⛪', label: T('sumTitheL'), v: r.tithe, color: '#ffb300' },
+      { k: 'interest', icon: '📈', label: T('sumInterestL'), v: r.interest, color: '#00897b' },
+      { k: 'saved', icon: c.type === 'complete' ? '🎯' : '🐷', label: T(c.type === 'complete' ? 'sumSavedGoals' : 'sumSavedSave'), v: r.saved, color: '#8e24aa' }
+    ];
+    if (r.challenge > 0) rows.push({ k: 'challenge', icon: '🤝', label: T('sumChallengeL'), v: r.challenge, color: '#1e88e5' });
+    const max = Math.max(1, ...rows.map(x => x.v));
+    const W = 660, rowH = 64, lw = 236, bw = W - lw - 176;
+    const bars = rows.map((x, j) => {
+      const y = j * rowH + 10;
+      const w = Math.max(x.v > 0 ? 8 : 0, Math.round(bw * x.v / max));
+      return `<text x="0" y="${y + 33}" class="sum-l">${x.icon} ${esc(x.label)}</text>
+        <rect x="${lw}" y="${y + 6}" width="${bw}" height="38" rx="19" fill="#f1edf9"/>
+        <rect class="sum-bar" x="${lw}" y="${y + 6}" width="${w}" height="38" rx="19" fill="${x.color}" style="--d:${j * 0.08}s"/>
+        <text x="${W}" y="${y + 33}" text-anchor="end" class="sum-v">${esc(M(x.v))}</text>`;
+    }).join('');
+    const pct = r.choresPct;
+    const C = 2 * Math.PI * 42;
+    const donut = `<svg class="donut" viewBox="0 0 110 110" width="110" height="110" role="img" aria-label="${esc(T('sumChoresL'))}">
+        <circle cx="55" cy="55" r="42" fill="none" stroke="#eee8f8" stroke-width="14"/>
+        ${pct ? `<circle cx="55" cy="55" r="42" fill="none" stroke="${c.color}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 55 55)"/>` : ''}
+        <text x="55" y="62" text-anchor="middle" class="donut-t">${pct === null ? '—' : pct + '%'}</text></svg>`;
+    return `
+      <section class="card summary">
+        <div class="month-nav">
+          <button class="round-btn" data-act="sumMonth" data-m="${months[i + 1] || ''}" ${months[i + 1] ? '' : 'disabled'} aria-label="◀">◀</button>
+          <h2 class="month-name">📅 ${esc(monthLabel(mk))}</h2>
+          <button class="round-btn" data-act="sumMonth" data-m="${months[i - 1] || ''}" ${i > 0 ? '' : 'disabled'} aria-label="▶">▶</button>
+        </div>
+        ${liliSays(comments.join(' '), 'wink', 96)}
+        <div class="sum-grid">
+        <svg class="sum-chart" viewBox="0 0 ${W} ${rows.length * rowH + 14}" role="img" aria-label="${esc(T('summaryTitle'))}">${bars}</svg>
+        <div class="sum-tiles">
+          <div class="sum-tile"><span>💰</span><b>${M(r.allowance)}</b><small>${T('sumAllowance')}</small></div>
+          <div class="sum-tile"><span>⭐</span><b>${M(r.extra)}</b><small>${T('sumExtras')}</small></div>
+          <div class="sum-tile"><span>🏅</span><b>${r.medals}</b><small>${T('sumMedalsL')}</small></div>
+          <div class="sum-tile donut-tile">${donut}<small>${T('sumChoresL')}</small></div>
+        </div>
+        </div>
+      </section>`;
+  }
+
+  const ACTIONS_V2 = {
+    kidDid(d, el) {
+      const c = child();
+      if (el) el.disabled = true;
+      if (act(s => L.requestChore(s, c.id, d.kind, d.id))) { g.UI.vibrate(20); g.UI.confetti(25); g.UI.toast(T('reqSent')); }
+      render();
+    },
+    approveReq(d, el) {
+      const c = pChild();
+      if (el) el.disabled = true; // evita toque duplo
+      const r = act(s => L.approveRequest(s, c.id, d.id));
+      if (r) g.UI.toast(r.value ? T('extraPaid', { name: r.name, value: M(r.value) }) : T('reqApproved', { name: r.name }));
+      render();
+    },
+    rejectReq(d, el) {
+      const c = pChild();
+      if (el) el.disabled = true;
+      if (act(s => L.rejectRequest(s, c.id, d.id))) g.UI.toast(T('reqRejected'));
+      render();
+    },
+    notesOk() { const c = child(); act(s => L.markRequestsSeen(s, c.id)); render(); },
+    wishAdd() { wishModal(); },
+    async wishBuy(d) {
+      const c = child(); const w = c.wishlist.find(x => x.id === d.id); if (!w) return;
+      if (!(await g.UI.confirmDialog(T('wishBuyConfirm', { name: w.name, value: M(w.price) })))) return;
+      if (act(s => L.buyWish(s, c.id, d.id))) { render(); celebrate(T('wishBought', { name: w.name })); }
+    },
+    wishDrop(d) {
+      const c = child();
+      const r = act(s => L.dropWish(s, c.id, d.id));
+      if (!r) return;
+      render();
+      celebrate(r.first ? T('liliPatienceFirst', { value: M(r.price) }) : T('liliPatience', { value: M(r.price) }));
+    },
+    async wishDel(d) {
+      const c = child(); const w = c.wishlist.find(x => x.id === d.id); if (!w) return;
+      if (!(await g.UI.confirmDialog(T('wishDelConfirm', { name: w.name }), { danger: true, yes: T('delete') }))) return;
+      act(s => L.dropWish(s, c.id, d.id)); render();
+    },
+    contribute(d) { contributeModal(d.id); },
+    newChallenge() { challengeModal(); },
+    async challengeDone(d) {
+      const ch = L.getChallenge(S(), d.id);
+      if (!(await g.UI.confirmDialog(T('challengeDoneConfirm', { name: ch.name })))) return;
+      if (act(s => L.completeChallenge(s, d.id))) { render(); celebrate(T('challengeDoneParent', { name: ch.name })); }
+    },
+    async challengeCancel(d) {
+      const ch = L.getChallenge(S(), d.id);
+      if (!(await g.UI.confirmDialog(T('challengeCancelConfirm', { name: ch.name }), { danger: true, yes: T('challengeCancel') }))) return;
+      const n = act(s => L.cancelChallenge(s, d.id));
+      if (n !== undefined) { g.UI.toast(T('challengeRefunded', { value: M(n) })); render(); }
+    },
+    async challengeRemove(d) {
+      if (!(await g.UI.confirmDialog(T('challengeRemoveConfirm'), { danger: true, yes: T('delete') }))) return;
+      act(s => L.removeChallenge(s, d.id)); render();
+    },
+    gameLevel(d) { ui.gameLevel = d.v; render(); },
+    gameStart(d) { const c = child(); ui.game = { id: d.id, level: currentGameLevel(c), picks: [], phase: 'intro', res: null, earned: [] }; go('marketPlay'); },
+    gameGo() { ui.game.phase = 'shop'; render(); },
+    gamePick(d) { ui.game.picks[Number(d.i)] = Number(d.o); g.UI.vibrate(8); render(); },
+    gamePay() {
+      const c = child(); const st = ui.game;
+      const r = g.Market.resolve(st.id, st.level);
+      const ev = g.Market.evaluate(r, st.picks);
+      if (!ev.complete || !ev.within) return;
+      st.res = ev; st.phase = 'result';
+      st.earned = act(s => L.recordGame(s, c.id, st.id, ev.stars, { saver: ev.saver, allIds: g.Market.ids() })) || [];
+      render();
+      setTimeout(() => g.UI.confetti(ev.stars === 3 ? 100 : 50), 150);
+    },
+    histView(d) { ui.histView = d.v; render(); },
+    sumMonth(d) { if (d.m) { ui.sumMonth = d.m; render(); } }
+  };
+
   // ---------------- ações ----------------
   const ACTIONS = {
     openChild(d) { const c = S().children.find(x => x.id === d.id); if (!c) return; if (c.pinHash) pinModal(c); else enterKid(c.id); },
@@ -1190,7 +1806,7 @@
     },
     startMission(d) { ui.mission = { id: d.id, phase: 'slides', step: 0, answers: [] }; go('mission'); },
     missionNext() {
-      const st = ui.mission; const m = g.MISSIONS.find(x => x.id === st.id);
+      const st = ui.mission; const m = g.findMission(st.id);
       if (st.phase === 'slides') { if (st.step < m.slides.length - 1) st.step++; else { st.phase = 'quiz'; st.step = 0; } }
       else if (st.phase === 'feedback') {
         if (st.step < m.quiz.length - 1) { st.step++; st.phase = 'quiz'; }
@@ -1205,7 +1821,7 @@
       render();
     },
     missionAnswer(d) {
-      const st = ui.mission; const m = g.MISSIONS.find(x => x.id === st.id);
+      const st = ui.mission; const m = g.findMission(st.id);
       st.answers[st.step] = Number(d.i); st.phase = 'feedback';
       g.UI.vibrate(Number(d.i) === m.quiz[st.step].answer ? 20 : 60);
       render();
@@ -1308,6 +1924,8 @@
       });
     }
   };
+
+  Object.assign(ACTIONS, ACTIONS_V2);
 
   function choreModal(kind, id) {
     const c = pChild();

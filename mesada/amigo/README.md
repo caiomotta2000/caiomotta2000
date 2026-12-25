@@ -1,4 +1,4 @@
-# Mesada da Lili — v1.1.0
+# Mesada da Lili — v2.0.0
 
 App de mesada (PWA) para iPad (filhos) e iPhone (pai). HTML/CSS/JS puro, **sem build**.
 
@@ -21,7 +21,9 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 | `js/version.js` | `APP_VERSION` + CHANGELOG bilíngue (tela Novidades) |
 | `js/i18n.js` | Dicionário PT-BR/EN, formatação de dinheiro e datas |
 | `js/logic.js` | Regras de negócio puras (centavos inteiros): divisão, tarefas, emergência, banco, objetivos, medalhas |
-| `js/missions.js` | 8 missões da Lili (lições + quiz) |
+| `js/missions.js` | 8 missões da Lili (lições + quiz) + 5 missões nível 2 (`MISSIONS2`) |
+| `js/market.js` | v2: Mercadinho da Lili — rodadas, níveis fácil/normal, avaliação (dinheiro de brincadeira) |
+| `js/tree.js` | v2: Árvore do dinheiro em SVG (estágios + frutos de juros) |
 | `js/lili.js` | Coruja Lili em SVG inline |
 | `js/store.js` | **Único** ponto de persistência (localStorage = cache local-first) + export/import; carimba `updatedAt` por entidade |
 | `js/sync-core.js` | Núcleo puro da sincronização: formato na nuvem, merge de 3 vias, histórico por id, fotos |
@@ -31,7 +33,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 | `firestore.rules` | Regras de segurança do Firestore (colar no console) |
 | `js/ui.js` | Modais, toasts, confete, contagem animada, redução de fotos, hash |
 | `js/app.js` | Telas e ações |
-| `tests/` | `logic.test.js`, `sync.test.js`, `i18n_check.js` (Node); `e2e.py`, `e2e_sync.py` (Playwright + Chromium, nuvem simulada); `mock-adapter.js`; `live_smoke.py` (opcional, Firebase real, não cria nada); `make_icons.py` |
+| `tests/` | `logic.test.js`, `sync.test.js`, `i18n_check.js` (Node); `e2e.py`, `e2e_v2.py` (novidades v2; `a` = fluxo iPad, `b` = iPad retrato + iPhone), `e2e_sync.py` (Playwright + Chromium, nuvem simulada); `mock-adapter.js`; `live_smoke.py` (opcional, Firebase real, não cria nada); `make_icons.py` |
 | `screenshots/` | Capturas geradas pelo e2e |
 
 ## Regras principais
@@ -40,6 +42,11 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 - Emergência: meta = 3 × mesada; o que passar da meta vai para o Banco do Papai.
 - Banco: conta com liquidez diária recebe juros no dia 1º de cada mês sobre o saldo daquele momento (compostos). Aplicações travadas rendem por mês cheio completado, com a taxa do dia da aplicação; resgate antes do prazo devolve só o valor aplicado.
 - Missões: uma nova por semana desde a criação do perfil (o pai pode liberar todas). Medalha com ≥2 acertos (prata) e 3 acertos (ouro).
+- v2 — Fiz!: criança pede, pai aprova (padrão +1, extra paga dividido) ou recusa; pedidos em `child.requests`, resultado em `child.requestLog` (aviso aparece uma vez; dupla aprovação offline paga uma vez).
+- v2 — Lista de desejos (`child.wishlist`, pote Livre/Gastar): compra só depois de 7 dias; "Não quero mais" dá a medalha Paciência (`child.badges`). Saque do Livre/Gastar > 50% da mesada → sugestão da Lili.
+- v2 — Desafio dos irmãos: definição em `settings.challenges`; contribuições em `child.contribs` (por criança, por id). Cancelar devolve ao pote de origem.
+- v2 — Mercadinho: só grava `child.game.best` e medalhas especiais; nunca potes/histórico. Nível pela idade (`child.age` < 7 = fácil).
+- v2 — Missões nível 2: liberam com todas as medalhas do nível 1 ou com `child.level2` (interruptor no perfil).
 - Trocar tipo Simples ↔ Completo preserva o total (Guardar→Objetivos, Gastar→Livre; e no sentido inverso Emergência+Objetivos+Banco→Guardar, Livre→Gastar, aplicações resgatadas sem multa).
 
 ## Testes
@@ -47,7 +54,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 node tests/logic.test.js
 node tests/sync.test.js        # merge + dois aparelhos contra nuvem falsa
 node tests/i18n_check.js
-pip install playwright && python3 tests/e2e.py && python3 tests/e2e_sync.py   # usa /usr/bin/chromium
+pip install playwright && python3 tests/e2e.py && python3 tests/e2e_v2.py && python3 tests/e2e_sync.py   # usa /usr/bin/chromium
 python3 tests/live_smoke.py    # opcional: Firebase real, sem criar contas
 ```
 

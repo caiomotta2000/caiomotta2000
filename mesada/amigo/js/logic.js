@@ -17,7 +17,10 @@
   const DEFAULT_ALLOWANCE = 2600; // R$ 26,00
   const DEFAULT_RATES = { liquid: 1, lock3: 2, lock6: 2.5 }; // % ao mês
   const TIERS = { liquid: 0, lock3: 3, lock6: 6 }; // meses travados
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 2; // v2.0.0: pedidos de tarefa, lista de desejos, desafio dos irmãos, jogos, nível 2
+  const WISH_WAIT_DAYS = 7;
+  const REQUEST_LOG_CAP = 40;
+  const DAY = 864e5;
 
   let clock = () => Date.now();
   function now() { return clock(); }
@@ -67,7 +70,7 @@
       updatedAt: now(),
       parent: { passwordHash: null, lang: 'pt' },
       bankRates: clone(DEFAULT_RATES),
-      settings: { unlockAllMissions: false },
+      settings: { unlockAllMissions: false, challenges: [] },
       children: []
     };
   }
@@ -105,6 +108,14 @@
       goals: [],
       chores: defaultChores(lang),
       medals: {},          // missionId -> { stars: 2|3, ts }
+      badges: {},          // v2: medalhas especiais (paciência, mercadinho) -> ts
+      age: Number.isFinite(data.age) ? data.age : null,
+      level2: data.level2 === true,
+      requests: [],        // v2: pedidos "Fiz!" esperando o pai
+      requestLog: {},      // v2: pedidos resolvidos { id: { st:'ok'|'no', ts, name, seen, split? } }
+      wishlist: [],        // v2: lista de desejos (espera de 7 dias)
+      contribs: [],        // v2: contribuições para o desafio dos irmãos (por criança)
+      game: { best: {} },  // v2: Mercadinho (dinheiro de brincadeira; nunca mexe em potes/histórico)
       history: [],
       createdAt: now(),
       lastPaidAt: null
@@ -438,6 +449,296 @@
     return { stars: prev.stars, upgraded: false };
   }
 
+
+  function isPlainObj(o) { return o !== null && typeof o === 'object' && !Array.isArray(o); }
+
+  // ================= v2.0.0 =================
+  // ---------- 1. criança marca "Fiz!", pai aprova ----------
+  function pendingFor(child, choreId) { return (child.requests || []).filter(r => r.choreId === choreId).length; }
+  function canRequest(child, kind, choreId) {
+    if (kind === 'standard') {
+      const c = child.chores.standard.find(x => x.id === choreId);
+      return !!c && c.done + pendingFor(child, choreId) < c.perCycle;
+    }
+    return !!child.chores.extra.find(x => x.id === choreId) && pendingFor(child, choreId) === 0;
+  }
+  function requestChore(state, childId, kind, choreId) {
+    const child = getChild(state, childId);
+    if (!canRequest(child, kind, choreId)) throw new Error('request');
+    const ch = child.chores[kind === 'standard' ? 'standard' : 'extra'].find(x => x.id === choreId);
+    const r = { id: uid(), choreId, kind: kind === 'standard' ? 'standard' : 'extra', createdAt: now(), name: ch.name };
+    if (r.kind === 'extra') r.value = ch.value;
+    child.requests.push(r);
+    return r;
+  }
+  function logRequest(child, id, entry) {
+    child.requestLog[id] = entry;
+    const keys = Object.keys(child.requestLog).sort((a, b) => (child.requestLog[a].ts || 0) - (child.requestLog[b].ts || 0));
+    while (keys.length > REQUEST_LOG_CAP) delete child.requestLog[keys.shift()];
+  }
+  /* Aprovar: tarefa padrão conta +1; extra paga (dividida nos potes). O pedido sai da lista,
+   * então não dá para aprovar duas vezes no mesmo aparelho. Se dois aparelhos aprovarem o mesmo
+   * pedido offline, a sincronização desconta o pagamento repetido (requestLog com split). */
+  function approveRequest(state, childId, reqId) {
+    const child = getChild(state, childId);
+    const i = child.requests.findIndex(r => r.id === reqId);
+    if (i < 0) throw new Error('request');
+    const r = child.requests[i];
+    child.requests.splice(i, 1);
+    const entry = { st: 'ok', ts: now(), kind: r.kind, name: r.name, seen: false };
+    if (r.kind === 'standard') {
+      const c = child.chores.standard.find(x => x.id === r.choreId);
+      if (c) c.done = Math.min(c.perCycle, c.done + 1);
+      addHistory(child, { id: 'req-' + r.id, kind: 'choreOk', amount: 0, note: c ? c.name : r.name });
+    } else {
+      const x = child.chores.extra.find(e => e.id === r.choreId);
+      const value = x ? x.value : r.value;
+      const name = x ? x.name : r.name;
+      const h = applyIncome(state, childId, value, 'extra', name, { id: 'req-' + r.id, req: r.id });
+      const split = {};
+      POTS[child.type].forEach(k => { if (h.split[k]) split[k] = h.split[k]; });
+      entry.split = split; entry.value = value;
+    }
+    logRequest(child, r.id, entry);
+    return entry;
+  }
+  function rejectRequest(state, childId, reqId) {
+    const child = getChild(state, childId);
+    const i = child.requests.findIndex(r => r.id === reqId);
+    if (i < 0) throw new Error('request');
+    const r = child.requests[i];
+    child.requests.splice(i, 1);
+    const entry = { st: 'no', ts: now(), kind: r.kind, name: r.name, seen: false };
+    logRequest(child, r.id, entry);
+    return entry;
+  }
+  function unseenRequestNotes(child) {
+    return Object.keys(child.requestLog || {}).map(id => Object.assign({ id }, child.requestLog[id]))
+      .filter(e => !e.seen).sort((a, b) => a.ts - b.ts);
+  }
+  function markRequestsSeen(state, childId) {
+    const child = getChild(state, childId);
+    Object.keys(child.requestLog).forEach(id => { child.requestLog[id].seen = true; });
+  }
+  function pendingCount(child) { return (child.requests || []).length; }
+
+  // ---------- 3. lista de desejos (espera de 7 dias) ----------
+  function wishPot(child) { return child.type === 'complete' ? 'free' : 'spend'; }
+  function addWish(state, childId, data) {
+    const child = getChild(state, childId);
+    const price = Math.round(data.price);
+    const name = String(data.name || '').trim().slice(0, 40);
+    if (!name) throw new Error('name');
+    if (!(price > 0)) throw new Error('amount');
+    if (child.wishlist.length >= 20) throw new Error('full');
+    const w = { id: uid(), name, price, emoji: data.emoji || '⭐', createdAt: now() };
+    child.wishlist.push(w);
+    return w;
+  }
+  function wishReadyAt(w) { return w.createdAt + WISH_WAIT_DAYS * DAY; }
+  function wishReady(w) { return now() >= wishReadyAt(w); }
+  function wishDaysLeft(w) { const ms = wishReadyAt(w) - now(); return ms <= 0 ? 0 : Math.ceil(ms / DAY); }
+  function buyWish(state, childId, wishId) {
+    const child = getChild(state, childId);
+    const i = child.wishlist.findIndex(w => w.id === wishId);
+    if (i < 0) throw new Error('wish');
+    const w = child.wishlist[i];
+    if (!wishReady(w)) throw new Error('wait');
+    const pot = wishPot(child);
+    if (potBalance(child, pot) < w.price) throw new Error('balance');
+    addToPot(child, pot, -w.price);
+    child.wishlist.splice(i, 1);
+    return addHistory(child, { kind: 'wishBuy', pot, amount: w.price, note: w.name });
+  }
+  /* "Não quero mais": sai da lista; na primeira vez ganha a medalha Paciência. */
+  function dropWish(state, childId, wishId) {
+    const child = getChild(state, childId);
+    const i = child.wishlist.findIndex(w => w.id === wishId);
+    if (i < 0) throw new Error('wish');
+    const w = child.wishlist[i];
+    child.wishlist.splice(i, 1);
+    const ready = wishReady(w);
+    let first = false;
+    if (ready) {
+      first = !child.badges.patience;
+      if (first) child.badges.patience = now();
+      addHistory(child, { kind: 'wishSkip', amount: w.price, note: w.name });
+    }
+    return { first, price: w.price, ready };
+  }
+  function wishNudge(child, pot, amount) {
+    return (pot === 'free' || pot === 'spend') && amount > child.allowance * 0.5;
+  }
+
+  // ---------- 4. árvore do dinheiro ----------
+  const TREE_STEPS = [0, 0.5, 1, 2, 4]; // em "mesadas"
+  function treeStage(amount, allowance) {
+    if (!(amount > 0)) return 0;
+    const r = amount / Math.max(1, allowance);
+    let st = 1;
+    for (let i = 1; i < TREE_STEPS.length; i++) if (r >= TREE_STEPS[i]) st = i + 1;
+    return st; // 0..5
+  }
+  function treeNextAt(amount, allowance) {
+    const st = treeStage(amount, allowance);
+    if (st >= 5) return null;
+    const need = st === 0 ? 1 : Math.ceil(TREE_STEPS[st] * Math.max(1, allowance));
+    return Math.max(0, need - amount);
+  }
+  function interestStats(child) {
+    let n = 0, total = 0;
+    child.history.forEach(h => { if (h.kind === 'interest') { n++; total += h.amount; } });
+    child.history.forEach(h => { if (h.kind === 'bankRedeem' && !h.early && h.principal) { total += Math.max(0, h.amount - h.principal); n++; } });
+    return { credits: n, total };
+  }
+
+  // ---------- 6. desafio dos irmãos (meta da família) ----------
+  /* Definição fica em settings.challenges (sincroniza no documento da família e versões antigas preservam);
+   * cada contribuição é um registro com id DENTRO da criança (contribs) -> dois aparelhos nunca se atropelam. */
+  function challengeList(state) { if (!Array.isArray(state.settings.challenges)) state.settings.challenges = []; return state.settings.challenges; }
+  function getChallenge(state, id) { const c = challengeList(state).find(x => x.id === id); if (!c) throw new Error('challenge'); return c; }
+  function challengePot(child) { return child.type === 'complete' ? 'goals' : 'save'; }
+  function addChallenge(state, data) {
+    const target = Math.round(data.target);
+    const name = String(data.name || '').trim().slice(0, 40);
+    if (!name) throw new Error('name');
+    if (!(target > 0)) throw new Error('target');
+    const ch = { id: uid(), name, target, emoji: data.emoji || '🎯', photo: data.photo || null, createdAt: now(), status: 'active', doneAt: null, cancelledAt: null };
+    challengeList(state).push(ch);
+    return ch;
+  }
+  function challengeTotals(state, chId) {
+    const byChild = state.children.map(c => ({ childId: c.id, amount: (c.contribs || []).filter(x => x.challengeId === chId).reduce((s, x) => s + x.amount, 0) }));
+    return { total: byChild.reduce((s, x) => s + x.amount, 0), byChild };
+  }
+  function contributeChallenge(state, childId, chId, amount) {
+    const child = getChild(state, childId);
+    const ch = getChallenge(state, chId);
+    if (ch.status !== 'active') throw new Error('challenge');
+    amount = Math.round(amount);
+    if (!(amount > 0)) throw new Error('amount');
+    const pot = challengePot(child);
+    const before = challengeTotals(state, chId).total;
+    const room = ch.target - before;
+    if (room <= 0) throw new Error('full');
+    amount = Math.min(amount, room);
+    if (child.pots[pot] < amount) throw new Error('balance');
+    child.pots[pot] -= amount;
+    child.contribs.push({ id: uid(), challengeId: chId, amount, pot, ts: now() });
+    addHistory(child, { kind: 'challengeIn', pot, amount, note: ch.name });
+    return { amount, justReached: before + amount >= ch.target };
+  }
+  function completeChallenge(state, chId) {
+    const ch = getChallenge(state, chId);
+    if (ch.status !== 'active') throw new Error('challenge');
+    ch.status = 'done'; ch.doneAt = now();
+    return ch;
+  }
+  /* Cancelar devolve a parte de cada irmão para o pote de onde saiu (se o tipo mudou, para o pote equivalente).
+   * Pode ser chamado de novo num desafio cancelado para devolver contribuições que chegaram depois (offline). */
+  function cancelChallenge(state, chId) {
+    const ch = getChallenge(state, chId);
+    if (ch.status === 'done') throw new Error('challenge');
+    ch.status = 'cancelled'; ch.cancelledAt = ch.cancelledAt || now();
+    let refunded = 0;
+    state.children.forEach(c => {
+      const mine = (c.contribs || []).filter(x => x.challengeId === chId);
+      if (!mine.length) return;
+      const amt = mine.reduce((s, x) => s + x.amount, 0);
+      const pot = challengePot(c);
+      c.pots[pot] += amt;
+      c.contribs = c.contribs.filter(x => x.challengeId !== chId);
+      addHistory(c, { kind: 'challengeBack', pot, amount: amt, note: ch.name });
+      refunded += amt;
+    });
+    return refunded;
+  }
+  function removeChallenge(state, chId) {
+    const ch = getChallenge(state, chId);
+    if (ch.status === 'active') throw new Error('challenge');
+    if (ch.status === 'cancelled' && challengeTotals(state, chId).total > 0) throw new Error('challenge');
+    state.settings.challenges = challengeList(state).filter(x => x.id !== chId);
+    state.children.forEach(c => { c.contribs = (c.contribs || []).filter(x => x.challengeId !== chId); });
+  }
+
+  // ---------- 7. missões nível 2 ----------
+  function level2Unlocked(child, level1Ids) {
+    if (child.level2) return true;
+    return (level1Ids || []).length > 0 && level1Ids.every(id => child.medals[id]);
+  }
+  function gameLevel(child) {
+    if (!Number.isFinite(child.age)) return null;
+    return child.age < 7 ? 'easy' : 'normal';
+  }
+
+  // ---------- 5. Mercadinho: só guarda recordes e medalhas (nunca potes nem histórico) ----------
+  function recordGame(state, childId, scenarioId, stars, extra) {
+    const child = getChild(state, childId);
+    const prev = child.game.best[scenarioId] || 0;
+    if (stars > prev) child.game.best[scenarioId] = stars;
+    child.game.plays = (child.game.plays || 0) + 1;
+    const earned = [];
+    const give = k => { if (!child.badges[k]) { child.badges[k] = now(); earned.push(k); } };
+    if (stars > 0) give('market_first');
+    if (extra && extra.saver) give('market_saver');
+    if (extra && extra.allIds && extra.allIds.every(id => child.game.best[id] > 0)) give('market_all');
+    return earned;
+  }
+
+  // ---------- 8. resumo do mês ----------
+  function summaryMonths(child) {
+    const set = new Set([monthKey(now())]);
+    child.history.forEach(h => set.add(monthKey(h.ts)));
+    return [...set].sort().reverse();
+  }
+  function monthSummary(child, mk) {
+    const r = { month: mk, allowance: 0, extra: 0, income: 0, spent: 0, tithe: 0, interest: 0, saved: 0, challenge: 0, medals: 0, choresPct: null, wishSkipped: 0 };
+    const savePots = child.type === 'complete' ? ['goals'] : ['save'];
+    let cDone = 0, cTot = 0;
+    child.history.forEach(h => {
+      if (monthKey(h.ts) !== mk) return;
+      const a = h.amount || 0;
+      switch (h.kind) {
+        case 'allowance':
+          r.allowance += a;
+          (h.chores || []).forEach(c => { cDone += Math.min(c.done, c.perCycle); cTot += c.perCycle; });
+          break;
+        case 'extra': r.extra += a; break;
+        case 'withdraw': case 'wishBuy': case 'goalBuy': r.spent += a; break;
+        case 'tithe': r.tithe += a; break;
+        case 'interest': r.interest += a; break;
+        case 'challengeIn': r.challenge += a; break;
+        case 'challengeBack': r.challenge -= a; break;
+        case 'medal': r.medals += 1; break;
+        case 'wishSkip': r.wishSkipped += a; break;
+        default: break;
+      }
+      if ((h.kind === 'allowance' || h.kind === 'extra') && h.split) savePots.forEach(k => { r.saved += h.split[k] || 0; });
+      if (h.kind === 'bankRedeem' && !h.early && h.principal) r.interest += Math.max(0, a - h.principal);
+    });
+    Object.keys(child.badges || {}).forEach(k => { if (monthKey(child.badges[k]) === mk) r.medals += 1; });
+    r.income = r.allowance + r.extra;
+    r.challenge = Math.max(0, r.challenge);
+    if (cTot) r.choresPct = Math.round(cDone / cTot * 100);
+    else if (mk === monthKey(now()) && child.chores.standard.length) r.choresPct = Math.round(choreRatio(child) * 100);
+    return r;
+  }
+  /* Frases positivas e específicas da Lili (chaves de i18n + variáveis). */
+  function summaryComments(r) {
+    const out = [];
+    if (r.tithe > 0) out.push(['sumTithe', { value: r.tithe }]);
+    if (r.interest > 0) out.push(['sumInterest', { value: r.interest }]);
+    if (r.challenge > 0) out.push(['sumChallenge', { value: r.challenge }]);
+    if (r.wishSkipped > 0) out.push(['sumPatience', { value: r.wishSkipped }]);
+    if (r.income > 0 && r.spent <= r.income / 2) out.push(['sumSpentLittle', { pct: Math.round(r.spent / r.income * 100) }]);
+    if (r.saved > 0) out.push(['sumSaved', { value: r.saved }]);
+    if (r.choresPct !== null && r.choresPct >= 75) out.push(['sumChores', { pct: r.choresPct }]);
+    if (r.medals > 0) out.push([r.medals === 1 ? 'sumMedal1' : 'sumMedals', { n: r.medals }]);
+    if (r.extra > 0) out.push(['sumExtra', { value: r.extra }]);
+    if (!out.length) out.push(['sumFresh', {}]);
+    return out.slice(0, 2);
+  }
+
   // ---------- migração / validação de backup ----------
   function migrate(s) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.children)) throw new Error('backup');
@@ -445,6 +746,8 @@
     s.parent = s.parent || { passwordHash: null, lang: 'pt' };
     s.bankRates = Object.assign(clone(DEFAULT_RATES), s.bankRates || {});
     s.settings = Object.assign({ unlockAllMissions: false }, s.settings || {});
+    if (!Array.isArray(s.settings.challenges)) s.settings.challenges = [];
+    s.schemaVersion = Math.max(s.schemaVersion, SCHEMA_VERSION);
     s.children.forEach(c => {
       c.pots = Object.assign({ tithe: 0, save: 0, spend: 0, emergency: 0, goals: 0, free: 0 }, c.pots || {});
       c.pcts = Object.assign(clone(DEFAULT_PCTS), c.pcts || {});
@@ -452,6 +755,16 @@
       c.goals = c.goals || []; c.history = c.history || []; c.medals = c.medals || {};
       c.chores = c.chores || { standard: [], extra: [] };
       if (!c.bank.liquid.interestLog) c.bank.liquid.interestLog = {};
+      // v2.0.0: campos novos com valores padrão (dados da v1 continuam funcionando)
+      if (!isPlainObj(c.badges)) c.badges = {};
+      if (c.age === undefined) c.age = null;
+      if (typeof c.level2 !== 'boolean') c.level2 = false;
+      if (!Array.isArray(c.requests)) c.requests = [];
+      if (!isPlainObj(c.requestLog)) c.requestLog = {};
+      if (!Array.isArray(c.wishlist)) c.wishlist = [];
+      if (!Array.isArray(c.contribs)) c.contribs = [];
+      if (!isPlainObj(c.game)) c.game = { best: {} };
+      if (!isPlainObj(c.game.best)) c.game.best = {};
     });
     return s;
   }
@@ -465,6 +778,12 @@
     withdraw, deliverTithe, adjustPot,
     depositValue, depositMatured, bankTotal, accrueChild, accrueAll, lockDeposit, redeemDeposit, projection,
     addGoal, allocateGoal, purchaseGoal, deleteGoal, changeType, totalBalance,
-    weeksSince, missionUnlocked, awardMedal, migrate
+    weeksSince, missionUnlocked, awardMedal, migrate,
+    WISH_WAIT_DAYS, REQUEST_LOG_CAP,
+    pendingFor, canRequest, requestChore, approveRequest, rejectRequest, unseenRequestNotes, markRequestsSeen, pendingCount,
+    wishPot, addWish, wishReady, wishReadyAt, wishDaysLeft, buyWish, dropWish, wishNudge,
+    treeStage, treeNextAt, interestStats,
+    challengeList, getChallenge, challengePot, addChallenge, challengeTotals, contributeChallenge, completeChallenge, cancelChallenge, removeChallenge,
+    level2Unlocked, gameLevel, recordGame, summaryMonths, monthSummary, summaryComments
   };
 })(typeof window !== 'undefined' ? window : globalThis);

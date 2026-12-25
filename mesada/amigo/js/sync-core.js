@@ -13,7 +13,10 @@
  *  - Listas com id (crianças, objetivos, aplicações, tarefas) são mescladas por id; apagar vence.
  *  - Demais campos: último a gravar vence, por entidade (updatedAt da criança / dos ajustes gerais).
  *  - Histórico: só acrescenta, mesclado por id (nunca se perde lançamento).
- *  - Juros do mesmo mês creditados nos dois aparelhos contam uma vez só (interestLog). */
+ *  - Juros do mesmo mês creditados nos dois aparelhos contam uma vez só (interestLog).
+ *  - v2: pedidos "Fiz!", lista de desejos e contribuições do desafio são listas com id dentro da criança
+ *    (mescladas por id); o desafio em si fica em settings.challenges (lista com id no documento meta).
+ *    Pedido aprovado nos dois aparelhos ao mesmo tempo paga uma vez só (requestLog). */
 (function (g) {
   'use strict';
 
@@ -182,7 +185,7 @@
         const v = merge(bo[k], l[k], r[k], path.concat(k), c2);
         if (v !== undefined) out[k] = v;
       });
-      if (path.length === 2 && path[0] === 'children') fixInterest(isObj(b) ? b : null, l, r, out);
+      if (path.length === 2 && path[0] === 'children') { fixInterest(isObj(b) ? b : null, l, r, out); fixRequests(isObj(b) ? b : null, l, r, out); }
       return out;
     }
     return clone(lwwLocal(ctx) ? l : r);
@@ -213,6 +216,27 @@
       if (bl[m] === undefined && rl[m] !== undefined) { fix += rl[m]; out.bank.liquid.interestLog[m] = ll[m]; }
     });
     if (fix) out.bank.liquid.balance = Math.max(0, out.bank.liquid.balance - fix);
+  }
+
+  /* v2.0.0: se os dois aparelhos aprovaram o MESMO pedido "Fiz!" de tarefa extra offline,
+   * os potes (contadores) somariam o pagamento duas vezes: desconta uma vez. */
+  function fixRequests(b, l, r, out) {
+    const ll = isObj(l.requestLog) ? l.requestLog : {};
+    const rl = isObj(r.requestLog) ? r.requestLog : {};
+    const bl = b && isObj(b.requestLog) ? b.requestLog : {};
+    Object.keys(ll).forEach(id => {
+      const a = ll[id], c = rl[id];
+      if (bl[id] !== undefined || !c || !a || a.st !== 'ok' || c.st !== 'ok' || !isObj(a.split)) return;
+      // só onde o merge SOMOU os dois lados (base, local e remoto diferentes); valores iguais já contam uma vez
+      const summed = (bv, lv, rv) => typeof lv === 'number' && typeof rv === 'number' && lv !== rv && lv !== bv && rv !== bv;
+      const get = (o, k) => (k === 'invest' ? (o && o.bank && o.bank.liquid ? o.bank.liquid.balance : undefined) : (o && o.pots ? o.pots[k] : undefined));
+      Object.keys(a.split).forEach(k => {
+        const v = Number(a.split[k]) || 0;
+        if (!v || !summed(get(b, k), get(l, k), get(r, k))) return;
+        if (k === 'invest') { if (out.bank && out.bank.liquid) out.bank.liquid.balance = Math.max(0, out.bank.liquid.balance - v); }
+        else if (out.pots && typeof out.pots[k] === 'number') out.pots[k] = Math.max(0, out.pots[k] - v);
+      });
+    });
   }
 
   /* base: último core da nuvem conhecido (ou null); local; remote. Retorna o core mesclado. */

@@ -2,6 +2,21 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.0.0 — 2026-12-25 — "Versão 2.0 a pedido do Pedro!"
+
+**PT-BR**
+- **Fiz! / I did it!**: no card "Minhas tarefas" a criança marca tarefa padrão (limitado a feitas + pendentes ≤ vezes/mês) ou extra (um pedido por vez). O pedido fica "esperando o papai" (estrela de ampulheta ⏳). Área do pai: contador de pedidos na linha do filho e na aba Tarefas, lista com Aprovar/Recusar. Aprovar padrão = +1; aprovar extra = paga dividido nos potes. Recusa/aprovação aparecem para a criança uma vez. Sincroniza por id; aprovação em dois aparelhos offline paga uma vez só (requestLog na mesclagem).
+- **Lista de desejos** (pote Livre no Completo / Gastar no Simples): item com nome, preço e figurinha; contagem "faltam X dias"; depois de 7 dias a Lili pergunta "Ainda quer?" → Comprar (sai do pote, precisa de saldo, entra no histórico) ou "Não quero mais" (medalha Paciência na primeira vez). Antes de 7 dias a compra pela lista fica travada; saques normais continuam livres. Saque do Livre/Gastar acima de 50% da mesada → Lili sugere a lista (dá para seguir).
+- **Árvore do dinheiro** (SVG animado) no Banco do Papai: 6 estágios conforme o total do banco em mesadas (0 / ½ / 1 / 2 / 4), uma moeda-fruto por crédito de juros (limitada pelo tamanho da copa), legenda sobre juros compostos. No perfil Simples, plantinha do Guardar na tela inicial (sem frutos).
+- **Mercadinho da Lili** (aba Missões → "Mercadinho"): 6 rodadas bilíngues (lanche, festa, material escolar, presente, inflação "um mês depois", custo de oportunidade "isso ou aquilo"), estrelas e medalhas especiais. Dinheiro de brincadeira: nunca toca potes nem histórico. Nível fácil (2 itens × 2 opções, preços redondos) e normal, escolhido pela idade (campo novo opcional no perfil; até 6 anos = fácil) ou manualmente.
+- **Desafio dos irmãos**: o pai cria (nome, valor, figurinha, foto pequena); cada filho contribui do Objetivos (Completo) ou Guardar (Simples). Contribuições ficam como registros por criança (nada se perde com dois aparelhos). Progresso conjunto com a parte de cada irmão, sem ranking. Meta batida → comemoração; pai marca "Realizado" ou cancela e devolve a parte de cada um.
+- **Missões nível 2**: banco e juros, ações, poupança x CDB, golpes na internet, impostos. Liberam com todas as medalhas do nível 1 ou pelo interruptor "Nível 2" no perfil (ligado automaticamente ao criar perfil com 8+ anos).
+- **Resumo do mês** (aba Extrato da criança e Área do pai → Histórico): seletor de mês, entrou (mesada + extras), gastou, dízimo, juros, guardado, desafio, medalhas, % de tarefas (rosca SVG), gráfico de barras SVG e 1–2 frases positivas da Lili geradas dos números.
+- Dados: migração automática (schemaVersion 2) com valores padrão; desafios em `settings.challenges` (versões antigas preservam o campo).
+
+**EN**
+- Kids tap "I did it!" on chores; Dad approves/declines (badges + list). Wishlist with a 7-day wait and Patience medal. Animated money tree in Daddy's Bank (and a Saving plant for Simple profiles). Lili's Market shopping game with pretend coins (easy/normal levels, inflation and opportunity-cost rounds). Brothers' cooperative challenge with per-child contributions and refunds. Level 2 missions (banks, stocks, savings vs CDs, scams, taxes). Month summary with SVG chart and Lili's comments.
+
 ## v1.2.0 — 2026-11-04
 - Visão da criança: card "Minhas tarefas" na tela inicial (só leitura) com progresso de cada tarefa padrão (estrelas), % geral, mesada garantida até agora e lista de tarefas extras com valores.
 

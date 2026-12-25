@@ -2,8 +2,32 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '1.2.0';
+  g.APP_VERSION = '2.0.0';
   g.CHANGELOG = [
+    {
+      version: '2.0.0',
+      date: '2026-12-25',
+      pt: [
+        'Versão 2.0 a pedido do Pedro! 🎉 Um monte de novidades para vocês.',
+        'Botão "Fiz!" 🙋: em "Minhas tarefas", toque quando terminar uma tarefa. Aparece uma estrelinha de ampulheta ⏳ até o papai aprovar.',
+        'Lista de desejos ⭐: quer muito uma coisa? Anote, espere 7 dias e a Lili pergunta "Ainda quer?". Desistir com paciência dá a medalha Paciência 🐢.',
+        'Árvore do dinheiro 🌳: no Banco do Papai, sua árvore cresce com o dinheiro guardado e ganha uma moedinha-fruto a cada mês de juros. No perfil Simples, a plantinha do Guardar cresce na tela inicial.',
+        'Mercadinho da Lili 🛒: jogo de compras com moedinhas de brincadeira (não mexe nos seus potes!). Tem lanche, festa, material escolar, presente, inflação e "isso ou aquilo".',
+        'Desafio dos irmãos 🤝: uma meta da família em que os dois colocam um pouquinho e comemoram juntos.',
+        'Missões nível 2 🚀: banco, ações, poupança x CDB, golpes na internet e impostos.',
+        'Resumo do mês 📊: veja quanto entrou, gastou, doou e ganhou de juros, com um gráfico e um recado da Lili.'
+      ],
+      en: [
+        'Version 2.0, requested by Pedro! 🎉 Lots of new things for you.',
+        '"I did it!" button 🙋: in "My chores", tap it when you finish a chore. An hourglass star ⏳ shows until Dad approves.',
+        'Wishlist ⭐: really want something? Write it down, wait 7 days and Lili asks "Still want it?". Letting it go patiently earns the Patience medal 🐢.',
+        'Money tree 🌳: in Daddy\'s Bank, your tree grows with your savings and gets a coin-fruit for every month of interest. In the Simple profile, the Saving plant grows on the home screen.',
+        'Lili\'s Market 🛒: a shopping game with pretend coins (it never touches your pots!). Snack, party, school supplies, a gift, inflation and "this or that".',
+        'Brothers\' challenge 🤝: a family goal where both chip in and celebrate together.',
+        'Level 2 missions 🚀: banks, stocks, savings vs CDs, online scams and taxes.',
+        'Month summary 📊: see what came in, what you spent, gave and earned in interest, with a chart and a note from Lili.'
+      ]
+    },
     {
       version: '1.2.0',
       date: '2026-11-04',

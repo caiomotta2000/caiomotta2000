@@ -117,4 +117,81 @@
       ]
     }
   ];
+
+  /* v2.0.0 — Missões NÍVEL 2 (para quem já sabe o básico, ex.: Pedro).
+   * Liberam juntas quando a criança ganha todas as medalhas do nível 1 OU o pai liga "Nível 2" no perfil. */
+  g.MISSIONS2 = [
+    {
+      id: 'l2-bank', emoji: '🏛️', color: '#3949ab', level: 2,
+      title: { pt: 'O que é um banco?', en: 'What is a bank?' },
+      slides: [
+        { pt: '{name}, um banco é um lugar que guarda o dinheiro de muita gente com segurança. Mas ele não deixa o dinheiro parado!', en: '{name}, a bank is a place that keeps lots of people\'s money safe. But it does not leave the money just sitting there!' },
+        { pt: 'O banco EMPRESTA parte desse dinheiro para outras pessoas comprarem uma casa ou abrirem uma loja. Quem pega emprestado paga um "aluguel" a mais: os juros.', en: 'The bank LENDS part of that money to other people to buy a house or open a shop. Whoever borrows pays extra "rent": interest.' },
+        { pt: 'Por isso o banco te paga juros: você empresta seu dinheiro para ele! O Banco do Papai funciona do mesmo jeito: seu dinheiro fica lá e ganha juros todo mês.', en: 'That is why the bank pays you interest: you are lending your money to it! Daddy\'s Bank works the same way: your money stays there and earns interest every month.' }
+      ],
+      quiz: [
+        { q: { pt: 'O que o banco faz com o dinheiro guardado?', en: 'What does the bank do with saved money?' }, options: { pt: ['Empresta para outras pessoas', 'Queima', 'Esconde no cofre para sempre'], en: ['Lends it to other people', 'Burns it', 'Hides it in a vault forever'] }, answer: 0 },
+        { q: { pt: 'Por que o banco te paga juros?', en: 'Why does the bank pay you interest?' }, options: { pt: ['Porque é seu aniversário', 'Porque você empresta seu dinheiro para ele', 'Por sorte'], en: ['Because it is your birthday', 'Because you lend it your money', 'By luck'] }, answer: 1 },
+        { q: { pt: 'Quem pega dinheiro emprestado precisa...', en: 'Someone who borrows money needs to...' }, options: { pt: ['Devolver com juros', 'Não devolver nada', 'Devolver menos'], en: ['Pay it back with interest', 'Never pay it back', 'Pay back less'] }, answer: 0 }
+      ]
+    },
+    {
+      id: 'l2-stocks', emoji: '📈', color: '#00897b', level: 2,
+      title: { pt: 'Ações: um pedacinho de empresa', en: 'Stocks: a tiny piece of a company' },
+      slides: [
+        { pt: 'Imagine uma pizzaria cortada em 100 pedaços, {name}. Cada pedaço é uma AÇÃO. Quem compra uma ação vira dono de um pedacinho da pizzaria!', en: 'Imagine a pizza shop cut into 100 slices, {name}. Each slice is a SHARE of STOCK. Whoever buys one becomes owner of a tiny piece of the shop!' },
+        { pt: 'Se a pizzaria vende muito e cresce, seu pedacinho passa a valer mais. Às vezes ela também divide parte do lucro com os donos.', en: 'If the pizza shop sells a lot and grows, your piece becomes worth more. Sometimes it also shares part of its profit with the owners.' },
+        { pt: 'Mas se a empresa vai mal, o pedacinho pode valer MENOS. Por isso ação é para dinheiro de longo prazo, e é bom ter pedacinhos de várias empresas.', en: 'But if the company does badly, the piece can be worth LESS. That is why stocks are for long-term money, and it is good to own pieces of many companies.' }
+      ],
+      quiz: [
+        { q: { pt: 'Ter uma ação é...', en: 'Owning a share of stock means...' }, options: { pt: ['Ser dono de um pedacinho da empresa', 'Trabalhar na empresa', 'Pegar dinheiro emprestado'], en: ['Owning a tiny piece of the company', 'Working at the company', 'Borrowing money'] }, answer: 0 },
+        { q: { pt: 'Se a empresa vai mal, a ação...', en: 'If the company does badly, the stock...' }, options: { pt: ['Sempre sobe', 'Pode valer menos', 'Vira chocolate'], en: ['Always goes up', 'Can be worth less', 'Turns into chocolate'] }, answer: 1 },
+        { q: { pt: 'Por que ter ações de várias empresas?', en: 'Why own stocks of many companies?' }, options: { pt: ['Para não depender de uma só', 'Porque é mais bonito', 'Para gastar mais rápido'], en: ['So you do not depend on just one', 'Because it looks nicer', 'To spend faster'] }, answer: 0 }
+      ]
+    },
+    {
+      id: 'l2-savings-cdb', emoji: '🔒', color: '#6d4c41', level: 2,
+      title: { pt: 'Poupança x CDB', en: 'Savings account vs CD' },
+      slides: [
+        { pt: 'A POUPANÇA é como a conta "liquidez diária" do Banco do Papai: você tira quando quiser, mas ela rende pouquinho.', en: 'A SAVINGS ACCOUNT is like the "daily access" account in Daddy\'s Bank: you can take money out any time, but it earns just a little.' },
+        { pt: 'O CDB é como as aplicações TRAVADAS de 3 e 6 meses: você promete deixar o dinheiro lá por um tempo e, em troca, ganha juros maiores.', en: 'A CD (CDB in Brazil) is like the LOCKED 3- and 6-month deposits: you promise to leave the money there for a while and, in return, earn more interest.' },
+        { pt: 'Dinheiro que você vai usar logo fica onde dá para tirar fácil. Dinheiro que pode esperar, deixa travado rendendo mais. Vá ver no Banco do Papai!', en: 'Money you will use soon stays where it is easy to take out. Money that can wait goes into a locked deposit to earn more. Go check Daddy\'s Bank!' }
+      ],
+      quiz: [
+        { q: { pt: 'No Banco do Papai, o que parece com a poupança?', en: 'In Daddy\'s Bank, what is like a savings account?' }, options: { pt: ['A conta com liquidez diária', 'A aplicação de 6 meses', 'O pote do dízimo'], en: ['The daily access account', 'The 6-month deposit', 'The tithe pot'] }, answer: 0 },
+        { q: { pt: 'Por que o CDB travado rende mais?', en: 'Why does a locked CD earn more?' }, options: { pt: ['Porque você promete deixar o dinheiro lá um tempo', 'Porque é sorteio', 'Porque é mais colorido'], en: ['Because you promise to leave the money there for a while', 'Because it is a raffle', 'Because it is more colorful'] }, answer: 0 },
+        { q: { pt: 'Vai comprar um sorvete semana que vem. Onde deixar esse dinheiro?', en: 'You will buy ice cream next week. Where should that money stay?' }, options: { pt: ['Travado por 6 meses', 'Num lugar fácil de tirar', 'Enterrado no quintal'], en: ['Locked for 6 months', 'Somewhere easy to take out', 'Buried in the backyard'] }, answer: 1 }
+      ]
+    },
+    {
+      id: 'l2-scams', emoji: '🛡️', color: '#c62828', level: 2,
+      title: { pt: 'Golpes na internet', en: 'Online scams' },
+      slides: [
+        { pt: '{name}, na internet tem gente que tenta enganar para pegar dinheiro. Isso se chama GOLPE. A Lili vai te ensinar a se proteger!', en: '{name}, on the internet some people try to trick others to get money. That is called a SCAM. Lili will teach you how to stay safe!' },
+        { pt: 'Regra 1: NUNCA conte senhas, códigos ou dados do cartão para ninguém, nem em jogo, nem em mensagem, nem para "amigo" da internet.', en: 'Rule 1: NEVER share passwords, codes or card details with anyone, not in a game, not in a message, not with an internet "friend".' },
+        { pt: 'Regra 2: se é BOM DEMAIS para ser verdade ("ganhe 1.000 moedas grátis!"), provavelmente é golpe. Regra 3: na dúvida, pare e pergunte ao papai!', en: 'Rule 2: if it is TOO GOOD to be true ("win 1,000 free coins!"), it is probably a scam. Rule 3: when in doubt, stop and ask Dad!' }
+      ],
+      quiz: [
+        { q: { pt: 'Alguém no jogo pede sua senha para te dar um prêmio. O que fazer?', en: 'Someone in a game asks for your password to give you a prize. What do you do?' }, options: { pt: ['Dar a senha', 'Não dar e contar para o papai', 'Dar só metade'], en: ['Give the password', 'Do not give it and tell Dad', 'Give half of it'] }, answer: 1 },
+        { q: { pt: '"Ganhe um celular grátis, é só clicar!" Isso parece...', en: '"Win a free phone, just click!" This looks like...' }, options: { pt: ['Bom demais para ser verdade', 'Um ótimo negócio', 'Lição de casa'], en: ['Too good to be true', 'A great deal', 'Homework'] }, answer: 0 },
+        { q: { pt: 'Na dúvida sobre uma mensagem, você...', en: 'When unsure about a message, you...' }, options: { pt: ['Clica rápido', 'Para e pergunta para um adulto', 'Manda para todos os amigos'], en: ['Click fast', 'Stop and ask a grown-up', 'Send it to all your friends'] }, answer: 1 }
+      ]
+    },
+    {
+      id: 'l2-taxes', emoji: '🧾', color: '#5e35b1', level: 2,
+      title: { pt: 'Impostos', en: 'Taxes' },
+      slides: [
+        { pt: 'Sabia, {name}, que dentro do preço de quase tudo que a gente compra tem um pedacinho chamado IMPOSTO?', en: 'Did you know, {name}, that inside the price of almost everything we buy there is a little piece called TAX?' },
+        { pt: 'O imposto vai para o governo e paga coisas que são de todo mundo: escolas públicas, hospitais, ruas, praças e polícia.', en: 'Tax goes to the government and pays for things that belong to everyone: public schools, hospitals, streets, parks and police.' },
+        { pt: 'Por isso um brinquedo de R$ 100 pode ter uns R$ 30 de imposto dentro do preço. É importante saber disso e cuidar bem do que é de todos!', en: 'So a R$ 100 toy might have about R$ 30 of tax inside its price. It is good to know that, and to take good care of what belongs to everyone!' }
+      ],
+      quiz: [
+        { q: { pt: 'Para onde vai o imposto?', en: 'Where does tax go?' }, options: { pt: ['Para o governo pagar coisas de todos', 'Para o dono da loja viajar', 'Some no ar'], en: ['To the government to pay for things everyone uses', 'For the shop owner\'s vacation', 'It disappears'] }, answer: 0 },
+        { q: { pt: 'Qual destas coisas o imposto ajuda a pagar?', en: 'Which of these does tax help pay for?' }, options: { pt: ['Escola pública', 'Seu videogame', 'Sua mesada'], en: ['Public schools', 'Your video game', 'Your allowance'] }, answer: 0 },
+        { q: { pt: 'O imposto fica...', en: 'Tax is usually...' }, options: { pt: ['Escondido dentro do preço', 'Só nos doces', 'Só no Natal'], en: ['Hidden inside the price', 'Only on candy', 'Only at Christmas'] }, answer: 0 }
+      ]
+    }
+  ];
+  g.allMissions = () => g.MISSIONS.concat(g.MISSIONS2);
+  g.findMission = id => g.allMissions().find(m => m.id === id);
 })(typeof window !== 'undefined' ? window : globalThis);
