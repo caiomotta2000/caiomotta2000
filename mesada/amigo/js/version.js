@@ -2,8 +2,20 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.0.0';
+  g.APP_VERSION = '2.1.0';
   g.CHANGELOG = [
+    {
+      version: '2.1.0',
+      date: '2026-12-26',
+      pt: [
+        'O dinheiro do Desafio dos irmãos agora rende juros! 📈 Todo dia 1º ele ganha a mesma taxa da liquidez diária do Banco do Papai, e os juros entram na parte de cada irmão.',
+        'Quer juros maiores? Só travando o dinheiro no Banco do Papai por 3 ou 6 meses.'
+      ],
+      en: [
+        'Brothers\' challenge money now earns interest! 📈 On the 1st of every month it gets the same rate as daily liquidity in Daddy\'s Bank, added to each brother\'s share.',
+        'Want higher interest? Only by locking money in Daddy\'s Bank for 3 or 6 months.'
+      ]
+    },
     {
       version: '2.0.0',
       date: '2026-12-25',

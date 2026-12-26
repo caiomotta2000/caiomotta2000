@@ -2,6 +2,9 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.1.0 — 2026-12-26
+- Desafio dos irmãos rende juros da liquidez diária (bankRates.liquid), compostos, creditados no dia 1º sobre a parte de cada irmão; id determinístico evita crédito duplo na sincronização; cancelar devolve com juros; desafio realizado/cancelado para de render.
+
 ## v2.0.0 — 2026-12-25 — "Versão 2.0 a pedido do Pedro!"
 
 **PT-BR**

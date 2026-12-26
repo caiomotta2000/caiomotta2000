@@ -11,7 +11,7 @@
   };
   const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐸', '🐵', '🦄', '🐲', '🦖', '🐶', '🐱', '🐰', '🐧', '🚀', '⚽', '🎮'];
   const COLORS = ['#7c4dff', '#2979ff', '#00a896', '#ff6d00', '#e91e63', '#f9a825', '#43a047', '#6d4c41'];
-  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️' };
+  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️', challengeInterest: '📈' };
   const H_SIGN = { allowance: 1, extra: 1, interest: 1, withdraw: -1, tithe: -1, goalBuy: -1, wishBuy: -1 };
 
   const ui = {
@@ -960,7 +960,7 @@
   }
 
   function parentHistoryTab(c) {
-    const kinds = ['all', 'allowance', 'extra', 'choreOk', 'withdraw', 'wishBuy', 'wishSkip', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'challengeIn', 'challengeBack', 'medal', 'adjust', 'typeChange'];
+    const kinds = ['all', 'allowance', 'extra', 'choreOk', 'withdraw', 'wishBuy', 'wishSkip', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'challengeIn', 'challengeInterest', 'challengeBack', 'medal', 'adjust', 'typeChange'];
     if (ui.histView !== 'list') return histTabs() + summaryHTML(c);
     return `${histTabs()}<section class="card">
       <div class="hist-head"><h3>📜 ${T('fullHistory')}</h3>
@@ -1322,6 +1322,7 @@
           <p class="ch-together">${T('challengeTogether', { saved: M(tot), target: M(ch.target) })}</p>
           ${progressBar(pct, reached ? '#43a047' : '#ff9800')}
           ${brothersHTML(s, ch.id)}
+          <p class="ch-interest">📈 ${T('challengeInterestKid', { rate: fmtRate(s.bankRates.liquid) })}${L.challengeInterest(s, ch.id) > 0 ? ' ' + T('challengeInterestEarned', { value: M(L.challengeInterest(s, ch.id)) }) : ''}</p>
           ${ch.status === 'done' ? `<p class="ch-msg">🏆 ${T('challengeDoneKid')}</p>`
             : reached ? `<p class="ch-msg">🎉 ${T('challengeReachedWait')}</p>`
             : `<div class="btn-row left"><button class="btn primary" data-act="contribute" data-id="${ch.id}" ${c.pots[pot] > 0 ? '' : 'disabled'}>🤝 ${T('contribute')}</button>
@@ -1348,6 +1349,7 @@
           <div class="ch-body">
             <div class="goal-top"><h3>${esc(ch.name)}</h3><span class="tag">${status}</span></div>
             <p class="muted">${T('challengeTogether', { saved: M(tot), target: M(ch.target) })}</p>
+            ${L.challengeInterest(s, ch.id) > 0 ? `<p class="muted">📈 ${T('challengeInterestEarned', { value: M(L.challengeInterest(s, ch.id)) })}</p>` : ''}
             ${progressBar(ch.target ? tot / ch.target * 100 : 0, reached ? '#43a047' : '#ff9800')}
             ${brothersHTML(s, ch.id)}
             <div class="btn-row left">${btns}</div>

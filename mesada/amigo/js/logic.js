@@ -309,7 +309,43 @@
   function accrueAll(state) {
     let t = 0;
     state.children.forEach(c => { if (c.type === 'complete') t += accrueChild(state, c); else c.bank.liquid.lastAccrual = monthKey(now()); });
+    state.children.forEach(c => { t += accrueChallenges(state, c); });
     return t;
+  }
+
+  /* v2.1: dinheiro do desafio dos irmãos rende a taxa da liquidez diária (bankRates.liquid), juros compostos
+   * creditados no dia 1º sobre a parte de cada irmão. Os juros viram contribuição (interest: true) com id
+   * determinístico -> se dois aparelhos creditarem o mesmo mês, a sincronização conta uma vez só. */
+  function accrueChallenges(state, child) {
+    const cur = monthKey(now());
+    if (!child.challengeAccrual || typeof child.challengeAccrual !== 'object') child.challengeAccrual = {};
+    const acc = child.challengeAccrual;
+    if (!Array.isArray(child.contribs)) child.contribs = [];
+    const rate = (state.bankRates.liquid || 0) / 100;
+    let total = 0;
+    challengeList(state).forEach(ch => {
+      const mine = () => child.contribs.filter(x => x.challengeId === ch.id).reduce((s, x) => s + x.amount, 0);
+      if (ch.status !== 'active') { delete acc[ch.id]; return; }
+      if (!acc[ch.id]) { acc[ch.id] = cur; return; }
+      const n = monthKeyDiff(acc[ch.id], cur);
+      if (n <= 0) { if (n < 0) acc[ch.id] = cur; return; }
+      for (let i = 1; i <= n; i++) {
+        const mk = addMonthsKey(acc[ch.id], i);
+        const interest = Math.round(mine() * rate);
+        const id = 'cint-' + ch.id + '-' + child.id + '-' + mk;
+        if (interest > 0 && !child.contribs.some(x => x.id === id)) {
+          child.contribs.push({ id, challengeId: ch.id, amount: interest, pot: challengePot(child), ts: now(), interest: true, month: mk });
+          addHistory(child, { id: 'h' + id, kind: 'challengeInterest', amount: interest, note: ch.name });
+          total += interest;
+        }
+      }
+      acc[ch.id] = cur;
+    });
+    Object.keys(acc).forEach(k => { if (!challengeList(state).some(x => x.id === k)) delete acc[k]; });
+    return total;
+  }
+  function challengeInterest(state, chId) {
+    return state.children.reduce((s, c) => s + (c.contribs || []).filter(x => x.challengeId === chId && x.interest).reduce((a, x) => a + x.amount, 0), 0);
   }
 
   function lockDeposit(state, childId, tier, amount) {
@@ -625,6 +661,8 @@
     if (child.pots[pot] < amount) throw new Error('balance');
     child.pots[pot] -= amount;
     child.contribs.push({ id: uid(), challengeId: chId, amount, pot, ts: now() });
+    if (!child.challengeAccrual || typeof child.challengeAccrual !== 'object') child.challengeAccrual = {};
+    if (!child.challengeAccrual[chId]) child.challengeAccrual[chId] = monthKey(now());
     addHistory(child, { kind: 'challengeIn', pot, amount, note: ch.name });
     return { amount, justReached: before + amount >= ch.target };
   }
@@ -707,6 +745,7 @@
         case 'withdraw': case 'wishBuy': case 'goalBuy': r.spent += a; break;
         case 'tithe': r.tithe += a; break;
         case 'interest': r.interest += a; break;
+        case 'challengeInterest': r.interest += a; r.challenge += a; break;
         case 'challengeIn': r.challenge += a; break;
         case 'challengeBack': r.challenge -= a; break;
         case 'medal': r.medals += 1; break;
@@ -783,7 +822,7 @@
     pendingFor, canRequest, requestChore, approveRequest, rejectRequest, unseenRequestNotes, markRequestsSeen, pendingCount,
     wishPot, addWish, wishReady, wishReadyAt, wishDaysLeft, buyWish, dropWish, wishNudge,
     treeStage, treeNextAt, interestStats,
-    challengeList, getChallenge, challengePot, addChallenge, challengeTotals, contributeChallenge, completeChallenge, cancelChallenge, removeChallenge,
+    challengeList, getChallenge, challengePot, accrueChallenges, challengeInterest, addChallenge, challengeTotals, contributeChallenge, completeChallenge, cancelChallenge, removeChallenge,
     level2Unlocked, gameLevel, recordGame, summaryMonths, monthSummary, summaryComments
   };
 })(typeof window !== 'undefined' ? window : globalThis);
