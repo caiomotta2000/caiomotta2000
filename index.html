@@ -299,6 +299,29 @@
   .seq-dia.hoje{box-shadow:0 0 0 3px var(--amarelo);transform:scale(1.06)}
   .seq-msg{margin-top:10px;font-weight:800;text-align:center;font-size:1.05rem}
   .seq-escudo{margin-top:2px;font-weight:700;text-align:center;color:var(--roxo)}
+  /* mapa da aventura (2.2) */
+  .mapa-onde{font-size:1.25rem;font-weight:800;text-align:center;margin:4px 0}
+  .mapa-faltam{font-weight:800;text-align:center;color:var(--roxo);margin-bottom:8px}
+  .mapa-trilha{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .mapa-ponto{position:relative;width:78%;font:inherit;text-align:left;cursor:pointer;
+    border:4px solid var(--tinta);border-radius:22px;background:#fff;color:var(--tinta);
+    padding:10px 14px;box-shadow:4px 4px 0 var(--tinta);display:flex;align-items:center;gap:12px}
+  .mapa-ponto:nth-child(odd){align-self:flex-start}
+  .mapa-ponto:nth-child(even){align-self:flex-end}
+  .mapa-ponto:not(:last-child)::after{content:"";position:absolute;left:50%;top:100%;height:14px;
+    border-left:4px dashed var(--roxo);opacity:.55}
+  .mapa-ponto .em{font-size:2.1rem;line-height:1}
+  .mapa-ponto b{display:block;font-size:1.08rem;line-height:1.15}
+  .mapa-ponto small{font-weight:800;color:var(--roxo)}
+  .mapa-ponto .estado{margin-left:auto;font-size:1.3rem}
+  .mapa-ponto.conquistado{background:#c8f5dc}
+  .mapa-ponto.atual{background:#fff3c4;box-shadow:0 0 0 4px var(--amarelo),4px 4px 0 var(--tinta)}
+  .mapa-ponto.futuro{background:#f1eaff;opacity:.62}
+  .mapa-ponto .voce{position:absolute;top:-20px;right:10px;font-size:1.9rem;
+    animation:mapa-pula 1.1s ease-in-out infinite}
+  @keyframes mapa-pula{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .mapa-detalhe{margin-top:16px;border:3px dashed var(--roxo);border-radius:18px;background:#fff;
+    padding:10px 14px;font-weight:800;text-align:center;min-height:52px}
 </style>
 </head>
 <body>
@@ -308,7 +331,7 @@
 <div class="app">
 
   <!-- LOGIN -->
-  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.1 · 27/12/2026</button>
+  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.2 · 27/12/2026</button>
   <div id="versoes-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;overflow:auto;padding:20px" onclick="if(event.target===this)this.style.display='none'">
     <div class="cartao" style="max-width:560px;margin:20px auto"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
     <button class="btn verde" onclick="document.getElementById('versoes-modal').style.display='none'">Fechar</button></div>
@@ -380,6 +403,7 @@
       <button class="atalho" style="background:var(--verde)" data-ir="registrar"><span class="ic">📖</span><span>Registrar Leitura<small>Quantas páginas você leu?</small></span></button>
       <button class="atalho" style="background:#9ddcff" data-ir="crono"><span class="ic">⏱️</span><span>Ler com Cronômetro<small>Desafio de 10 a 30 minutos</small></span></button>
       <button class="atalho" style="background:#ffc94d" data-ir="ranking"><span class="ic">🏆</span><span>Ranking da Semana<small id="rk-status">Quem leu mais esta semana?</small></span></button>
+      <button class="atalho" style="background:#b8f1cc" data-ir="mapa"><span class="ic">🗺️</span><span>Mapa da Aventura<small>Veja onde você está na trilha!</small></span></button>
       <button class="atalho" style="background:#e3d4ff" data-ir="recomendar"><span class="ic">🔮</span><span>Recomendações<small>Livros que a Lili acha que você vai amar</small></span></button>
     </div>
     <div class="grid2">
@@ -542,6 +566,13 @@
     <button class="voltar" data-ir="painel">⬅ Voltar</button>
     <div class="mascote-area"><div class="mascote" id="m-medalhas"></div><div class="balao" id="balao-medalhas"></div></div>
     <div class="cartao" id="medalhas-caixa"></div>
+  </section>
+
+  <!-- MAPA DA AVENTURA -->
+  <section id="tela-mapa" class="tela">
+    <button class="voltar" data-ir="painel">⬅ Voltar</button>
+    <div class="mascote-area"><div class="mascote" id="m-mapa"></div><div class="balao" id="balao-mapa"></div></div>
+    <div class="cartao" id="mapa-caixa"></div>
   </section>
 
   <!-- RANKING -->
@@ -796,6 +827,7 @@ function ir(tela){
   if(tela==='crono') montarCrono();
   if(tela==='palavras') montarPalavras();
   if(tela==='medalhas') montarMedalhas();
+  if(tela==='mapa') montarMapa();
   if(tela==='quero') montarQuero();
   if(tela==='ranking') montarRanking();
   if(tela==='resumo') montarResumo();
@@ -1600,6 +1632,77 @@ function montarMedalhas(){
     ${NIVEIS.map((v,i)=>`<div class="q-item" style="align-items:center"><div class="niv-lili" style="${ni.nivel>i?'':'opacity:.45;filter:grayscale(.7)'}">${mascoteSVG('feliz',i+1)}</div><div style="flex:1"><b>Nível ${i+1} · ${v.nome}</b><br><small>${v.xp} XP · prêmio: ${v.premio}</small></div><span style="font-size:1.4rem">${ni.nivel>i?'✅':'🔒'}</span></div>`).join('')}`;
 }
 
+/* ============ MAPA DA AVENTURA (2.2) ============ */
+/* === MAPA-INICIO === */
+/* Um lugar da trilha para cada um dos 20 níveis. Função pura e
+   determinística: só usa o XP atual e os limiares de XP dos níveis.
+   Nenhum estado novo é gravado; backup/restauração não mudam. */
+const MAPA_LUGARES=[
+  '🏡 Vila das Primeiras Páginas',
+  '🧭 Trilha do Explorador',
+  '🌳 Floresta das Histórias',
+  '🏰 Castelo dos Capítulos',
+  '🐉 Caverna do Dragão Leitor',
+  '🔍 Bosque dos Mistérios',
+  '📚 Grande Biblioteca',
+  '🗼 Torre dos Capítulos',
+  '🎒 Vale das Aventuras',
+  '🧙 Escola de Magia das Letras',
+  '🪄 Lago dos Feitiços',
+  '⛵ Porto das Marés de Tinta',
+  '🌙 Lua das Histórias',
+  '🌈 Ponte do Arco-Íris',
+  '👑 Palácio dos Livros',
+  '🚀 Estação Foguete',
+  '🏔️ Montanha das Letras Gigantes',
+  '🔭 Observatório das Estrelas',
+  '🌌 Galáxia das Lendas',
+  '🌟 Reino dos Grandes Leitores'
+];
+function progressoMapa(xp, limiares){
+  const lim=(Array.isArray(limiares)?limiares:[]).filter(v=>isFinite(v)).map(Number);
+  const total=lim.length||1;
+  let x=Number(xp); if(!isFinite(x) || x<0) x=0;
+  let indice=0; lim.forEach((v,i)=>{ if(x>=v) indice=i; });
+  const maximo=indice>=total-1;
+  const proximoIndice=maximo?null:indice+1;
+  const faltam=maximo?0:Math.max(0,lim[proximoIndice]-x);
+  const faixa=maximo?0:lim[proximoIndice]-lim[indice];
+  const fracao=maximo?1:(faixa>0?Math.min(1,Math.max(0,(x-lim[indice])/faixa)):0);
+  return {xp:x, nivel:indice+1, indice, proximoIndice, faltam, fracao, maximo, total};
+}
+/* === MAPA-FIM === */
+function montarMapa(){
+  const ni=nivelInfo(), prog=progressoMapa(ni.xp, NIVEIS.map(v=>v.xp));
+  const atualLugar=MAPA_LUGARES[prog.indice];
+  const proximoLugar=prog.proximoIndice==null?null:MAPA_LUGARES[prog.proximoIndice];
+  mascote('m-mapa', prog.maximo?'uau':'feliz');
+  document.getElementById('balao-mapa').textContent=prog.maximo
+    ? 'Você chegou ao destino final da aventura! 🌟'
+    : 'Cada página te leva mais longe na trilha! 🗺️';
+  const pontos=MAPA_LUGARES.map((lugar,i)=>{
+    const estado=i<prog.indice?'conquistado':i===prog.indice?'atual':'futuro';
+    const icone=estado==='conquistado'?'✓':estado==='atual'?'🦉':'🔒';
+    const voce=estado==='atual'?`<span class="voce" aria-hidden="true">${esc(u().avatar||'🦉')}</span>`:'';
+    return `<button type="button" class="mapa-ponto ${estado}" data-lugar="${i}" aria-label="${esc(lugar)}, nível ${i+1}">${voce}<span class="em" aria-hidden="true">${lugar.split(' ')[0]}</span><span><b>${esc(lugar.slice(lugar.indexOf(' ')+1))}</b><small>Nível ${i+1}</small></span><span class="estado" aria-hidden="true">${icone}</span></button>`;
+  }).join('');
+  document.getElementById('mapa-caixa').innerHTML=`
+    <h2>🗺️ Mapa da Aventura</h2>
+    <p class="mapa-onde">Você está em: ${esc(atualLugar)}</p>
+    <div class="meta-barra"><div class="xp-enche" style="width:${Math.round(prog.fracao*100)}%"></div><div class="meta-txt" style="font-size:.9rem">${ni.xp} XP</div></div>
+    <p class="mapa-faltam">${prog.maximo?'Você chegou ao destino final! 👑':`Faltam ${prog.faltam} XP para ${esc(proximoLugar)}!`}</p>
+    <div class="mapa-trilha">${pontos}</div>
+    <div class="mapa-detalhe" id="mapa-detalhe" aria-live="polite">${esc(atualLugar)} — Nível ${prog.nivel} · ${esc(NIVEIS[prog.indice].nome)} · Você está aqui! 🦉</div>`;
+  document.querySelectorAll('#mapa-caixa .mapa-ponto').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.lugar, lugar=MAPA_LUGARES[i], det=document.getElementById('mapa-detalhe');
+    if(i<prog.indice) det.textContent=`${lugar} — Nível ${i+1} · ${NIVEIS[i].nome} · Conquistado! ✓`;
+    else if(i===prog.indice) det.textContent=`${lugar} — Nível ${i+1} · ${NIVEIS[i].nome} · Você está aqui! 🦉`;
+    else det.textContent=`${lugar} — Nível ${i+1} · Faltam ${NIVEIS[i].xp-ni.xp} XP para chegar aqui 🔒`;
+  });
+  const pontoAtual=document.querySelector('#mapa-caixa .mapa-ponto.atual');
+  if(pontoAtual) setTimeout(()=>{ try{ pontoAtual.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){} },350);
+}
+
 /* ============ CRONÔMETRO ============ */
 let crono={alvo:15*60, acumulado:0, inicio:null, timer:null, livro:null};
 let registroPendente=null;
@@ -2226,6 +2329,7 @@ function montarLog(){
 
 /* ============ HISTÓRICO DE VERSÕES ============ */
 const VERSOES=[
+ ['2.2','27/12/2026','🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟'],
  ['2.1','27/12/2026','🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡'],
  ['2.0','02/11/2026','🎉 Versão 2.0! 🔮 Nova tela de Recomendações: a Lili sugere livros a partir dos que você leu, e o botão “Quero ler” guarda na sua lista. 👤 Entrada nova com os perfis grandes, nível e XP, e opção de apagar um perfil (com senha dos pais e backup antes). 🦉 Agora são 20 níveis, com prêmios novos para a Lili. 🌍 O app e as leituras agora também em espanhol, francês e japonês. ✨ A IA da Lili ficou mais rápida.'],
  ['1.1.1','15/10/2026','🔧 Corrigido: a Lili falhava ao criar o quiz quando a IA grátis recebia pedidos seguidos. Agora ela espera e tenta de novo sozinha.'],
@@ -2565,7 +2669,7 @@ function abrirApagarPerfil(nome){
 }
 function backupDoPerfil(nome){
   const us=banco.usuarios[nome];
-  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.1', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
+  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.2', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
 }
 function mostrarApagar(nome){
   const us=banco.usuarios[nome], cx=document.getElementById('apagar-caixa'); if(!us) return;
@@ -2981,6 +3085,53 @@ const EN={
 'Que tal recomeçar hoje? Um dia de cada vez! 🌱':'How about starting again today? One day at a time! 🌱',
 'seg':'Mon','ter':'Tue','qua':'Wed','qui':'Thu','sex':'Fri','sáb':'Sat','dom':'Sun',
 '🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡':'🔥 Version 2.1! The dashboard now shows your reading streak with one shield per week: miss one day and the shield protects the fire; miss two in the same week and the streak starts over. There is a week calendar and your personal record! 🛡',
+"Mapa da Aventura":"Adventure Map",
+"🗺️ Mapa da Aventura":"🗺️ Adventure Map",
+"Veja onde você está na trilha!":"See where you are on the trail!",
+"Cada página te leva mais longe na trilha! 🗺️":"Every page takes you further along the trail! 🗺️",
+"Você chegou ao destino final da aventura! 🌟":"You reached the adventure's final destination! 🌟",
+"Você chegou ao destino final! 👑":"You reached the final destination! 👑",
+"🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟":"🗺️ Version 2.2! The Adventure Map is here: a trail with 20 places, one for each level, from the Village of the First Pages to the Kingdom of Great Readers. See where you are, how far the next place is, and tap the places to explore! 🌟",
+"Vila das Primeiras Páginas":"Village of the First Pages",
+"🏡 Vila das Primeiras Páginas":"🏡 Village of the First Pages",
+"Trilha do Explorador":"Explorer's Trail",
+"🧭 Trilha do Explorador":"🧭 Explorer's Trail",
+"Floresta das Histórias":"Story Forest",
+"🌳 Floresta das Histórias":"🌳 Story Forest",
+"Castelo dos Capítulos":"Chapter Castle",
+"🏰 Castelo dos Capítulos":"🏰 Chapter Castle",
+"Caverna do Dragão Leitor":"Reading Dragon's Cave",
+"🐉 Caverna do Dragão Leitor":"🐉 Reading Dragon's Cave",
+"Bosque dos Mistérios":"Mystery Grove",
+"🔍 Bosque dos Mistérios":"🔍 Mystery Grove",
+"Grande Biblioteca":"Great Library",
+"📚 Grande Biblioteca":"📚 Great Library",
+"Torre dos Capítulos":"Chapter Tower",
+"🗼 Torre dos Capítulos":"🗼 Chapter Tower",
+"Vale das Aventuras":"Adventure Valley",
+"🎒 Vale das Aventuras":"🎒 Adventure Valley",
+"Escola de Magia das Letras":"School of Letter Magic",
+"🧙 Escola de Magia das Letras":"🧙 School of Letter Magic",
+"Lago dos Feitiços":"Spell Lake",
+"🪄 Lago dos Feitiços":"🪄 Spell Lake",
+"Porto das Marés de Tinta":"Ink Tide Harbor",
+"⛵ Porto das Marés de Tinta":"⛵ Ink Tide Harbor",
+"Lua das Histórias":"Story Moon",
+"🌙 Lua das Histórias":"🌙 Story Moon",
+"Ponte do Arco-Íris":"Rainbow Bridge",
+"🌈 Ponte do Arco-Íris":"🌈 Rainbow Bridge",
+"Palácio dos Livros":"Book Palace",
+"👑 Palácio dos Livros":"👑 Book Palace",
+"Estação Foguete":"Rocket Station",
+"🚀 Estação Foguete":"🚀 Rocket Station",
+"Montanha das Letras Gigantes":"Giant Letter Mountain",
+"🏔️ Montanha das Letras Gigantes":"🏔️ Giant Letter Mountain",
+"Observatório das Estrelas":"Star Observatory",
+"🔭 Observatório das Estrelas":"🔭 Star Observatory",
+"Galáxia das Lendas":"Galaxy of Legends",
+"🌌 Galáxia das Lendas":"🌌 Galaxy of Legends",
+"Reino dos Grandes Leitores":"Kingdom of Great Readers",
+"🌟 Reino dos Grandes Leitores":"🌟 Kingdom of Great Readers",
 };
 const ES={
 "(opcional)":"(opcional)",
@@ -3532,6 +3683,53 @@ const ES={
 "Que tal recomeçar hoje? Um dia de cada vez! 🌱":"¿Qué tal empezar de nuevo hoy? ¡Un día a la vez! 🌱",
 "seg":"lun","ter":"mar","qua":"mié","qui":"jue","sex":"vie","sáb":"sáb","dom":"dom",
 "🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 ¡Versión 2.1! Ahora el panel muestra tu racha de días de lectura con un escudo por semana: si faltas un día, el escudo protege el fuego; si faltas dos en la misma semana, la racha empieza de nuevo. ¡Hay calendario de la semana y tu récord personal! 🛡",
+"Mapa da Aventura":"Mapa de la Aventura",
+"🗺️ Mapa da Aventura":"🗺️ Mapa de la Aventura",
+"Veja onde você está na trilha!":"¡Mira dónde estás en el sendero!",
+"Cada página te leva mais longe na trilha! 🗺️":"¡Cada página te lleva más lejos en el sendero! 🗺️",
+"Você chegou ao destino final da aventura! 🌟":"¡Llegaste al destino final de la aventura! 🌟",
+"Você chegou ao destino final! 👑":"¡Llegaste al destino final! 👑",
+"🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟":"🗺️ ¡Versión 2.2! Llegó el Mapa de la Aventura: un sendero con 20 lugares, uno para cada nivel, desde la Aldea de las Primeras Páginas hasta el Reino de los Grandes Lectores. Mira dónde estás, cuánto falta para el próximo lugar y toca los lugares para explorar. 🌟",
+"Vila das Primeiras Páginas":"Aldea de las Primeras Páginas",
+"🏡 Vila das Primeiras Páginas":"🏡 Aldea de las Primeras Páginas",
+"Trilha do Explorador":"Sendero del Explorador",
+"🧭 Trilha do Explorador":"🧭 Sendero del Explorador",
+"Floresta das Histórias":"Bosque de las Historias",
+"🌳 Floresta das Histórias":"🌳 Bosque de las Historias",
+"Castelo dos Capítulos":"Castillo de los Capítulos",
+"🏰 Castelo dos Capítulos":"🏰 Castillo de los Capítulos",
+"Caverna do Dragão Leitor":"Cueva del Dragón Lector",
+"🐉 Caverna do Dragão Leitor":"🐉 Cueva del Dragón Lector",
+"Bosque dos Mistérios":"Bosque de los Misterios",
+"🔍 Bosque dos Mistérios":"🔍 Bosque de los Misterios",
+"Grande Biblioteca":"Gran Biblioteca",
+"📚 Grande Biblioteca":"📚 Gran Biblioteca",
+"Torre dos Capítulos":"Torre de los Capítulos",
+"🗼 Torre dos Capítulos":"🗼 Torre de los Capítulos",
+"Vale das Aventuras":"Valle de las Aventuras",
+"🎒 Vale das Aventuras":"🎒 Valle de las Aventuras",
+"Escola de Magia das Letras":"Escuela de Magia de las Letras",
+"🧙 Escola de Magia das Letras":"🧙 Escuela de Magia de las Letras",
+"Lago dos Feitiços":"Lago de los Hechizos",
+"🪄 Lago dos Feitiços":"🪄 Lago de los Hechizos",
+"Porto das Marés de Tinta":"Puerto de las Mareas de Tinta",
+"⛵ Porto das Marés de Tinta":"⛵ Puerto de las Mareas de Tinta",
+"Lua das Histórias":"Luna de las Historias",
+"🌙 Lua das Histórias":"🌙 Luna de las Historias",
+"Ponte do Arco-Íris":"Puente del Arcoíris",
+"🌈 Ponte do Arco-Íris":"🌈 Puente del Arcoíris",
+"Palácio dos Livros":"Palacio de los Libros",
+"👑 Palácio dos Livros":"👑 Palacio de los Libros",
+"Estação Foguete":"Estación Cohete",
+"🚀 Estação Foguete":"🚀 Estación Cohete",
+"Montanha das Letras Gigantes":"Montaña de las Letras Gigantes",
+"🏔️ Montanha das Letras Gigantes":"🏔️ Montaña de las Letras Gigantes",
+"Observatório das Estrelas":"Observatorio de las Estrellas",
+"🔭 Observatório das Estrelas":"🔭 Observatorio de las Estrellas",
+"Galáxia das Lendas":"Galaxia de las Leyendas",
+"🌌 Galáxia das Lendas":"🌌 Galaxia de las Leyendas",
+"Reino dos Grandes Leitores":"Reino de los Grandes Lectores",
+"🌟 Reino dos Grandes Leitores":"🌟 Reino de los Grandes Lectores",
 };
 const FR={
 "(opcional)":"(optionnel)",
@@ -4083,6 +4281,53 @@ const FR={
 "Que tal recomeçar hoje? Um dia de cada vez! 🌱":"Et si tu recommençais aujourd'hui ? Un jour à la fois ! 🌱",
 "seg":"lun.","ter":"mar.","qua":"mer.","qui":"jeu.","sex":"ven.","sáb":"sam.","dom":"dim.",
 "🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 Version 2.1 ! Le tableau de bord montre maintenant ta série de jours de lecture avec un bouclier par semaine : si tu manques un jour, le bouclier protège le feu ; si tu en manques deux la même semaine, la série recommence. Il y a le calendrier de la semaine et ton record personnel ! 🛡",
+"Mapa da Aventura":"Carte de l'Aventure",
+"🗺️ Mapa da Aventura":"🗺️ Carte de l'Aventure",
+"Veja onde você está na trilha!":"Regarde où tu es sur le sentier !",
+"Cada página te leva mais longe na trilha! 🗺️":"Chaque page t'emmène plus loin sur le sentier ! 🗺️",
+"Você chegou ao destino final da aventura! 🌟":"Tu es arrivé à la destination finale de l'aventure ! 🌟",
+"Você chegou ao destino final! 👑":"Tu es arrivé à la destination finale ! 👑",
+"🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟":"🗺️ Version 2.2 ! La Carte de l'Aventure est là : un sentier avec 20 lieux, un pour chaque niveau, du Village des Premières Pages au Royaume des Grands Lecteurs. Regarde où tu es, ce qu'il manque pour le prochain lieu, et touche les lieux pour explorer ! 🌟",
+"Vila das Primeiras Páginas":"Village des Premières Pages",
+"🏡 Vila das Primeiras Páginas":"🏡 Village des Premières Pages",
+"Trilha do Explorador":"Sentier de l'Explorateur",
+"🧭 Trilha do Explorador":"🧭 Sentier de l'Explorateur",
+"Floresta das Histórias":"Forêt des Histoires",
+"🌳 Floresta das Histórias":"🌳 Forêt des Histoires",
+"Castelo dos Capítulos":"Château des Chapitres",
+"🏰 Castelo dos Capítulos":"🏰 Château des Chapitres",
+"Caverna do Dragão Leitor":"Grotte du Dragon Lecteur",
+"🐉 Caverna do Dragão Leitor":"🐉 Grotte du Dragon Lecteur",
+"Bosque dos Mistérios":"Bois des Mystères",
+"🔍 Bosque dos Mistérios":"🔍 Bois des Mystères",
+"Grande Biblioteca":"Grande Bibliothèque",
+"📚 Grande Biblioteca":"📚 Grande Bibliothèque",
+"Torre dos Capítulos":"Tour des Chapitres",
+"🗼 Torre dos Capítulos":"🗼 Tour des Chapitres",
+"Vale das Aventuras":"Vallée des Aventures",
+"🎒 Vale das Aventuras":"🎒 Vallée des Aventures",
+"Escola de Magia das Letras":"École de Magie des Lettres",
+"🧙 Escola de Magia das Letras":"🧙 École de Magie des Lettres",
+"Lago dos Feitiços":"Lac des Sortilèges",
+"🪄 Lago dos Feitiços":"🪄 Lac des Sortilèges",
+"Porto das Marés de Tinta":"Port des Marées d'Encre",
+"⛵ Porto das Marés de Tinta":"⛵ Port des Marées d'Encre",
+"Lua das Histórias":"Lune des Histoires",
+"🌙 Lua das Histórias":"🌙 Lune des Histoires",
+"Ponte do Arco-Íris":"Pont Arc-en-ciel",
+"🌈 Ponte do Arco-Íris":"🌈 Pont Arc-en-ciel",
+"Palácio dos Livros":"Palais des Livres",
+"👑 Palácio dos Livros":"👑 Palais des Livres",
+"Estação Foguete":"Station Fusée",
+"🚀 Estação Foguete":"🚀 Station Fusée",
+"Montanha das Letras Gigantes":"Montagne des Lettres Géantes",
+"🏔️ Montanha das Letras Gigantes":"🏔️ Montagne des Lettres Géantes",
+"Observatório das Estrelas":"Observatoire des Étoiles",
+"🔭 Observatório das Estrelas":"🔭 Observatoire des Étoiles",
+"Galáxia das Lendas":"Galaxie des Légendes",
+"🌌 Galáxia das Lendas":"🌌 Galaxie des Légendes",
+"Reino dos Grandes Leitores":"Royaume des Grands Lecteurs",
+"🌟 Reino dos Grandes Leitores":"🌟 Royaume des Grands Lecteurs",
 };
 const JA={
 "(opcional)":"（えらべるよ）",
@@ -4634,10 +4879,63 @@ const JA={
 "Que tal recomeçar hoje? Um dia de cada vez! 🌱":"きょう、もういちどはじめてみない？ 1日ずつだよ！ 🌱",
 "seg":"月","ter":"火","qua":"水","qui":"木","sex":"金","sáb":"土","dom":"日",
 "🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 バージョン2.1だよ！ パネルに、1しゅうかんに1このシールドつきで読書のつづきが表示（ひょうじ）されるようになったよ。1日おやすみしてもシールドが火をまもってくれるけど、おなじしゅうに2日おやすみすると、つづきははじめからになるよ。こんしゅうのカレンダーときみのきろくもあるよ！ 🛡",
+"Mapa da Aventura":"ぼうけんマップ",
+"🗺️ Mapa da Aventura":"🗺️ ぼうけんマップ",
+"Veja onde você está na trilha!":"みちのどこにいるか見てみよう！",
+"Cada página te leva mais longe na trilha! 🗺️":"ページをよむたびに、みちをすすめるよ！ 🗺️",
+"Você chegou ao destino final da aventura! 🌟":"ぼうけんのさいごのばしょについたよ！ 🌟",
+"Você chegou ao destino final! 👑":"さいごのばしょについたよ！ 👑",
+"🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟":"🗺️ バージョン2.2だよ！ ぼうけんマップができたよ。レベルごとに1つ、ぜんぶで20のばしょがあるみちだよ。さいしょのページのむらから、すごいよみびとのおうこくまで。いまどこにいるか、つぎのばしょまであとどれくらいか見て、ばしょをタップしてたんけんしよう！ 🌟",
+"Vila das Primeiras Páginas":"さいしょのページのむら",
+"🏡 Vila das Primeiras Páginas":"🏡 さいしょのページのむら",
+"Trilha do Explorador":"たんけんかのみち",
+"🧭 Trilha do Explorador":"🧭 たんけんかのみち",
+"Floresta das Histórias":"おはなしのもり",
+"🌳 Floresta das Histórias":"🌳 おはなしのもり",
+"Castelo dos Capítulos":"しょうのおしろ",
+"🏰 Castelo dos Capítulos":"🏰 しょうのおしろ",
+"Caverna do Dragão Leitor":"よみものドラゴンのどうくつ",
+"🐉 Caverna do Dragão Leitor":"🐉 よみものドラゴンのどうくつ",
+"Bosque dos Mistérios":"なぞのもり",
+"🔍 Bosque dos Mistérios":"🔍 なぞのもり",
+"Grande Biblioteca":"おおきなとしょかん",
+"📚 Grande Biblioteca":"📚 おおきなとしょかん",
+"Torre dos Capítulos":"しょうのとう",
+"🗼 Torre dos Capítulos":"🗼 しょうのとう",
+"Vale das Aventuras":"ぼうけんのたに",
+"🎒 Vale das Aventuras":"🎒 ぼうけんのたに",
+"Escola de Magia das Letras":"もじのまほうのがっこう",
+"🧙 Escola de Magia das Letras":"🧙 もじのまほうのがっこう",
+"Lago dos Feitiços":"まほうのみずうみ",
+"🪄 Lago dos Feitiços":"🪄 まほうのみずうみ",
+"Porto das Marés de Tinta":"インクのしおのみなと",
+"⛵ Porto das Marés de Tinta":"⛵ インクのしおのみなと",
+"Lua das Histórias":"おはなしのつき",
+"🌙 Lua das Histórias":"🌙 おはなしのつき",
+"Ponte do Arco-Íris":"にじのはし",
+"🌈 Ponte do Arco-Íris":"🌈 にじのはし",
+"Palácio dos Livros":"ほんのおうきゅう",
+"👑 Palácio dos Livros":"👑 ほんのおうきゅう",
+"Estação Foguete":"ロケットステーション",
+"🚀 Estação Foguete":"🚀 ロケットステーション",
+"Montanha das Letras Gigantes":"おおきなもじのやま",
+"🏔️ Montanha das Letras Gigantes":"🏔️ おおきなもじのやま",
+"Observatório das Estrelas":"ほしのてんもんだい",
+"🔭 Observatório das Estrelas":"🔭 ほしのてんもんだい",
+"Galáxia das Lendas":"でんせつのぎんが",
+"🌌 Galáxia das Lendas":"🌌 でんせつのぎんが",
+"Reino dos Grandes Leitores":"すごいよみびとのおうこく",
+"🌟 Reino dos Grandes Leitores":"🌟 すごいよみびとのおうこく",
 };
 const DIC={en:EN, es:ES, fr:FR, ja:JA};
 // Modelos: {1} = trecho como está; {t1} = trecho traduzido pelo dicionário; {L1} = lista "emoji nome, emoji nome".
 const PADROES=[
+ [/^Você está em: (.+)$/,{"en": "You are at: {t1}", "es": "Estás en: {t1}", "fr": "Tu es à : {t1}", "ja": "いまは {t1} にいるよ"}],
+ [/^Faltam (\d+) XP para (.+)!$/,{"en": "{1} XP to go to reach {t2}!", "es": "¡Faltan {1} XP para {t2}!", "fr": "Encore {1} XP pour {t2} !", "ja": "あと {1} XP で {t2} にいけるよ！"}],
+ [/^(.+) — Nível (\d+) · (.+) · Conquistado! ✓$/,{"en": "{t1} — Level {2} · {t3} · Conquered! ✓", "es": "{t1} — Nivel {2} · {t3} · ¡Conquistado! ✓", "fr": "{t1} — Niveau {2} · {t3} · Conquis ! ✓", "ja": "{t1} — レベル {2} · {t3} · クリアしたよ！ ✓"}],
+ [/^(.+) — Nível (\d+) · (.+) · Você está aqui! 🦉$/,{"en": "{t1} — Level {2} · {t3} · You are here! 🦉", "es": "{t1} — Nivel {2} · {t3} · ¡Estás aquí! 🦉", "fr": "{t1} — Niveau {2} · {t3} · Tu es ici ! 🦉", "ja": "{t1} — レベル {2} · {t3} · いまここだよ！ 🦉"}],
+ [/^(.+) — Nível (\d+) · Faltam (\d+) XP para chegar aqui 🔒$/,{"en": "{t1} — Level {2} · {3} XP to go to get here 🔒", "es": "{t1} — Nivel {2} · ¡Faltan {3} XP para llegar aquí! 🔒", "fr": "{t1} — Niveau {2} · Encore {3} XP pour arriver ici 🔒", "ja": "{t1} — レベル {2} · ここまであと {3} XP 🔒"}],
+ [/^(.+), nível (\d+)$/,{"en": "{t1}, level {2}", "es": "{t1}, nivel {2}", "fr": "{t1}, niveau {2}", "ja": "{t1}、レベル {2}"}],
  [/^🔥 (\d+) dias seguidos$/,{"en": "🔥 {1} days in a row", "es": "🔥 {1} días seguidos", "fr": "🔥 {1} jours d'affilée", "ja": "🔥 {1}日 つづいているよ"}],
  [/^🏆 Recorde: (\d+) dias$/,{"en": "🏆 Record: {1} days", "es": "🏆 Récord: {1} días", "fr": "🏆 Record : {1} jours", "ja": "🏆 きろく: {1}日"}],
  [/^🛡 Escudo da semana usado em (\S+)$/,{"en": "🛡 This week's shield used on {1}", "es": "🛡 Escudo de la semana usado el {1}", "fr": "🛡 Bouclier de la semaine utilisé le {1}", "ja": "🛡 こんしゅうのシールドは {1} につかったよ"}],
