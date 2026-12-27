@@ -283,6 +283,22 @@
   .rec-ok{font-weight:800;white-space:nowrap}
   .niv-lili{width:56px;height:66px;flex-shrink:0}
   .niv-lili svg{width:100%;height:100%}
+  /* sequência de dias com escudo (2.1) */
+  .seq-cartao{padding:14px 16px}
+  .seq-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .seq-topo b{font-size:1.35rem}
+  .seq-recorde{font-weight:800;color:var(--roxo);font-size:1rem}
+  .seq-semana{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+  .seq-dia{border:3px solid var(--tinta);border-radius:14px;background:#fff;text-align:center;padding:5px 0 6px;font-weight:800;line-height:1.15}
+  .seq-dia small{display:block;font-size:.78rem;text-transform:uppercase}
+  .seq-dia .ic{font-size:1.25rem}
+  .seq-dia.leu{background:#c8f5dc}
+  .seq-dia.escudo{background:#d9f1ff}
+  .seq-dia.falhado{background:#f1eaff;opacity:.65}
+  .seq-dia.futuro{opacity:.4}
+  .seq-dia.hoje{box-shadow:0 0 0 3px var(--amarelo);transform:scale(1.06)}
+  .seq-msg{margin-top:10px;font-weight:800;text-align:center;font-size:1.05rem}
+  .seq-escudo{margin-top:2px;font-weight:700;text-align:center;color:var(--roxo)}
 </style>
 </head>
 <body>
@@ -292,7 +308,7 @@
 <div class="app">
 
   <!-- LOGIN -->
-  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.0 · 02/11/2026</button>
+  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.1 · 27/12/2026</button>
   <div id="versoes-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;overflow:auto;padding:20px" onclick="if(event.target===this)this.style.display='none'">
     <div class="cartao" style="max-width:560px;margin:20px auto"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
     <button class="btn verde" onclick="document.getElementById('versoes-modal').style.display='none'">Fechar</button></div>
@@ -343,6 +359,12 @@
       <div class="stat" style="background:#fff3c4"><b id="s-paginas">0</b><span>páginas no mês</span></div>
       <div class="stat" style="background:#d9f1ff"><b id="s-livros">0</b><span>livros</span></div>
       <div class="stat" style="background:#ffe0ee"><b id="s-sequencia">0🔥</b><span>dias seguidos</span></div>
+    </div>
+    <div class="cartao seq-cartao" id="seq-cartao">
+      <div class="seq-topo"><b id="seq-titulo">🔥 0 dias seguidos</b><span class="seq-recorde" id="seq-recorde"></span></div>
+      <div class="seq-semana" id="seq-semana"></div>
+      <div class="seq-msg" id="seq-msg"></div>
+      <div class="seq-escudo" id="seq-escudo"></div>
     </div>
     <div class="cartao">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -860,11 +882,75 @@ function leiturasDoMes(){
   const p=hojeISO().slice(0,7);
   return u().leituras.filter(l=>l.data.startsWith(p));
 }
-function sequencia(){
-  const dias=new Set(u().leituras.map(l=>l.data)); let n=0; const d=new Date();
-  if(!dias.has(hojeISO(d))) d.setDate(d.getDate()-1);
-  while(dias.has(hojeISO(d))){ n++; d.setDate(d.getDate()-1); }
-  return n;
+/* === SEQUENCIA-INICIO === */
+/* Sequência de dias de leitura com 1 escudo por semana (seg–dom) — 2.1.
+   Função pura e determinística: só usa as datas lidas e o dia de hoje.
+   Nenhum estado novo é gravado; o histórico que a criança já tem conta
+   retroativamente e backup/restauração não mudam. Regras:
+   - dia lido soma 1; dia falhado com sequência viva consome o escudo da
+     semana e também soma 1 (o fogo continua); segundo dia falhado na
+     mesma semana zera a sequência;
+   - escudo só é gasto para proteger uma sequência viva (faltar antes de
+     começar, ou depois de quebrar, não gasta o escudo da semana);
+   - hoje ainda sem leitura não quebra nem gasta escudo: a sequência de
+     ontem continua viva até o fim do dia.
+   Datas são 'AAAA-MM-DD' locais; a conta usa dias inteiros em UTC para
+   não tropeçar em fuso nem horário de verão. */
+function calcularSequencia(datasLidas, hoje){
+  const DIA=864e5;
+  const num=iso=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'')); if(!m) return null;
+    const t=Date.UTC(+m[1],+m[2]-1,+m[3]); const d=new Date(t);
+    return (d.getUTCFullYear()===+m[1] && d.getUTCMonth()===+m[2]-1 && d.getUTCDate()===+m[3]) ? t/DIA : null; };
+  const iso=n=>new Date(n*DIA).toISOString().slice(0,10);
+  const segDaSemana=n=>n-((new Date(n*DIA).getUTCDay()+6)%7); // segunda-feira da semana de n
+  const hojeN=num(hoje);
+  const lidos=new Set();
+  (datasLidas||[]).forEach(d=>{ const n=num(d); if(n!=null && hojeN!=null && n<=hojeN) lidos.add(n); });
+  const diasEscudo=new Set(); let atual=0, recorde=0;
+  if(hojeN!=null && lidos.size){
+    const escudoGastoNaSemana=new Set();
+    for(let n=Math.min(...lidos); n<=hojeN; n++){
+      if(lidos.has(n)){ atual++; }
+      else if(n===hojeN){ /* ainda dá tempo de ler hoje: não quebra, não gasta */ }
+      else if(atual>0 && !escudoGastoNaSemana.has(segDaSemana(n))){
+        escudoGastoNaSemana.add(segDaSemana(n)); diasEscudo.add(n); atual++;
+      }
+      else atual=0;
+      if(atual>recorde) recorde=atual;
+    }
+  }
+  const seg=hojeN==null?null:segDaSemana(hojeN);
+  const semana=seg==null?[]:[...Array(7)].map((_,i)=>{ const n=seg+i;
+    return {data:iso(n), estado: lidos.has(n)?'leu' : diasEscudo.has(n)?'escudo'
+      : n>hojeN?'futuro' : n===hojeN?'hoje' : 'falhado'}; });
+  const usado=semana.find(d=>d.estado==='escudo');
+  return {atual, recorde, leuHoje:hojeN!=null && lidos.has(hojeN),
+    diasEscudo:[...diasEscudo].sort((a,b)=>a-b).map(iso),
+    escudoSemana:{disponivel:!usado, usadoEm:usado?usado.data:null}, semana};
+}
+/* === SEQUENCIA-FIM === */
+function diasLidos(us){ return (us||u()).leituras.filter(l=>(l.paginas||0)>0).map(l=>l.data); }
+function sequencia(){ return calcularSequencia(diasLidos(), hojeISO()).atual; }
+function montarSequencia(){
+  const info=calcularSequencia(diasLidos(), hojeISO());
+  const tit=document.getElementById('seq-titulo'); if(!tit) return info;
+  tit.textContent=info.atual===1 ? '🔥 1 dia seguido' : `🔥 ${info.atual} dias seguidos`;
+  document.getElementById('seq-recorde').textContent=
+    info.recorde===1 ? '🏆 Recorde: 1 dia' : info.recorde>1 ? `🏆 Recorde: ${info.recorde} dias` : '';
+  const rotulos=['seg','ter','qua','qui','sex','sáb','dom'];
+  const icones={leu:'✓', escudo:'🛡', hoje:'⏳', falhado:'✕', futuro:'·'};
+  document.getElementById('seq-semana').innerHTML=info.semana.map((d,i)=>
+    `<div class="seq-dia ${d.estado}${d.data===hojeISO()?' hoje':''}"><small>${rotulos[i]}</small><span class="ic">${icones[d.estado]}</span></div>`).join('');
+  const msg=document.getElementById('seq-msg');
+  if(info.leuHoje && [7,14,30].includes(info.atual)) msg.textContent=`🎉 ${info.atual} dias seguidos! Que sequência incrível!`;
+  else if(!info.leuHoje && info.atual===1) msg.textContent='Leia hoje para manter sua sequência de 1 dia! 🔥';
+  else if(!info.leuHoje && info.atual>1) msg.textContent=`Leia hoje para manter sua sequência de ${info.atual} dias! 🔥`;
+  else if(info.atual===0) msg.textContent=u().leituras.length ? 'Que tal recomeçar hoje? Um dia de cada vez! 🌱' : 'Comece hoje sua sequência de leitura! 🌱';
+  else msg.textContent='';
+  document.getElementById('seq-escudo').textContent=info.escudoSemana.disponivel
+    ? '🛡 Escudo da semana disponível'
+    : `🛡 Escudo da semana usado em ${fmtData(info.escudoSemana.usadoEm)}`;
+  return info;
 }
 function montarPainel(){
   const user=u();
@@ -874,6 +960,7 @@ function montarPainel(){
   document.getElementById('s-paginas').textContent=total;
   document.getElementById('s-livros').textContent=user.livros.filter(l=>l.status!=='quero').length;
   document.getElementById('s-sequencia').textContent=seq+'🔥';
+  montarSequencia();
   document.getElementById('titulo-mes').textContent='Meu '+MESES[new Date().getMonth()]+' 📅';
   const pct=Math.min(100,Math.round(total/user.meta*100));
   document.getElementById('meta-enche').style.width=pct+'%';
@@ -2139,6 +2226,7 @@ function montarLog(){
 
 /* ============ HISTÓRICO DE VERSÕES ============ */
 const VERSOES=[
+ ['2.1','27/12/2026','🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡'],
  ['2.0','02/11/2026','🎉 Versão 2.0! 🔮 Nova tela de Recomendações: a Lili sugere livros a partir dos que você leu, e o botão “Quero ler” guarda na sua lista. 👤 Entrada nova com os perfis grandes, nível e XP, e opção de apagar um perfil (com senha dos pais e backup antes). 🦉 Agora são 20 níveis, com prêmios novos para a Lili. 🌍 O app e as leituras agora também em espanhol, francês e japonês. ✨ A IA da Lili ficou mais rápida.'],
  ['1.1.1','15/10/2026','🔧 Corrigido: a Lili falhava ao criar o quiz quando a IA grátis recebia pedidos seguidos. Agora ela espera e tenta de novo sozinha.'],
  ['1.1','15/10/2026','🧠 Quiz da IA melhor: perguntas que seguem a história, explicação da resposta certa, nota com motivo, botão ⚠️ para pergunta errada e o histórico mostra qual IA criou e corrigiu cada pergunta.'],
@@ -2477,7 +2565,7 @@ function abrirApagarPerfil(nome){
 }
 function backupDoPerfil(nome){
   const us=banco.usuarios[nome];
-  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.0', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
+  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.1', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
 }
 function mostrarApagar(nome){
   const us=banco.usuarios[nome], cx=document.getElementById('apagar-caixa'); if(!us) return;
@@ -2885,7 +2973,14 @@ const EN={
 "Chave do Gemini (AIza...)":"Gemini key (AIza...)",
 "perguntas abertas":"open questions",
 "múltipla escolha":"multiple choice",
-"Resposta:":"Answer:"
+"Resposta:":"Answer:",
+'🔥 1 dia seguido':'🔥 1 day in a row','🏆 Recorde: 1 dia':'🏆 Record: 1 day',
+'🛡 Escudo da semana disponível':"🛡 This week's shield is available",
+'Leia hoje para manter sua sequência de 1 dia! 🔥':'Read today to keep your 1-day streak! 🔥',
+'Comece hoje sua sequência de leitura! 🌱':'Start your reading streak today! 🌱',
+'Que tal recomeçar hoje? Um dia de cada vez! 🌱':'How about starting again today? One day at a time! 🌱',
+'seg':'Mon','ter':'Tue','qua':'Wed','qui':'Thu','sex':'Fri','sáb':'Sat','dom':'Sun',
+'🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡':'🔥 Version 2.1! The dashboard now shows your reading streak with one shield per week: miss one day and the shield protects the fire; miss two in the same week and the streak starts over. There is a week calendar and your personal record! 🛡',
 };
 const ES={
 "(opcional)":"(opcional)",
@@ -3429,7 +3524,14 @@ const ES={
 "perguntas abertas":"preguntas abiertas",
 "múltipla escolha":"opción múltiple",
 "Resposta:":"Respuesta:",
-"💌 Botão para mandar sugestões e problemas.":"💌 Botón para enviar sugerencias y problemas."
+"💌 Botão para mandar sugestões e problemas.":"💌 Botón para enviar sugerencias y problemas.",
+"🔥 1 dia seguido":"🔥 1 día seguido","🏆 Recorde: 1 dia":"🏆 Récord: 1 día",
+"🛡 Escudo da semana disponível":"🛡 Escudo de la semana disponible",
+"Leia hoje para manter sua sequência de 1 dia! 🔥":"¡Lee hoy para mantener tu racha de 1 día! 🔥",
+"Comece hoje sua sequência de leitura! 🌱":"¡Empieza hoy tu racha de lectura! 🌱",
+"Que tal recomeçar hoje? Um dia de cada vez! 🌱":"¿Qué tal empezar de nuevo hoy? ¡Un día a la vez! 🌱",
+"seg":"lun","ter":"mar","qua":"mié","qui":"jue","sex":"vie","sáb":"sáb","dom":"dom",
+"🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 ¡Versión 2.1! Ahora el panel muestra tu racha de días de lectura con un escudo por semana: si faltas un día, el escudo protege el fuego; si faltas dos en la misma semana, la racha empieza de nuevo. ¡Hay calendario de la semana y tu récord personal! 🛡",
 };
 const FR={
 "(opcional)":"(optionnel)",
@@ -3973,7 +4075,14 @@ const FR={
 "perguntas abertas":"questions ouvertes",
 "múltipla escolha":"choix multiple",
 "Resposta:":"Réponse :",
-"⬅ Voltar ao painel":"⬅ Retour au tableau de bord"
+"⬅ Voltar ao painel":"⬅ Retour au tableau de bord",
+"🔥 1 dia seguido":"🔥 1 jour d'affilée","🏆 Recorde: 1 dia":"🏆 Record : 1 jour",
+"🛡 Escudo da semana disponível":"🛡 Bouclier de la semaine disponible",
+"Leia hoje para manter sua sequência de 1 dia! 🔥":"Lis aujourd'hui pour garder ta série de 1 jour ! 🔥",
+"Comece hoje sua sequência de leitura! 🌱":"Commence ta série de lecture aujourd'hui ! 🌱",
+"Que tal recomeçar hoje? Um dia de cada vez! 🌱":"Et si tu recommençais aujourd'hui ? Un jour à la fois ! 🌱",
+"seg":"lun.","ter":"mar.","qua":"mer.","qui":"jeu.","sex":"ven.","sáb":"sam.","dom":"dim.",
+"🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 Version 2.1 ! Le tableau de bord montre maintenant ta série de jours de lecture avec un bouclier par semaine : si tu manques un jour, le bouclier protège le feu ; si tu en manques deux la même semaine, la série recommence. Il y a le calendrier de la semaine et ton record personnel ! 🛡",
 };
 const JA={
 "(opcional)":"（えらべるよ）",
@@ -4517,11 +4626,23 @@ const JA={
 "Chave do Gemini (AIza...)":"Gemini の キー（AIza...）",
 "perguntas abertas":"じゆうに こたえる もんだい",
 "múltipla escolha":"えらぶ もんだい",
-"Resposta:":"こたえ："
+"Resposta:":"こたえ：",
+"🔥 1 dia seguido":"🔥 1日 つづいているよ","🏆 Recorde: 1 dia":"🏆 きろく: 1日",
+"🛡 Escudo da semana disponível":"🛡 こんしゅうのシールドがつかえるよ",
+"Leia hoje para manter sua sequência de 1 dia! 🔥":"きょう読んで、1日のつづきをまもろう！ 🔥",
+"Comece hoje sua sequência de leitura! 🌱":"きょうから読書のつづきをはじめよう！ 🌱",
+"Que tal recomeçar hoje? Um dia de cada vez! 🌱":"きょう、もういちどはじめてみない？ 1日ずつだよ！ 🌱",
+"seg":"月","ter":"火","qua":"水","qui":"木","sex":"金","sáb":"土","dom":"日",
+"🔥 Versão 2.1! Agora o painel mostra sua sequência de dias de leitura com um escudo por semana: se você faltar um dia, o escudo protege o fogo; faltando dois na mesma semana, a sequência recomeça. Tem calendário da semana e seu recorde pessoal! 🛡":"🔥 バージョン2.1だよ！ パネルに、1しゅうかんに1このシールドつきで読書のつづきが表示（ひょうじ）されるようになったよ。1日おやすみしてもシールドが火をまもってくれるけど、おなじしゅうに2日おやすみすると、つづきははじめからになるよ。こんしゅうのカレンダーときみのきろくもあるよ！ 🛡",
 };
 const DIC={en:EN, es:ES, fr:FR, ja:JA};
 // Modelos: {1} = trecho como está; {t1} = trecho traduzido pelo dicionário; {L1} = lista "emoji nome, emoji nome".
 const PADROES=[
+ [/^🔥 (\d+) dias seguidos$/,{"en": "🔥 {1} days in a row", "es": "🔥 {1} días seguidos", "fr": "🔥 {1} jours d'affilée", "ja": "🔥 {1}日 つづいているよ"}],
+ [/^🏆 Recorde: (\d+) dias$/,{"en": "🏆 Record: {1} days", "es": "🏆 Récord: {1} días", "fr": "🏆 Record : {1} jours", "ja": "🏆 きろく: {1}日"}],
+ [/^🛡 Escudo da semana usado em (\S+)$/,{"en": "🛡 This week's shield used on {1}", "es": "🛡 Escudo de la semana usado el {1}", "fr": "🛡 Bouclier de la semaine utilisé le {1}", "ja": "🛡 こんしゅうのシールドは {1} につかったよ"}],
+ [/^Leia hoje para manter sua sequência de (\d+) dias! 🔥$/,{"en": "Read today to keep your {1}-day streak! 🔥", "es": "¡Lee hoy para mantener tu racha de {1} días! 🔥", "fr": "Lis aujourd'hui pour garder ta série de {1} jours ! 🔥", "ja": "きょう読んで、{1}日のつづきをまもろう！ 🔥"}],
+ [/^🎉 (\d+) dias seguidos! Que sequência incrível!$/,{"en": "🎉 {1} days in a row! What an amazing streak!", "es": "🎉 ¡{1} días seguidos! ¡Qué racha increíble!", "fr": "🎉 {1} jours d'affilée ! Quelle série incroyable !", "ja": "🎉 {1}日 つづいたよ！ すごいきろくだね！"}],
  [/^Nota (\d+)\/10$/,{"en": "Score {1}/10", "es": "Nota {1}/10", "fr": "Note {1}/10", "ja": "てん数 {1}/10"}],
  [/^❌ A certa era: (.+)$/,{"en": "❌ The right answer was: {1}", "es": "❌ La correcta era: {1}", "fr": "❌ La bonne réponse était : {1}", "ja": "❌ 正しかったのはこれだよ: {1}"}],
  [/^Quiz (\d+) \+ pais (\d+) = (\d+) XP ⭐$/,{"en": "Quiz {1} + parents {2} = {3} XP ⭐", "es": "Quiz {1} + papás {2} = {3} XP ⭐", "fr": "Quiz {1} + parents {2} = {3} XP ⭐", "ja": "クイズ {1} ＋ おうちのひと {2} ＝ {3} XP ⭐"}],
