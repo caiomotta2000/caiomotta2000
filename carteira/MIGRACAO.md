@@ -90,3 +90,25 @@ Não implementada. Desenho aprovado no plano: fila de notas do BTG com
 extração, conferência contra a planilha e aprovação do Caio item a item
 **antes** de qualquer escrita. Exigiria escopo de escrita na Sheets API e
 autorização própria — nada disso foi pedido ou concedido nesta rodada.
+
+## Revisão visual (29/12/2026)
+
+A pedido do Caio, revisão visual completa da oficial: sistema de
+tokens/paleta fixa por série, pop-up de números em vidro (liquid glass)
+em todos os gráficos (toque/hover/teclado, crosshair, fecha fora/Esc,
+R$ borrado no modo privacidade também no pop-up), gráficos novos onde
+o dado já lido sustenta (sparkline patrimônio x aportado e donut de
+alocação na Hoje; desvio divergente e concentração na Carteira;
+drawdown mensal, barras anuais e dos últimos 12 meses na Performance;
+antes/depois do simulador, scatter idade x lucro do swing e barras do
+realizado em Decisões; barras de DARF estimado no Histórico), indicador
+animado da aba ativa, skeleton no login, ficha como bottom sheet de
+vidro e números rolando (hero, KPI do Crescimento ao trocar período,
+patrimônio do simulador). Conceitos das referências de UI salvas
+(NumberFlow, Motion/Bézier, Liquid Glass, Magic UI/Animate UI)
+reimplementados em vanilla; React Bits/affectUI em massa e fundo
+animado descartados por ruído num painel financeiro; dnd kit não se
+aplica (v2 não reordena seções). Nenhum número, leitura ou login
+mudou; módulos `js/*.js` intocados (sem bump de `?v=`). De quebra,
+corrigido `caixa.alvoPct` → `caixa.alvo` (card Caixa parado mostrava
+"alvo NaN%"). Testes em `tests/carteira-visual.test.js`.
