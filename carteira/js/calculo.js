@@ -798,10 +798,56 @@ function testePainel() {
         : Math.round(excesso * cdiMesPct / 100) };
   }
 
+
+  /* Comparador de paridade v2 x v1: confere os números do objeto D
+   * (getPainelDados) contra agregações independentes do modelo normalizado
+   * e dos resumos puros. Devolve [{nome, v1, modelo, ok}] — divergência
+   * aqui é sinal para não virar a chave (Fase 5). */
+  function paridade(D, modelo, diario, cresc) {
+    var checks = [];
+    function confere(nome, v1, independente, tol) {
+      checks.push({ nome: nome, v1: v1, modelo: independente,
+        ok: Math.abs(v1 - independente) <= (tol == null ? 1 : tol) });
+    }
+    var patrModelo = (modelo.posicoes || []).reduce(function (s, p) {
+      return s + p.valor;
+    }, 0);
+    confere("Patrimônio", D.kpis.patrimonio, Math.round(patrModelo));
+    confere("Lucro consolidado", D.kpis.lucro_consolidado,
+      Math.round((modelo.posicoes || []).reduce(function (s, p) {
+        return s + p.lucro;
+      }, 0)));
+    confere("Resultado do dia", D.kpis.resultado_dia,
+      Math.round(diario ? diario.hoje.resultado : NaN));
+    (D.alocacao_classe || []).forEach(function (d) {
+      var v = (modelo.posicoes || []).filter(function (p) {
+        return p.classe === d.classe;
+      }).reduce(function (s, p) { return s + p.valor; }, 0);
+      confere("Alocação " + d.classe + " (R$)", d.valor, Math.round(v));
+    });
+    var inv = (modelo.posicoes || []).filter(function (p) {
+      return p.classe !== "Caixa" && patrModelo &&
+        p.valor / patrModelo * 100 >= 0.05;
+    });
+    confere("Concentração top5 (%)", D.concentracao.top5,
+      Math.round(inv.slice(0, 5).reduce(function (s, p) {
+        return s + p.valor;
+      }, 0) / patrModelo * 1000) / 10, 0.11);
+    confere("Nº de ativos", D.concentracao.n_ativos, inv.length, 0);
+    if (cresc) {
+      var totCresc = (modelo.posicoes || []).filter(function (p) {
+        return p.crescimento;
+      }).reduce(function (s, p) { return s + p.valor; }, 0);
+      confere("Crescimento ao vivo (R$)", Math.round(cresc.total),
+        Math.round(totCresc));
+    }
+    return checks;
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
-    swingResumo: swingResumo, caixaParado: caixaParado };
+    swingResumo: swingResumo, caixaParado: caixaParado, paridade: paridade };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
