@@ -75,14 +75,16 @@ const UrlFetchApp = { fetch: (url) => {
 
 // Loader real (feriados + relógio + zeragem por bolsa fechada + descarte de
 // linhas futuras), com o relógio fixo numa segunda-feira de bolsas abertas.
-const abas = JSON.parse(JSON.stringify(fixture.abas));
+let abas = JSON.parse(JSON.stringify(fixture.abas));
 const trechoLoader = html.slice(html.indexOf("var FER_B3"),
   html.indexOf("if (window.__validarAbas)"));
 class DataFixa extends Date {
   constructor(...a) { super(...(a.length ? a : ["2026-03-16T15:00:00Z"])); }
   static now() { return Date.parse("2026-03-16T15:00:00Z"); }
 }
-new Function("abas", "window", "Date", trechoLoader + ";")(abas, {}, DataFixa);
+const CarteiraModelo = require(path.join(__dirname, "..", "carteira", "js", "modelo.js"));
+abas = new Function("abas", "window", "Date", trechoLoader + ";return abas;")(
+  abas, { CarteiraModelo }, DataFixa);
 
 const SpreadsheetApp = {
   openById: () => ({ getSheetByName: (n) => fakeSheet(abas[n] || [[]]) })
