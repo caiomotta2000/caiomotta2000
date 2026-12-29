@@ -2199,6 +2199,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
               var big = t.w >= 46 && t.h >= 46;
               el.className = "x-tree__t" + (big ? "" : " is-small");
               el.style.cssText = "left:" + t.x + "px;top:" + t.y + "px;width:" + t.w + "px;height:" + t.h + "px;background:" + tint(p.lucro_pct, capT);
+              el.dataset.ativo = p.ativo;
               el.setAttribute("aria-label", p.ativo + ", " + brl(p.valor) + ", lucro " + pct(p.lucro_pct, true));
               el.title = p.ativo + " · " + brl(p.valor) + " · " + pct(p.lucro_pct, true);
               gd.appendChild(el);
@@ -2239,7 +2240,7 @@ tr.is-highlight > :last-child { box-shadow: 12px 0 var(--fill-tertiary); }
         var sortKey = "valor", sortDir = -1, termo = "";
         var maxPeso = Math.max.apply(null, pos.map(function (p) { return p.peso; }).concat([1]));
         function rowPos(p) {
-          return "<tr><th scope=\"row\">" + esc(p.ativo) + "<small>" + esc(p.classe) + " · " + esc(p.tipo) + "</small></th>" +
+          return '<tr data-ativo="' + esc(p.ativo) + '"><th scope="row"><button type="button" class="cp-ativo-btn" data-ativo="' + esc(p.ativo) + '" aria-label="Ver ficha de ' + esc(p.ativo) + '">' + esc(p.ativo) + '</button><small>' + esc(p.classe) + " · " + esc(p.tipo) + "</small></th>" +
             '<td class="num" data-label="Valor">' + esc(brl(p.valor)) + "</td>" +
             '<td data-label="Peso"><span>' + esc(pct(p.peso)) + '</span><span class="x-bar" aria-hidden="true"><i style="width:' + (p.peso / maxPeso) * 100 + '%"></i></span></td>' +
             '<td data-label="Lucro">' + esc(sbrl(p.lucro)) + "</td>" +
@@ -3229,6 +3230,7 @@ function testePainel() {
     });
   })();
 
+      if (window.__validarAbas) window.__validarAbas(abas);
       setAbas(abas);
       msg.textContent = 'Calculando…';
       setTimeout(function () {
@@ -3247,6 +3249,7 @@ function testePainel() {
 
           try { window.__renderDiario(abas); } catch (e3) { var el3 = document.getElementById('dd-sub'); if (el3) el3.textContent = 'Falha no bloco Dia: ' + (e3 && e3.message || e3); }
           try { window.__renderCresc(abas); } catch (e2) { var el = document.getElementById('cr-sub'); if (el) el.textContent = 'Falha no bloco Crescimento: ' + (e2 && e2.message || e2); }
+          try { if (window.__carteiraPlus) window.__carteiraPlus(D, abas); } catch (e4) { if (window.console) console.warn('Carteira Plus:', e4); }
         } catch (e) { erro('Falha ao montar o painel: ' + (e && e.message || e)); }
       }, 30);
     }).catch(function (e) { erro(e.message || String(e)); });
@@ -3501,6 +3504,1147 @@ function testePainel() {
               if (/^(Carregando o login|Login não|Erro|Sessão|Falha)/.test(gateMsg.textContent)) clearLoading();
             }).observe(gateMsg, { childList: true, characterData: true, subtree: true });
           }
+        }
+      })();
+    </script>
+    <!-- Carteira Plus (29/12/2026): privacidade, última visita, alertas,
+         detalhe por ativo, navegação inferior de vidro + seções reordenáveis
+         e validação do formato das abas. Vanilla, sem dependência nova.
+         Não altera cálculos: lê o objeto D e as abas já lidas pelo painel. -->
+    <style>
+      /* ---- modo privacidade ---- */
+      .cp-eye {
+        flex: none; width: 36px; height: 36px; display: grid; place-items: center;
+        border: 0; border-radius: 50%; background: var(--hover-wash-primary-on);
+        color: var(--text-primary-on); cursor: pointer;
+        transition: transform 0.35s var(--ui-spring, ease), opacity 0.2s ease;
+      }
+      .cp-eye:active { transform: scale(0.92); }
+      .cp-eye svg { width: 19px; height: 19px; display: block; }
+      @media (max-width: 599px) { .cp-eye { width: var(--tap); height: var(--tap); } }
+      .cp-money, .cp-priv-span, .cp-priv-el { transition: filter 0.25s var(--ui-ease, ease); }
+      body.cp-priv .cp-money, body.cp-priv .cp-priv-span, body.cp-priv .cp-priv-el {
+        filter: blur(8px); user-select: none; -webkit-user-select: none;
+      }
+      body.cp-priv canvas.cp-priv-canvas { filter: blur(7px) saturate(0.7); }
+      canvas.cp-priv-canvas { transition: filter 0.25s var(--ui-ease, ease); }
+
+      /* ---- cartão última visita + alertas ---- */
+      .cp-topo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+      .cp-card {
+        border: 1px solid var(--stroke-primary); border-radius: var(--r-l);
+        padding: 18px 20px; background: var(--mat-regular);
+        -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        animation: cp-in 0.6s var(--ui-ease, ease) both;
+      }
+      @keyframes cp-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      .cp-card__head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+        font: var(--type-label); color: var(--text-secondary); margin-bottom: 10px;
+      }
+      .cp-card__head small { font: var(--type-caption); }
+      .cp-visita__fig { font: var(--type-figure); font-variant-numeric: tabular-nums; }
+      .cp-visita__sub { color: var(--text-secondary); font-size: var(--size-small); margin-top: 2px; }
+      .cp-movers { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+      .cp-movers li {
+        display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+        font-size: var(--size-small); border-top: 1px solid var(--stroke-secondary); padding-top: 6px;
+      }
+      .cp-movers .cp-tag { color: var(--text-secondary); font: var(--type-caption); }
+      .cp-pos { color: var(--chart-good, inherit); }
+      .cp-neg { color: var(--chart-bad, inherit); }
+      .cp-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .cp-alertas li { display: grid; grid-template-columns: 10px 1fr; gap: 10px; align-items: start; font-size: var(--size-small); }
+      .cp-alertas .cp-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; background: var(--fill-system-orange); }
+      .cp-alertas li.cp-alta .cp-dot { background: var(--fill-system-red); }
+      .cp-alertas b { font-weight: var(--weight-bold); }
+      .cp-alertas .cp-ajuste { color: var(--text-secondary); }
+      .cp-ok { color: var(--text-secondary); font-size: var(--size-small); display: flex; gap: 10px; align-items: center; }
+      .cp-ok .cp-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--fill-system-green); flex: none; }
+
+      /* ---- ficha do ativo (bottom sheet) ---- */
+      .cp-ativo-btn {
+        font: inherit; color: inherit; background: none; border: 0; padding: 0;
+        text-align: left; cursor: pointer; font-weight: var(--weight-bold);
+      }
+      .cp-ativo-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+      #t-pos tbody tr, #t-dd-at tbody tr, #t-cr-pos tbody tr { cursor: pointer; }
+      .cp-sheet-wrap { position: fixed; inset: 0; z-index: 60; display: none; }
+      .cp-sheet-wrap.is-on { display: block; }
+      .cp-sheet__scrim {
+        position: absolute; inset: 0; background: rgb(0 0 0 / 0.38);
+        -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+        opacity: 0; transition: opacity 0.3s var(--ui-ease, ease);
+      }
+      .cp-sheet-wrap.is-on .cp-sheet__scrim { opacity: 1; }
+      .cp-sheet {
+        position: absolute; left: 50%; bottom: 0; width: min(560px, 100%);
+        max-height: min(86dvh, 760px); overflow-y: auto; overscroll-behavior: contain;
+        transform: translate(-50%, 24px); opacity: 0;
+        transition: transform 0.45s var(--ui-spring, ease), opacity 0.3s var(--ui-ease, ease);
+        background: var(--mat-agent); color: var(--text-primary);
+        -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border: 1px solid var(--stroke-primary); border-bottom: 0;
+        border-radius: var(--r-xl) var(--r-xl) 0 0; box-shadow: var(--hark-shadow);
+        padding: 10px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+      }
+      .cp-sheet-wrap.is-on .cp-sheet { transform: translate(-50%, 0); opacity: 1; }
+      .cp-sheet__grip { width: 40px; height: 5px; border-radius: var(--r-pill); background: var(--stroke-primary); margin: 2px auto 14px; }
+      .cp-sheet__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+      .cp-sheet__head h3 { font: var(--type-title); }
+      .cp-sheet__sub { color: var(--text-secondary); font-size: var(--size-small); margin-top: 2px; }
+      .cp-sheet__close {
+        flex: none; width: var(--tap); height: var(--tap); border-radius: 50%;
+        border: 1px solid var(--stroke-primary); background: var(--fill-tertiary);
+        color: var(--text-primary); font-size: 18px; cursor: pointer; line-height: 1;
+      }
+      .cp-sheet__fig { font: var(--type-figure); font-variant-numeric: tabular-nums; margin-top: 14px; }
+      .cp-dl { display: grid; grid-template-columns: 1fr auto; gap: 8px 16px; margin: 16px 0 0; font-size: var(--size-small); }
+      .cp-dl dt { color: var(--text-secondary); }
+      .cp-dl dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+      .cp-sheet h4 { margin: 22px 0 8px; font: var(--type-label); color: var(--text-secondary); }
+      .cp-lotes, .cp-ordens { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; font-size: var(--size-small); }
+      .cp-lotes li, .cp-ordens li {
+        display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+        padding: 8px 0; border-top: 1px solid var(--stroke-secondary);
+      }
+      .cp-lotes small, .cp-ordens small { display: block; color: var(--text-secondary); }
+      .cp-sheet .fineprint { margin-top: 14px; }
+
+      /* ---- barra inferior de vidro ---- */
+      .cp-bottomnav {
+        position: fixed; z-index: 50; left: 50%; transform: translateX(-50%);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+        max-width: calc(100vw - 16px); display: none; align-items: center; gap: 4px;
+        padding: 5px; border-radius: var(--r-pill);
+        background: var(--mat-regular);
+        -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
+        border: 1px solid var(--stroke-primary);
+        box-shadow: var(--hark-shadow), inset 0 1px 0 var(--stroke-composer);
+      }
+      .cp-bottomnav__links {
+        display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none;
+        border-radius: var(--r-pill);
+      }
+      .cp-bottomnav__links::-webkit-scrollbar { display: none; }
+      .cp-bottomnav a, .cp-bottomnav button {
+        flex: none; display: flex; align-items: center; min-height: var(--tap);
+        padding: 0 13px; border-radius: var(--r-pill); border: 0; background: transparent;
+        font: var(--type-label); color: var(--text-secondary); text-decoration: none;
+        white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent;
+        transition: background-color 0.25s var(--ui-ease, ease), color 0.25s var(--ui-ease, ease),
+          transform 0.35s var(--ui-spring, ease);
+      }
+      .cp-bottomnav a:active, .cp-bottomnav button:active { transform: scale(0.94); }
+      .cp-bottomnav a[aria-current="true"] { background: var(--fill-primary); color: var(--text-primary-on); }
+      .cp-bottomnav__org { border-left: 1px solid var(--stroke-primary); border-radius: 0 var(--r-pill) var(--r-pill) 0; }
+      @media (max-width: 1024px) {
+        .cp-bottomnav { display: flex; }
+        .page { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+      }
+
+      /* ---- reordenar seções ---- */
+      .cp-tools { display: none; align-items: center; gap: 8px; margin-bottom: 10px; }
+      body.cp-editing .cp-tools { display: flex; }
+      body.cp-editing .section {
+        outline: 1.5px dashed var(--stroke-primary); outline-offset: 10px; border-radius: var(--r-m);
+      }
+      .cp-handle {
+        display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap);
+        padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--stroke-primary);
+        background: var(--fill-tertiary); color: var(--text-primary);
+        font: var(--type-label); cursor: grab; touch-action: none; user-select: none;
+        -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+      }
+      .cp-handle:active { cursor: grabbing; }
+      .cp-move {
+        width: var(--tap); height: var(--tap); border-radius: 50%;
+        border: 1px solid var(--stroke-primary); background: var(--fill-tertiary);
+        color: var(--text-primary); font-size: 16px; cursor: pointer; line-height: 1;
+      }
+      .cp-move:disabled { opacity: 0.35; cursor: default; }
+      .section.cp-dragging {
+        position: relative; z-index: 30; opacity: 0.92;
+        box-shadow: var(--hark-shadow); background: var(--fill-primary-on);
+        border-radius: var(--r-l); transition: none !important;
+      }
+      .cp-editbar {
+        position: fixed; z-index: 55; left: 50%; transform: translateX(-50%);
+        bottom: calc(env(safe-area-inset-bottom, 0px) + 76px);
+        display: none; align-items: center; gap: 8px; max-width: calc(100vw - 16px);
+        padding: 6px; border-radius: var(--r-pill);
+        background: var(--mat-agent);
+        -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
+        border: 1px solid var(--stroke-primary); box-shadow: var(--hark-shadow);
+        font: var(--type-label); white-space: nowrap;
+      }
+      body.cp-editing .cp-editbar { display: flex; }
+      @media (min-width: 1025px) { .cp-editbar { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); } }
+      .cp-editbar span { padding-inline: 10px; color: var(--text-secondary); }
+      .cp-editbar button {
+        min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill);
+        border: 1px solid var(--stroke-primary); background: var(--fill-tertiary);
+        color: var(--text-primary); font: var(--type-label); cursor: pointer;
+      }
+      .cp-editbar button.cp-done { background: var(--fill-primary); color: var(--text-primary-on); border-color: var(--fill-primary); }
+      .cp-orgbtn { cursor: pointer; }
+
+      @media (prefers-reduced-motion: reduce) {
+        .cp-card { animation: none; }
+        .cp-sheet, .cp-sheet__scrim, .cp-eye, .cp-bottomnav a, .cp-bottomnav button,
+        .cp-money, .cp-priv-span, .cp-priv-el, canvas.cp-priv-canvas { transition: none; }
+      }
+    </style>
+    <script>
+      (function () {
+        "use strict";
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* carteira-plus:helpers:start */
+        // Limiares dos alertas e regras — ajustar aqui.
+        var CP_DESVIO_MIN_PP = 3;        // desvio de classe/subclasse vs. alvo (p.p.)
+        var CP_POSICAO_MAX_PCT = 5;      // peso máximo de uma posição (% do patrimônio)
+        var CP_TOP5_MAX_PCT = 40;        // concentração nas 5 maiores (% do patrimônio)
+        var CP_SNAPSHOT_MIN_MS = 60 * 60 * 1000; // só regrava a visita após 1h
+
+        function cpNum(v, d) {
+          return Number(v).toLocaleString("pt-BR",
+            { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 });
+        }
+        function cpBrl(v, d) {
+          var s = "R$ " + cpNum(Math.abs(v), d || 0);
+          return v < 0 ? "−" + s : s;
+        }
+        function cpSBrl(v) { return (v > 0 ? "+" : "") + cpBrl(v); }
+        function cpPct(v, signed, d) {
+          d = d == null ? 1 : d;
+          var s = cpNum(Math.abs(v), d) + "%";
+          return v < 0 ? "−" + s : (signed && v > 0 ? "+" : "") + s;
+        }
+        function cpNomeAtivo(a) {
+          a = String(a == null ? "" : a).trim().replace(/^@@/, "");
+          return a.indexOf(":") >= 0 ? a.split(":").pop() : a;
+        }
+        function cpN(x) {
+          if (typeof x === "number" && isFinite(x)) return x;
+          if (typeof x === "string" && x.trim()) {
+            var v = parseFloat(x.replace(/\./g, "").replace(",", "."));
+            return isFinite(v) ? v : 0;
+          }
+          return 0;
+        }
+
+        // Colunas que o painel realmente lê, por aba. Se o cabeçalho mudar,
+        // o painel para com erro claro em vez de mostrar número errado.
+        var CP_COLUNAS = {
+          "Swing": ["Ativo", "Status", "Mercado", "Tipo de Ativo", "Objetivo Alocação",
+            "Corretora", "Região", "Moeda de Compra", "Valor Atual", "Valor de Entrada",
+            "Lucro Consolidado", "Resultado do Dia"],
+          "Rentabilidade": ["Data", "Valor da Cota", "Total", "Preço iBOV", "Aporte Total"],
+          "Movimentações": ["Data", "Ativo", "Operação", "Quantidade", "Preço",
+            "Valor Líquido R$", "Corretora"]
+        };
+        function cpValidarAbas(abas) {
+          var erros = [];
+          Object.keys(CP_COLUNAS).forEach(function (nome) {
+            var v = abas && abas[nome];
+            if (!v || !v.length || !v[0] || !v[0].length) {
+              erros.push("A aba \"" + nome + "\" veio vazia da planilha.");
+              return;
+            }
+            var cab = v[0].map(function (h) { return String(h == null ? "" : h).trim(); });
+            var faltam = CP_COLUNAS[nome].filter(function (c) { return cab.indexOf(c) < 0; });
+            if (faltam.length) {
+              erros.push("A aba \"" + nome + "\" mudou de formato: " +
+                (faltam.length === 1 ? "a coluna " : "as colunas ") +
+                faltam.map(function (c) { return "\"" + c + "\""; }).join(", ") +
+                (faltam.length === 1 ? " não foi encontrada" : " não foram encontradas") +
+                " no cabeçalho.");
+            }
+            // a limpeza de linhas futuras assume a data na coluna A
+            if (nome === "Rentabilidade" && cab[0] !== "Data") {
+              erros.push("Na aba \"Rentabilidade\", a coluna \"Data\" precisa ser a primeira (coluna A); " +
+                "hoje a primeira coluna é \"" + (cab[0] || "vazia") + "\".");
+            }
+          });
+          // Referência Portfólio é lida por posição (A:F): confere a forma, não nomes.
+          var ref = abas && abas["Referência Portfólio"];
+          if (!ref || ref.length < 2) {
+            erros.push("A aba \"Referência Portfólio\" veio vazia da planilha.");
+          } else {
+            var largura = ref.reduce(function (m, r) { return Math.max(m, (r || []).length); }, 0);
+            var temAlvo = ref.slice(1).some(function (r) {
+              return r && String(r[0] == null ? "" : r[0]).trim() && cpN(r[1]) > 0;
+            });
+            if (largura < 4 || !temAlvo) {
+              erros.push("A aba \"Referência Portfólio\" mudou de formato: o painel espera " +
+                "classe na coluna A e alvo (%) na coluna B, com objetivo na C e fração na D.");
+            }
+          }
+          if (erros.length) {
+            erros.push("O painel não foi atualizado para não mostrar número errado. " +
+              "Confira o cabeçalho da planilha e recarregue.");
+          }
+          return erros;
+        }
+
+        // Alertas acionáveis a partir do que o painel já calcula.
+        function cpAlertas(D) {
+          var out = [], patr = (D.kpis || {}).patrimonio || 0;
+          (D.alocacao_classe || []).forEach(function (d) {
+            var desvio = d.atual - d.alvo;
+            if (Math.abs(desvio) < CP_DESVIO_MIN_PP) return;
+            out.push({
+              nivel: Math.abs(desvio) >= CP_DESVIO_MIN_PP * 2 ? "alta" : "media",
+              peso: Math.abs(desvio),
+              titulo: d.classe + " " + cpNum(Math.abs(desvio), 1) + " p.p. " +
+                (desvio > 0 ? "acima" : "abaixo") + " do alvo",
+              detalhe: "Atual " + cpPct(d.atual) + " · alvo " + cpPct(d.alvo) + " · " +
+                (d.ajuste_rs >= 0 ? "comprar " : "vender ") + cpBrl(Math.abs(d.ajuste_rs)) +
+                " para voltar ao alvo"
+            });
+          });
+          (D.subclasses || []).forEach(function (d) {
+            var desvio = d.atual - d.alvo;
+            if (Math.abs(desvio) < CP_DESVIO_MIN_PP) return;
+            var ajuste = patr ? (d.alvo - d.atual) / 100 * patr : 0;
+            out.push({
+              nivel: Math.abs(desvio) >= CP_DESVIO_MIN_PP * 2 ? "alta" : "media",
+              peso: Math.abs(desvio),
+              titulo: d.sub + " " + cpNum(Math.abs(desvio), 1) + " p.p. " +
+                (desvio > 0 ? "acima" : "abaixo") + " do alvo",
+              detalhe: "Atual " + cpPct(d.atual) + " · alvo " + cpPct(d.alvo) +
+                (patr ? " · " + (ajuste >= 0 ? "faltam " : "sobram ") + cpBrl(Math.abs(ajuste)) : "")
+            });
+          });
+          (D.posicoes || []).forEach(function (p) {
+            if (p.peso <= CP_POSICAO_MAX_PCT) return;
+            if (/caixa/i.test(p.classe || "") || /^@@/.test(p.ativo || "")) return;
+            var excesso = patr ? p.valor - CP_POSICAO_MAX_PCT / 100 * patr : 0;
+            out.push({
+              nivel: p.peso >= CP_POSICAO_MAX_PCT * 2 ? "alta" : "media",
+              peso: p.peso - CP_POSICAO_MAX_PCT,
+              titulo: p.ativo + " é " + cpPct(p.peso) + " do patrimônio",
+              detalhe: "Acima do limite de " + cpPct(CP_POSICAO_MAX_PCT, false, 0) +
+                (patr ? " · excesso de " + cpBrl(excesso) : "")
+            });
+          });
+          var cz = D.concentracao || {};
+          if (cz.top5 >= CP_TOP5_MAX_PCT) {
+            out.push({
+              nivel: "media", peso: cz.top5 - CP_TOP5_MAX_PCT,
+              titulo: "Concentração: 5 maiores posições somam " + cpPct(cz.top5),
+              detalhe: "Limite de referência " + cpPct(CP_TOP5_MAX_PCT, false, 0) +
+                (cz.top10 ? " · 10 maiores: " + cpPct(cz.top10) : "")
+            });
+          }
+          return out.sort(function (a, b) { return b.peso - a.peso; });
+        }
+
+        // Comparação com a visita anterior (snapshot local mínimo).
+        function cpCompararVisita(prev, atual) {
+          if (!prev || !prev.ts || !atual) return null;
+          var movers = [], antes = prev.posicoes || {}, agora = atual.posicoes || {};
+          var vistos = {};
+          Object.keys(agora).forEach(function (a) {
+            vistos[a] = true;
+            var delta = agora[a] - (antes[a] || 0);
+            if (Math.abs(delta) >= 1) {
+              movers.push({ ativo: a, delta: delta, tag: antes[a] == null ? "novo" : "" });
+            }
+          });
+          Object.keys(antes).forEach(function (a) {
+            if (vistos[a]) return;
+            if (Math.abs(antes[a]) >= 1) movers.push({ ativo: a, delta: -antes[a], tag: "saiu" });
+          });
+          movers.sort(function (x, y) { return Math.abs(y.delta) - Math.abs(x.delta); });
+          return {
+            desdeTs: prev.ts,
+            dPatrimonio: atual.patrimonio - prev.patrimonio,
+            dPatrimonioPct: prev.patrimonio ? (atual.patrimonio / prev.patrimonio - 1) * 100 : 0,
+            dCota: atual.cota - prev.cota,
+            dCotaPct: prev.cota ? (atual.cota / prev.cota - 1) * 100 : 0,
+            movers: movers.slice(0, 3)
+          };
+        }
+        // Refresh em sequência não zera a comparação: só regrava após 1h.
+        function cpDeveRegravar(prev, agoraMs) {
+          return !prev || !prev.ts || (agoraMs - prev.ts) > CP_SNAPSHOT_MIN_MS;
+        }
+
+        // Ordem das seções: salva válida + faltantes no fim, na ordem padrão.
+        function cpOrdenarSecoes(salva, padrao) {
+          var out = [];
+          (Array.isArray(salva) ? salva : []).forEach(function (id) {
+            if (padrao.indexOf(id) >= 0 && out.indexOf(id) < 0) out.push(id);
+          });
+          padrao.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
+          return out;
+        }
+        function cpMoverNaOrdem(ordem, id, delta) {
+          var out = ordem.slice(), i = out.indexOf(id), j = i + delta;
+          if (i < 0 || j < 0 || j >= out.length) return out;
+          out.splice(i, 1); out.splice(j, 0, id);
+          return out;
+        }
+
+        // Ficha do ativo: só o que os dados sustentam; campo sem dado é omitido.
+        function cpDataCelula(x) {
+          if (typeof x === "number" && x > 20000 && x < 80000) {
+            return new Date(Date.UTC(1899, 11, 30) + Math.round(x) * 86400000 + 12 * 3600000);
+          }
+          if (typeof x === "string") {
+            var m = x.trim().match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+            if (m) return new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], 12));
+            m = x.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+            if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], 12));
+          }
+          return null;
+        }
+        function cpDetalheAtivo(D, abas, ativo, hojeMs) {
+          var alvo = cpNomeAtivo(ativo);
+          var pos = (D.posicoes || []).filter(function (p) {
+            return cpNomeAtivo(p.ativo) === alvo;
+          })[0] || null;
+          var sv = (abas && abas["Swing"]) || [[]], cab = (sv[0] || []).map(function (h) {
+            return String(h == null ? "" : h).trim();
+          });
+          function ix(nomes) {
+            for (var i = 0; i < nomes.length; i++) {
+              var j = cab.indexOf(nomes[i]);
+              if (j >= 0) return j;
+            }
+            return -1;
+          }
+          var iA = ix(["Ativo"]), iS = ix(["Status"]), iV = ix(["Valor Atual"]),
+            iE = ix(["Valor de Entrada"]), iL = ix(["Lucro Consolidado"]),
+            iR = ix(["Resultado do Dia"]), iO = ix(["Objetivo Alocação"]),
+            iC = ix(["Corretora"]),
+            iQ = ix(["Quantidade", "Qtd", "Quantidade Atual", "Posição", "Posicao"]),
+            iP = ix(["Preço Médio", "Preço de Entrada", "Preço Compra", "Custo Médio"]),
+            iD = ix(["Data de Entrada", "Data Compra", "Data de Compra", "Entrada", "Data"]);
+          var lotes = [], qtdTotal = 0, entrada = 0, dia = 0, desde = null;
+          if (iA >= 0 && iS >= 0) {
+            sv.slice(1).forEach(function (r) {
+              if (!r || String(r[iS]).trim() !== "Aberto") return;
+              if (cpNomeAtivo(r[iA]) !== alvo) return;
+              var qtd = iQ >= 0 ? cpN(r[iQ]) : null;
+              var data = iD >= 0 ? cpDataCelula(r[iD]) : null;
+              if (data && (!desde || data < desde)) desde = data;
+              qtdTotal += qtd || 0;
+              entrada += iE >= 0 ? cpN(r[iE]) : 0;
+              dia += iR >= 0 ? cpN(r[iR]) : 0;
+              lotes.push({
+                entrada: iE >= 0 ? cpN(r[iE]) : null,
+                atual: iV >= 0 ? cpN(r[iV]) : null,
+                lucro: iL >= 0 ? cpN(r[iL]) : null,
+                objetivo: iO >= 0 ? String(r[iO] || "").trim() : "",
+                corretora: iC >= 0 ? String(r[iC] || "").trim() : "",
+                qtd: qtd,
+                preco: iP >= 0 ? cpN(r[iP]) : (qtd && iE >= 0 ? cpN(r[iE]) / qtd : null),
+                data: data
+              });
+            });
+          }
+          var ordens = (D.ultimas_ordens || []).filter(function (o) {
+            return cpNomeAtivo(o.ativo) === alvo;
+          });
+          return {
+            ativo: alvo,
+            pos: pos,
+            dia: lotes.length ? dia : null,
+            entrada: lotes.length ? entrada : null,
+            lotes: lotes,
+            qtdTotal: qtdTotal > 0 ? qtdTotal : null,
+            precoMedio: qtdTotal > 0 && entrada ? entrada / qtdTotal : null,
+            desde: desde,
+            diasPosicao: desde && hojeMs
+              ? Math.max(0, Math.round((hojeMs - desde.getTime()) / 86400000)) : null,
+            ordens: ordens.slice(0, 8),
+            nOrdens: ordens.length
+          };
+        }
+        /* carteira-plus:helpers:end */
+
+        /* ================= estado e utilidades de DOM ================= */
+        var DADOS = null, ABAS = null;
+        function $(id) { return document.getElementById(id); }
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>\"]/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+          });
+        }
+        function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+        function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+        function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+        function money(v, d) {
+          return '<span class="cp-money">' + esc(cpBrl(v, d)) + "</span>";
+        }
+        function sMoney(v) {
+          return '<span class="cp-money">' + esc(cpSBrl(v)) + "</span>";
+        }
+        function sinalCls(v) { return v > 0 ? "cp-pos" : v < 0 ? "cp-neg" : ""; }
+
+        /* ================= modo privacidade ================= */
+        var PRIV_KEY = "carteira-privacidade";
+        var privOn = lsGet(PRIV_KEY) === "1";
+        var PRIV_CANVAS = ["c-pva", "c-dd-obj", "c-dd-hist", "c-cr-pat", "c-lucro", "c-fluxo"];
+        var RE_DINHEIRO = /[+−-]?\s?R\$\s?[\d.]+(?:,\d+)?(?:\s?(?:mi|mil))?/g;
+        var privAplicando = false, privObs = null, privAgendado = false;
+        var EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3.2"/></svg>';
+        var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17.6 17.6 0 0 1-3.3 3.7M6.6 8A16.9 16.9 0 0 0 2.5 12S6 18 12 18c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3.2 3.2 0 0 0 4.2 4.2"/></svg>';
+        var eyeBtn = null;
+
+        function privMarcarEl(el) {
+          var ehDinheiro = /R\$/.test(el.textContent || "") || el.id === "cr-cota";
+          el.classList.toggle("cp-priv-el", ehDinheiro);
+          if (privOn && ehDinheiro) el.setAttribute("aria-hidden", "true");
+          else el.removeAttribute("aria-hidden");
+        }
+        function privEnvolver() {
+          if (!privOn || privAplicando) return;
+          privAplicando = true;
+          try {
+            document.querySelectorAll(".stat__fig, #h-patr").forEach(privMarcarEl);
+            document.querySelectorAll(".cp-money").forEach(function (s) {
+              s.setAttribute("aria-hidden", "true");
+            });
+            // títulos/labels com valor em R$ também vazam no hover/leitor
+            document.querySelectorAll("[title*='R$'], [aria-label*='R$']").forEach(function (el) {
+              if (el.dataset.cpTitle == null && el.getAttribute("title")) {
+                el.dataset.cpTitle = el.getAttribute("title");
+                el.removeAttribute("title");
+              }
+              var lab = el.getAttribute("aria-label");
+              if (lab && lab.indexOf("R$") >= 0 && el.dataset.cpAria == null) {
+                el.dataset.cpAria = lab;
+                el.setAttribute("aria-label", lab.replace(RE_DINHEIRO, "valor oculto"));
+              }
+            });
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+              acceptNode: function (node) {
+                if (!node.nodeValue || node.nodeValue.indexOf("R$") < 0) {
+                  return NodeFilter.FILTER_REJECT;
+                }
+                var p = node.parentElement;
+                if (!p || p.closest("script, style, .cp-money, .cp-priv-span, .cp-priv-el, .stat__fig, #h-patr, #gate")) {
+                  return NodeFilter.FILTER_REJECT;
+                }
+                return NodeFilter.FILTER_ACCEPT;
+              }
+            });
+            var nos = [];
+            while (walker.nextNode()) nos.push(walker.currentNode);
+            nos.forEach(function (node) {
+              var texto = node.nodeValue, frag = document.createDocumentFragment(), ultimo = 0, m;
+              RE_DINHEIRO.lastIndex = 0;
+              while ((m = RE_DINHEIRO.exec(texto))) {
+                if (m.index > ultimo) {
+                  frag.appendChild(document.createTextNode(texto.slice(ultimo, m.index)));
+                }
+                var span = document.createElement("span");
+                span.className = "cp-priv-span";
+                span.setAttribute("aria-hidden", "true");
+                span.textContent = m[0];
+                frag.appendChild(span);
+                ultimo = m.index + m[0].length;
+              }
+              if (!ultimo) return;
+              if (ultimo < texto.length) {
+                frag.appendChild(document.createTextNode(texto.slice(ultimo)));
+              }
+              node.parentNode.replaceChild(frag, node);
+            });
+          } finally {
+            privAplicando = false;
+          }
+        }
+        function privDesfazer() {
+          document.querySelectorAll(".cp-priv-span").forEach(function (s) {
+            s.replaceWith(document.createTextNode(s.textContent));
+          });
+          document.querySelectorAll(".cp-priv-el").forEach(function (el) {
+            el.classList.remove("cp-priv-el");
+            el.removeAttribute("aria-hidden");
+          });
+          document.querySelectorAll(".cp-money").forEach(function (s) {
+            s.removeAttribute("aria-hidden");
+          });
+          document.querySelectorAll("[data-cp-title]").forEach(function (el) {
+            el.setAttribute("title", el.dataset.cpTitle);
+            delete el.dataset.cpTitle;
+          });
+          document.querySelectorAll("[data-cp-aria]").forEach(function (el) {
+            el.setAttribute("aria-label", el.dataset.cpAria);
+            delete el.dataset.cpAria;
+          });
+        }
+        function privObservar() {
+          if (privObs) { privObs.disconnect(); privObs = null; }
+          if (!privOn || !window.MutationObserver) return;
+          privObs = new MutationObserver(function () {
+            if (privAplicando || privAgendado) return;
+            privAgendado = true;
+            requestAnimationFrame(function () {
+              privAgendado = false;
+              privEnvolver();
+            });
+          });
+          privObs.observe(document.body,
+            { childList: true, subtree: true, characterData: true });
+        }
+        function privAplicar() {
+          document.body.classList.toggle("cp-priv", privOn);
+          if (eyeBtn) {
+            eyeBtn.setAttribute("aria-pressed", privOn ? "true" : "false");
+            eyeBtn.setAttribute("aria-label",
+              privOn ? "Mostrar valores em reais" : "Ocultar valores em reais");
+            eyeBtn.innerHTML = privOn ? EYE_OFF : EYE_ON;
+          }
+          if (privOn) privEnvolver(); else privDesfazer();
+          privObservar();
+        }
+        function privInit() {
+          PRIV_CANVAS.forEach(function (id) {
+            var c = $(id);
+            if (c) c.classList.add("cp-priv-canvas");
+          });
+          var header = document.querySelector("header.nav");
+          if (header && !eyeBtn) {
+            eyeBtn = document.createElement("button");
+            eyeBtn.type = "button";
+            eyeBtn.className = "cp-eye";
+            eyeBtn.addEventListener("click", function () {
+              privOn = !privOn;
+              lsSet(PRIV_KEY, privOn ? "1" : "0"); // só a preferência, nunca valores
+              privAplicar();
+            });
+            header.appendChild(eyeBtn);
+          }
+          privAplicar();
+        }
+
+        /* ================= última visita + alertas ================= */
+        var SNAP_KEY = "carteira-ultima-visita";
+        function snapshotAtual(D) {
+          var pos = {};
+          (D.posicoes || []).forEach(function (p) {
+            pos[cpNomeAtivo(p.ativo)] = Math.round(p.valor);
+          });
+          return {
+            ts: Date.now(),
+            patrimonio: Math.round((D.kpis || {}).patrimonio || 0),
+            cota: (D.kpis || {}).cota || 0,
+            posicoes: pos
+          };
+        }
+        function fmtQuando(ts) {
+          var d = new Date(ts), hoje = new Date();
+          var hora = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+          var mesmoDia = d.toDateString() === hoje.toDateString();
+          var ontem = new Date(hoje); ontem.setDate(hoje.getDate() - 1);
+          if (mesmoDia) return "hoje às " + hora;
+          if (d.toDateString() === ontem.toDateString()) return "ontem às " + hora;
+          return d.toLocaleDateString("pt-BR",
+            { day: "2-digit", month: "2-digit", year: "numeric" }) + " às " + hora;
+        }
+        function renderTopo(D) {
+          var main = document.querySelector("main.main");
+          if (!main) return;
+          var topo = $("cp-topo");
+          if (!topo) {
+            topo = document.createElement("section");
+            topo.id = "cp-topo";
+            topo.className = "cp-topo";
+            topo.setAttribute("aria-label", "Resumo rápido");
+            var primeira = main.querySelector(".section");
+            main.insertBefore(topo, primeira);
+          }
+          var atual = snapshotAtual(D);
+          var prev = null;
+          try { prev = JSON.parse(lsGet(SNAP_KEY) || "null"); } catch (e) { prev = null; }
+          var comp = cpCompararVisita(prev, atual);
+          var visitaHtml;
+          if (!comp) {
+            visitaHtml =
+              '<div class="cp-card__head"><span>Desde sua última visita</span></div>' +
+              '<p class="cp-visita__fig">Primeira visita por aqui</p>' +
+              '<p class="cp-visita__sub">Na próxima abertura, este cartão mostra o que ' +
+              "mudou no patrimônio, na cota e nas posições.</p>";
+          } else {
+            visitaHtml =
+              '<div class="cp-card__head"><span>Desde sua última visita</span>' +
+              "<small>" + esc(fmtQuando(comp.desdeTs)) + "</small></div>" +
+              '<p class="cp-visita__fig ' + sinalCls(comp.dPatrimonio) + '">' +
+              sMoney(comp.dPatrimonio) + " (" + esc(cpPct(comp.dPatrimonioPct, true)) + ")</p>" +
+              '<p class="cp-visita__sub">Patrimônio · cota ' +
+              '<span class="cp-money">' + esc(cpSBrl(comp.dCota)) + "</span> (" +
+              esc(cpPct(comp.dCotaPct, true)) + ") · inclui aportes e resgates</p>" +
+              (comp.movers.length
+                ? '<ul class="cp-movers">' + comp.movers.map(function (m) {
+                    return "<li><span>" + esc(m.ativo) +
+                      (m.tag ? ' <span class="cp-tag">' + esc(m.tag) + "</span>" : "") +
+                      '</span><span class="' + sinalCls(m.delta) + '">' +
+                      sMoney(m.delta) + "</span></li>";
+                  }).join("") + "</ul>"
+                : "");
+          }
+          if (cpDeveRegravar(prev, atual.ts)) lsSet(SNAP_KEY, JSON.stringify(atual));
+
+          var alertas = cpAlertas(D);
+          var MAX_ALERTAS = 6;
+          var alertasHtml =
+            '<div class="cp-card__head"><span>Alertas</span>' +
+            (alertas.length ? "<small>" + alertas.length + "</small>" : "") + "</div>" +
+            (alertas.length
+              ? '<ul class="cp-alertas">' + alertas.slice(0, MAX_ALERTAS).map(function (a) {
+                  return '<li class="' + (a.nivel === "alta" ? "cp-alta" : "") + '">' +
+                    '<span class="cp-dot" aria-hidden="true"></span><span><b>' +
+                    esc(a.titulo) + '</b><br><span class="cp-ajuste">' +
+                    esc(a.detalhe).replace(/(R\$ [\d.]+(?:,\d+)?)/g,
+                      '<span class="cp-money">$1</span>') +
+                    "</span></span></li>";
+                }).join("") + "</ul>" +
+                (alertas.length > MAX_ALERTAS
+                  ? '<p class="fineprint">+ ' + (alertas.length - MAX_ALERTAS) +
+                    " outros alertas nas seções de alocação e risco.</p>" : "")
+              : '<p class="cp-ok"><span class="cp-dot" aria-hidden="true"></span>' +
+                "Tudo dentro do alvo: nenhum desvio acima de " + CP_DESVIO_MIN_PP +
+                " p.p., nenhuma posição acima de " + CP_POSICAO_MAX_PCT + "%.</p>");
+
+          topo.innerHTML =
+            '<article class="cp-card" aria-label="Desde sua última visita">' + visitaHtml + "</article>" +
+            '<article class="cp-card" aria-label="Alertas da carteira">' + alertasHtml + "</article>";
+          if (privOn) privEnvolver();
+        }
+
+        /* ================= ficha do ativo ================= */
+        var sheetWrap = null, sheetEl = null, sheetVoltarFoco = null;
+        function sheetInit() {
+          if (sheetWrap) return;
+          sheetWrap = document.createElement("div");
+          sheetWrap.className = "cp-sheet-wrap";
+          sheetWrap.innerHTML =
+            '<div class="cp-sheet__scrim" data-cp-fechar></div>' +
+            '<div class="cp-sheet" role="dialog" aria-modal="true" aria-labelledby="cp-sheet-titulo">' +
+            '<div class="cp-sheet__grip" aria-hidden="true"></div>' +
+            '<div class="cp-sheet__head"><div>' +
+            '<h3 id="cp-sheet-titulo">Ativo</h3><p class="cp-sheet__sub" id="cp-sheet-sub"></p>' +
+            '</div><button type="button" class="cp-sheet__close" data-cp-fechar ' +
+            'aria-label="Fechar ficha do ativo">×</button></div>' +
+            '<div id="cp-sheet-corpo"></div></div>';
+          document.body.appendChild(sheetWrap);
+          sheetEl = sheetWrap.querySelector(".cp-sheet");
+          sheetWrap.addEventListener("click", function (e) {
+            if (e.target.closest("[data-cp-fechar]")) sheetFechar();
+          });
+          document.addEventListener("keydown", function (e) {
+            if (!sheetWrap.classList.contains("is-on")) return;
+            if (e.key === "Escape") sheetFechar();
+            if (e.key === "Tab") {
+              var focaveis = sheetEl.querySelectorAll("button, a[href], [tabindex]");
+              if (!focaveis.length) return;
+              var primeiro = focaveis[0], ultimo = focaveis[focaveis.length - 1];
+              if (e.shiftKey && document.activeElement === primeiro) {
+                e.preventDefault(); ultimo.focus();
+              } else if (!e.shiftKey && document.activeElement === ultimo) {
+                e.preventDefault(); primeiro.focus();
+              }
+            }
+          });
+        }
+        function sheetFechar() {
+          if (!sheetWrap) return;
+          sheetWrap.classList.remove("is-on");
+          document.body.style.overflow = "";
+          if (sheetVoltarFoco && sheetVoltarFoco.focus) sheetVoltarFoco.focus();
+          sheetVoltarFoco = null;
+        }
+        function fmtData(d) {
+          return String(d.getUTCDate()).padStart(2, "0") + "/" +
+            String(d.getUTCMonth() + 1).padStart(2, "0") + "/" + d.getUTCFullYear();
+        }
+        function abrirAtivo(ativo, origem) {
+          if (!DADOS) return;
+          sheetInit();
+          var det = cpDetalheAtivo(DADOS, ABAS, ativo, Date.now());
+          var p = det.pos;
+          $("cp-sheet-titulo").textContent = det.ativo;
+          $("cp-sheet-sub").textContent = p
+            ? [p.classe, p.tipo, p.objetivo, p.corretora].filter(Boolean).join(" · ")
+            : "Fora da lista principal de posições";
+          var html = "";
+          if (p) {
+            html += '<p class="cp-sheet__fig">' + money(p.valor) + "</p>" +
+              '<p class="cp-visita__sub">' + esc(cpPct(p.peso)) + " do patrimônio · lucro " +
+              '<span class="' + sinalCls(p.lucro) + '">' + sMoney(p.lucro) +
+              " (" + esc(cpPct(p.lucro_pct, true)) + ")</span></p>";
+          }
+          var linhas = [];
+          if (det.dia != null) {
+            linhas.push(["Resultado do dia",
+              '<span class="' + sinalCls(det.dia) + '">' + sMoney(det.dia) + "</span>"]);
+          }
+          if (det.entrada) linhas.push(["Valor de entrada", money(det.entrada)]);
+          if (det.qtdTotal) linhas.push(["Quantidade", esc(cpNum(det.qtdTotal, det.qtdTotal % 1 ? 4 : 0))]);
+          if (det.precoMedio) {
+            linhas.push(["Preço médio", '<span class="cp-money">R$ ' +
+              esc(cpNum(det.precoMedio, 2)) + "</span>"]);
+          }
+          if (det.desde) {
+            linhas.push(["Posição desde", esc(fmtData(det.desde)) +
+              (det.diasPosicao != null ? " (" + det.diasPosicao + " dias)" : "")]);
+          }
+          if (p && p.regiao) linhas.push(["Região", esc(p.regiao)]);
+          if (p && p.moeda) linhas.push(["Moeda de compra", esc(p.moeda)]);
+          if (linhas.length) {
+            html += '<dl class="cp-dl">' + linhas.map(function (l) {
+              return "<dt>" + esc(l[0]) + "</dt><dd>" + l[1] + "</dd>";
+            }).join("") + "</dl>";
+          }
+          if (det.lotes.length) {
+            html += "<h4>Lotes abertos (" + det.lotes.length + ")</h4>" +
+              '<ul class="cp-lotes">' + det.lotes.map(function (l) {
+                var sub = [l.data ? fmtData(l.data) : "", l.objetivo, l.corretora,
+                  l.qtd ? cpNum(l.qtd, l.qtd % 1 ? 4 : 0) + " un." : "",
+                  l.preco ? "PM R$ " + cpNum(l.preco, 2) : ""].filter(Boolean).join(" · ");
+                return "<li><span>" + (l.atual != null ? money(l.atual) : "—") +
+                  (sub ? "<small>" + esc(sub) + "</small>" : "") + "</span>" +
+                  (l.lucro != null
+                    ? '<span class="' + sinalCls(l.lucro) + '">' + sMoney(l.lucro) + "</span>"
+                    : "") + "</li>";
+              }).join("") + "</ul>";
+          }
+          if (det.ordens.length) {
+            html += "<h4>Movimentações recentes (" + det.nOrdens + ")</h4>" +
+              '<ul class="cp-ordens">' + det.ordens.map(function (o) {
+                return "<li><span>" + esc(o.operacao) + " · " + esc(o.data) +
+                  "<small>" + esc(cpNum(o.qtd, o.qtd % 1 ? 4 : 0)) + " × " +
+                  '<span class="cp-money">R$ ' + esc(cpNum(o.preco, 2)) + "</span>" +
+                  (o.corretora ? " · " + esc(o.corretora) : "") + "</small></span>" +
+                  money(o.liquido_rs, 2) + "</li>";
+              }).join("") + "</ul>" +
+              '<p class="fineprint">Ordens entre as ' +
+              ((DADOS.ultimas_ordens || []).length) + " mais recentes da planilha.</p>";
+          }
+          if (!p && !det.lotes.length && !det.ordens.length) {
+            html += '<p class="fineprint">Sem dados deste ativo nas posições, ' +
+              "lotes abertos ou movimentações recentes.</p>";
+          }
+          $("cp-sheet-corpo").innerHTML = html;
+          sheetVoltarFoco = origem || document.activeElement;
+          sheetWrap.classList.add("is-on");
+          document.body.style.overflow = "hidden";
+          if (privOn) privEnvolver();
+          var fechar = sheetEl.querySelector(".cp-sheet__close");
+          if (fechar) fechar.focus({ preventScroll: true });
+        }
+        function detalheInit() {
+          document.addEventListener("click", function (e) {
+            var btn = e.target.closest && e.target.closest(".cp-ativo-btn[data-ativo]");
+            if (btn) { abrirAtivo(btn.getAttribute("data-ativo"), btn); return; }
+            var linha = e.target.closest &&
+              e.target.closest("#t-pos tbody tr, #t-dd-at tbody tr, #t-cr-pos tbody tr");
+            if (linha) {
+              var nome = linha.getAttribute("data-ativo") ||
+                (linha.querySelector("th, td") || {}).textContent;
+              if (nome) abrirAtivo(String(nome).trim().split("\n")[0], linha);
+            }
+          });
+          // treemap: o clique já mostra o tooltip (stopPropagation), então captura antes
+          document.addEventListener("click", function (e) {
+            var tile = e.target.closest && e.target.closest(".x-tree__t[data-ativo]");
+            if (tile) abrirAtivo(tile.getAttribute("data-ativo"), tile);
+          }, true);
+          document.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter" && e.key !== " ") return;
+            var tile = e.target.closest && e.target.closest(".x-tree__t[data-ativo]");
+            if (tile) { e.preventDefault(); abrirAtivo(tile.getAttribute("data-ativo"), tile); }
+          });
+          // maiores lucros/prejuízos: clique na barra abre a ficha
+          if (window.Chart && Chart.getChart) {
+            var ch = Chart.getChart("c-lucro");
+            if (ch) {
+              ch.options.onClick = function (evt, els) {
+                if (!els || !els.length) return;
+                var nome = ch.data.labels[els[0].index];
+                if (nome) abrirAtivo(nome, ch.canvas);
+              };
+              ch.options.onHover = function (evt, els) {
+                evt.native.target.style.cursor = els && els.length ? "pointer" : "";
+              };
+              ch.update("none");
+            }
+          }
+        }
+
+        /* ================= navegação inferior + reordenar ================= */
+        var ORDEM_KEY = "carteira-ordem-secoes";
+        var ROTULO_CURTO = {
+          resumo: "Resumo", diario: "Dia", desempenho: "Desemp.", alocacao: "Alocação",
+          crescimento: "Cresc.", posicoes: "Posições", risco: "Risco",
+          movimentacoes: "Movim."
+        };
+        function secoes() {
+          return [].slice.call(document.querySelectorAll("main.main > .section[data-nav]"));
+        }
+        function ordemPadrao() { return secoes().map(function (s) { return s.id; }); }
+        var ORDEM_PADRAO = null;
+        function aplicarOrdem(ordem) {
+          var main = document.querySelector("main.main");
+          if (!main) return;
+          ordem.forEach(function (id) {
+            var s = $(id);
+            if (s) main.appendChild(s);
+          });
+          // acompanha a ordem nos links do topo e do rodapé
+          [".seg", ".foot nav"].forEach(function (sel) {
+            var nav = document.querySelector(sel);
+            if (!nav) return;
+            ordem.forEach(function (id) {
+              var a = nav.querySelector('a[href="#' + id + '"]');
+              if (a) nav.appendChild(a);
+            });
+          });
+          var links = document.querySelectorAll(".cp-bottomnav__links a");
+          var porId = {};
+          links.forEach(function (a) { porId[a.getAttribute("href").slice(1)] = a; });
+          var caixa = document.querySelector(".cp-bottomnav__links");
+          if (caixa) ordem.forEach(function (id) { if (porId[id]) caixa.appendChild(porId[id]); });
+          atualizarSetas();
+        }
+        function ordemAtual() { return secoes().map(function (s) { return s.id; }); }
+        function salvarOrdem() { lsSet(ORDEM_KEY, JSON.stringify(ordemAtual())); }
+        function atualizarSetas() {
+          var lista = secoes();
+          lista.forEach(function (s, i) {
+            var cima = s.querySelector(".cp-move--cima");
+            var baixo = s.querySelector(".cp-move--baixo");
+            if (cima) cima.disabled = i === 0;
+            if (baixo) baixo.disabled = i === lista.length - 1;
+          });
+        }
+        function moverSecao(id, delta) {
+          var nova = cpMoverNaOrdem(ordemAtual(), id, delta);
+          flip(function () { aplicarOrdem(nova); });
+          salvarOrdem();
+          var s = $(id);
+          if (s) s.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+        }
+        // FLIP: as outras seções deslizam para o novo lugar em vez de pular
+        function flip(mudar) {
+          if (reduced) { mudar(); return; }
+          var antes = secoes().map(function (s) {
+            return { s: s, top: s.getBoundingClientRect().top };
+          });
+          mudar();
+          antes.forEach(function (r) {
+            var dy = r.top - r.s.getBoundingClientRect().top;
+            if (!dy || r.s.classList.contains("cp-dragging")) return;
+            r.s.style.transition = "none";
+            r.s.style.transform = "translateY(" + dy + "px)";
+            requestAnimationFrame(function () {
+              r.s.style.transition = "transform 0.45s cubic-bezier(0.22, 1.18, 0.36, 1)";
+              r.s.style.transform = "";
+              setTimeout(function () {
+                r.s.style.transition = ""; r.s.style.transform = "";
+              }, 480);
+            });
+          });
+        }
+        function arrastarInit(alca, secao) {
+          alca.addEventListener("pointerdown", function (e) {
+            if (e.button != null && e.button !== 0) return;
+            e.preventDefault();
+            var startY = e.clientY, dy = 0, ultimoSwap = 0;
+            secao.classList.add("cp-dragging");
+            alca.setPointerCapture(e.pointerId);
+            function mover(ev) {
+              dy = ev.clientY - startY;
+              secao.style.transform = "translateY(" + dy + "px) scale(0.995)";
+              var agora = Date.now();
+              if (agora - ultimoSwap < 90) return;
+              var lista = secoes(), i = lista.indexOf(secao);
+              var rect = secao.getBoundingClientRect();
+              var centro = rect.top + rect.height / 2;
+              var vizinho = null, delta = 0;
+              if (dy > 0 && i < lista.length - 1) {
+                var prox = lista[i + 1].getBoundingClientRect();
+                if (centro > prox.top + prox.height / 2) { vizinho = lista[i + 1]; delta = 1; }
+              } else if (dy < 0 && i > 0) {
+                var ant = lista[i - 1].getBoundingClientRect();
+                if (centro < ant.top + ant.height / 2) { vizinho = lista[i - 1]; delta = -1; }
+              }
+              if (!vizinho) return;
+              ultimoSwap = agora;
+              var antesTop = secao.getBoundingClientRect().top;
+              flip(function () { aplicarOrdem(cpMoverNaOrdem(ordemAtual(), secao.id, delta)); });
+              // mantém a seção sob o dedo depois da troca
+              var desloc = secao.getBoundingClientRect().top - antesTop;
+              startY += desloc;
+              dy = ev.clientY - startY;
+              secao.style.transform = "translateY(" + dy + "px) scale(0.995)";
+            }
+            function soltar() {
+              alca.removeEventListener("pointermove", mover);
+              alca.removeEventListener("pointerup", soltar);
+              alca.removeEventListener("pointercancel", soltar);
+              secao.classList.remove("cp-dragging");
+              secao.style.transition = reduced ? "none" :
+                "transform 0.45s cubic-bezier(0.22, 1.18, 0.36, 1)";
+              secao.style.transform = "";
+              setTimeout(function () { secao.style.transition = ""; }, 480);
+              salvarOrdem();
+              atualizarSetas();
+            }
+            alca.addEventListener("pointermove", mover);
+            alca.addEventListener("pointerup", soltar);
+            alca.addEventListener("pointercancel", soltar);
+          });
+        }
+        function ferramentasInit() {
+          secoes().forEach(function (s) {
+            if (s.querySelector(".cp-tools")) return;
+            var nome = s.getAttribute("data-nav");
+            var tools = document.createElement("div");
+            tools.className = "cp-tools";
+            tools.innerHTML =
+              '<button type="button" class="cp-handle" aria-label="Arrastar seção ' +
+              esc(nome) + ' para reordenar">⠿ ' + esc(nome) + "</button>" +
+              '<button type="button" class="cp-move cp-move--cima" aria-label="Mover seção ' +
+              esc(nome) + ' para cima">↑</button>' +
+              '<button type="button" class="cp-move cp-move--baixo" aria-label="Mover seção ' +
+              esc(nome) + ' para baixo">↓</button>';
+            s.insertBefore(tools, s.firstChild);
+            arrastarInit(tools.querySelector(".cp-handle"), s);
+            tools.querySelector(".cp-move--cima").addEventListener("click", function () {
+              moverSecao(s.id, -1);
+            });
+            tools.querySelector(".cp-move--baixo").addEventListener("click", function () {
+              moverSecao(s.id, 1);
+            });
+          });
+          atualizarSetas();
+        }
+        function editarInit() {
+          if ($("cp-editbar")) return;
+          var bar = document.createElement("div");
+          bar.id = "cp-editbar";
+          bar.className = "cp-editbar";
+          bar.setAttribute("role", "toolbar");
+          bar.setAttribute("aria-label", "Organizar seções");
+          bar.innerHTML = "<span>Arraste pelas alças</span>" +
+            '<button type="button" id="cp-restaurar">Restaurar ordem</button>' +
+            '<button type="button" id="cp-concluir" class="cp-done">Concluir</button>';
+          document.body.appendChild(bar);
+          $("cp-restaurar").addEventListener("click", function () {
+            flip(function () { aplicarOrdem(ORDEM_PADRAO.slice()); });
+            lsDel(ORDEM_KEY);
+            atualizarSetas();
+          });
+          $("cp-concluir").addEventListener("click", function () {
+            document.body.classList.remove("cp-editing");
+          });
+          var foot = document.querySelector(".foot");
+          if (foot && !$("cp-organizar-foot")) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.id = "cp-organizar-foot";
+            b.className = "btn cp-orgbtn";
+            b.textContent = "Organizar seções";
+            b.addEventListener("click", alternarEdicao);
+            foot.appendChild(b);
+          }
+        }
+        function alternarEdicao() {
+          ferramentasInit();
+          editarInit();
+          document.body.classList.toggle("cp-editing");
+          if (document.body.classList.contains("cp-editing")) {
+            var primeira = document.querySelector(".cp-handle");
+            if (primeira) primeira.focus({ preventScroll: true });
+          }
+        }
+        function bottomNavInit() {
+          if ($("cp-bottomnav")) return;
+          var nav = document.createElement("nav");
+          nav.id = "cp-bottomnav";
+          nav.className = "cp-bottomnav";
+          nav.setAttribute("aria-label", "Seções do painel");
+          nav.innerHTML = '<div class="cp-bottomnav__links">' +
+            secoes().map(function (s) {
+              return '<a href="#' + esc(s.id) + '">' +
+                esc(ROTULO_CURTO[s.id] || s.getAttribute("data-nav")) + "</a>";
+            }).join("") + "</div>" +
+            '<button type="button" class="cp-bottomnav__org" id="cp-organizar" ' +
+            'aria-label="Organizar ordem das seções">⇅</button>';
+          document.body.appendChild(nav);
+          $("cp-organizar").addEventListener("click", alternarEdicao);
+          var links = [].slice.call(nav.querySelectorAll("a"));
+          links.forEach(function (a) {
+            a.addEventListener("click", function (e) {
+              var alvo = $(a.getAttribute("href").slice(1));
+              if (!alvo) return;
+              e.preventDefault();
+              alvo.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+              history.replaceState(null, "", a.getAttribute("href"));
+            });
+          });
+          var ativo = null, ticking = false;
+          function sync() {
+            var linha = window.innerHeight * 0.35, atual = null;
+            secoes().forEach(function (s) {
+              if (s.getBoundingClientRect().top <= linha) atual = s.id;
+            });
+            if (atual === ativo) return;
+            ativo = atual;
+            links.forEach(function (a) {
+              var on = a.getAttribute("href") === "#" + atual;
+              if (on) {
+                a.setAttribute("aria-current", "true");
+                a.scrollIntoView({ behavior: reduced ? "auto" : "smooth",
+                  block: "nearest", inline: "center" });
+              } else {
+                a.removeAttribute("aria-current");
+              }
+            });
+          }
+          window.addEventListener("scroll", function () {
+            if (ticking) return;
+            ticking = true;
+            requestAnimationFrame(function () { sync(); ticking = false; });
+          }, { passive: true });
+          sync();
+        }
+
+        /* ================= ligação com o painel ================= */
+        // Chamado pelo carregamento antes de qualquer cálculo.
+        window.__validarAbas = function (abas) {
+          var erros = cpValidarAbas(abas);
+          if (erros.length) throw new Error(erros.join(" "));
+        };
+        // Chamado depois que resumo/diário/crescimento já renderizaram.
+        window.__carteiraPlus = function (D, abas) {
+          DADOS = D; ABAS = abas;
+          renderTopo(D);
+          detalheInit();
+          if (privOn) privEnvolver();
+        };
+        function init() {
+          ORDEM_PADRAO = ordemPadrao();
+          var salva = null;
+          try { salva = JSON.parse(lsGet(ORDEM_KEY) || "null"); } catch (e) { salva = null; }
+          var ordem = cpOrdenarSecoes(salva, ORDEM_PADRAO);
+          if (ordem.join() !== ORDEM_PADRAO.join()) aplicarOrdem(ordem);
+          bottomNavInit();
+          aplicarOrdem(ordemAtual()); // sincroniza links com a ordem vigente
+          editarInit();
+          privInit();
+        }
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init);
+        } else {
+          init();
         }
       })();
     </script>
