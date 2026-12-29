@@ -77,4 +77,17 @@ test("leitura, login e módulos intocados; bug do caixa corrigido", () => {
   assert.ok(!html.includes("caixa.alvoPct"));
 });
 
+test("filtros .seg dimensionados pelo texto, sem comer as bordas", () => {
+  const seg = html.match(/\.seg\{[^}]*\}/)[0];
+  const btn = html.match(/\.seg button\{[^}]*\}/)[0];
+  assert.ok(btn.includes("flex:1 1 auto"),
+    "base auto: botão nasce do tamanho do rótulo, não de fatia igual");
+  assert.ok(!/(^|[^-])flex:1;/.test(btn), "sem flex:1 de base zero");
+  assert.ok(btn.includes("padding:9px 13px"), "respiro lateral do texto");
+  assert.ok(btn.includes("max-width:100%"), "rótulo gigante não vaza");
+  assert.ok(seg.includes("border-radius:20px"),
+    "raio moderado não come os cantos em várias linhas");
+  assert.ok(seg.includes("flex-wrap:wrap"), "quebra de linha preservada");
+});
+
 console.log(passed + " testes da revisão visual passaram");
