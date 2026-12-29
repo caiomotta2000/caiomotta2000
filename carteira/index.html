@@ -3280,5 +3280,229 @@ function testePainel() {
 })();
 </script>
 
+    <!-- UI motion (29/12/2026): padrões das referências de UI salvas pelo Caio
+         (NumberFlow, Motion/Bézier Easing, Magic UI/Animate UI), reimplementados
+         em CSS/JS vanilla. Só apresentação: não lê nem altera dados. -->
+    <style>
+      :root {
+        --ui-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+        --ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      /* NumberFlow: dígitos rolando nos KPIs, com números tabulares */
+      #h-patr, .stat__fig { font-variant-numeric: tabular-nums; }
+      .ui-nf { display: inline-flex; align-items: baseline; white-space: nowrap; line-height: 1; }
+      .ui-nf-d {
+        position: relative; display: inline-block; width: 1ch; height: 1em;
+        overflow: hidden; text-align: center;
+        /* a coluna alinha pela base; desce ~a descida da fonte p/ casar com o texto ao lado */
+        transform: translateY(0.14em);
+      }
+      .ui-nf-d::before { content: "0"; visibility: hidden; }
+      .ui-nf-strip {
+        position: absolute; left: 0; top: 0; width: 100%;
+        display: flex; flex-direction: column; will-change: transform;
+      }
+      .ui-nf-strip i { font-style: normal; height: 1em; line-height: 1; }
+      /* Motion: entrada suave e escalonada dos cards */
+      .ui-reveal {
+        opacity: 0; transform: translateY(16px) scale(0.995);
+        transition: opacity 0.65s var(--ui-ease), transform 0.75s var(--ui-spring);
+        transition-delay: var(--ui-delay, 0ms);
+      }
+      .ui-reveal.ui-in { opacity: 1; transform: none; }
+      /* Magic UI / Animate UI: microinteração nos controles existentes */
+      .btn, .x-seg button, .theme-btn, #gate-btn {
+        transition: transform 0.35s var(--ui-spring), background-color 0.2s var(--ui-ease),
+          color 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease), opacity 0.2s var(--ui-ease);
+      }
+      .btn:active, .x-seg button:active, .theme-btn:active, #gate-btn:active { transform: scale(0.96); }
+      @keyframes ui-pop {
+        0% { transform: scale(0.94); }
+        55% { transform: scale(1.04); }
+        100% { transform: scale(1); }
+      }
+      .ui-pop { animation: ui-pop 0.38s var(--ui-spring); }
+      #gate-btn.ui-loading { pointer-events: none; opacity: 0.85; }
+      #gate-btn.ui-loading::after {
+        content: ""; display: inline-block; width: 14px; height: 14px; margin-left: 10px;
+        vertical-align: -2px; border-radius: 50%;
+        border: 2px solid rgb(255 255 255 / 0.35); border-top-color: #fff;
+        animation: ui-spin 0.7s linear infinite;
+      }
+      @keyframes ui-spin { to { transform: rotate(360deg); } }
+      .x-field { transition: border-color 0.2s var(--ui-ease), box-shadow 0.35s var(--ui-spring); }
+      .x-field:focus { box-shadow: 0 0 0 3px var(--hover-wash); }
+      @media (prefers-reduced-motion: reduce) {
+        .ui-reveal { opacity: 1; transform: none; transition: none; }
+        .btn, .x-seg button, .theme-btn, #gate-btn, .x-field { transition: none; }
+        .ui-pop { animation: none; }
+        #gate-btn.ui-loading::after { animation: none; }
+      }
+    </style>
+    <script>
+      (function () {
+        "use strict";
+        var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        /* ui-motion:helpers:start */
+        // Separa o primeiro número pt-BR do texto: "+R$ 1.234,56" -> pre "+R$ ", num "1.234,56".
+        function uiTokenize(s) {
+          var m = String(s).match(/^(.*?)(\d[\d.]*(?:,\d+)?)(.*)$/);
+          return m ? { pre: m[1], num: m[2], post: m[3] } : null;
+        }
+        // Quantos passos o dígito rola para cima (com volta 9 -> 0) até o alvo.
+        function uiDigitSteps(prev, target) { return (target - prev + 10) % 10; }
+        /* ui-motion:helpers:end */
+
+        /* ---- NumberFlow: dígitos rolando nos KPIs ---- */
+        var KPI_IDS = [
+          "h-patr", "k-lucro", "k-cota", "k-dd",
+          "k-ret-p", "k-cdi-p", "k-ibov-p", "k-real-p", "k-ipca-p", "k-cdireal-p",
+          "dd-hoje", "dd-mes", "dd-pos",
+          "cr-patr", "cr-cota", "cr-dia", "cr-ret", "cr-cdi", "cr-ibov",
+          "k-top5", "k-top10", "k-n"
+        ];
+        var prevText = new WeakMap();
+
+        function renderNumber(el, finalText) {
+          var tok = uiTokenize(finalText);
+          if (!tok) return;
+          var prevTok = uiTokenize(prevText.get(el) || "");
+          var prevDigits = prevTok ? prevTok.num.replace(/\D/g, "") : "";
+          var totalDigits = tok.num.replace(/\D/g, "").length;
+          var wrap = document.createElement("span");
+          wrap.className = "ui-nf";
+          wrap.setAttribute("aria-hidden", "true");
+          if (tok.pre) wrap.appendChild(document.createTextNode(tok.pre));
+          var digitIdx = 0, strips = [];
+          tok.num.split("").forEach(function (ch) {
+            if (!/\d/.test(ch)) { wrap.appendChild(document.createTextNode(ch)); return; }
+            var fromRight = totalDigits - 1 - digitIdx;
+            var prev = prevDigits.length > fromRight
+              ? +prevDigits[prevDigits.length - 1 - fromRight] : 0;
+            var steps = uiDigitSteps(prev, +ch);
+            var col = document.createElement("span");
+            col.className = "ui-nf-d";
+            var strip = document.createElement("span");
+            strip.className = "ui-nf-strip";
+            for (var k = 0; k <= steps; k++) {
+              var d = document.createElement("i");
+              d.textContent = String((prev + k) % 10);
+              strip.appendChild(d);
+            }
+            col.appendChild(strip);
+            wrap.appendChild(col);
+            strips.push({ strip: strip, steps: steps, delay: Math.min(fromRight * 35, 280) });
+            digitIdx++;
+          });
+          if (tok.post) wrap.appendChild(document.createTextNode(tok.post));
+          el.dataset.uiValue = finalText;
+          el.setAttribute("role", "img");
+          el.setAttribute("aria-label", finalText);
+          el.replaceChildren(wrap);
+          // força o layout inicial antes de ligar a transição (senão não anima)
+          void wrap.offsetWidth;
+          strips.forEach(function (s) {
+            s.strip.style.transition =
+              "transform " + (750 + s.steps * 45) + "ms cubic-bezier(0.22, 1.18, 0.36, 1) " + s.delay + "ms";
+            s.strip.style.transform = "translateY(-" + s.steps + "em)";
+          });
+          // ao assentar, volta ao texto puro (copiar/buscar/leitor de tela normais)
+          setTimeout(function () {
+            if (el.dataset.uiValue === finalText && el.querySelector(".ui-nf")) {
+              el.removeAttribute("role");
+              el.removeAttribute("aria-label");
+              el.textContent = finalText;
+            }
+          }, 1500);
+        }
+
+        if (!reduced && window.MutationObserver) {
+          KPI_IDS.forEach(function (id) {
+            var el = document.getElementById(id);
+            if (!el) return;
+            new MutationObserver(function () {
+              if (el.querySelector(".ui-nf")) return; // mutação nossa, animando
+              var text = el.textContent.trim();
+              if (!text || text === el.dataset.uiValue) return;
+              if (!uiTokenize(text)) { prevText.set(el, text); return; }
+              renderNumber(el, text);
+              prevText.set(el, text);
+            }).observe(el, { childList: true, characterData: true, subtree: true });
+          });
+        }
+
+        /* ---- Motion: entrada escalonada dos cards ---- */
+        var revealEls = [].slice.call(document.querySelectorAll(
+          ".hero, .section > .head, .section > .stats, .section > figure.chart, " +
+          ".section > .pair, .section > .table-wrap, .section > .x-controls"
+        ));
+        if (!reduced) {
+          var perSection = new Map();
+          revealEls.forEach(function (el) {
+            var sec = el.closest(".section") || el;
+            var i = perSection.get(sec) || 0;
+            perSection.set(sec, i + 1);
+            el.style.setProperty("--ui-delay", Math.min(i, 4) * 70 + "ms");
+            el.classList.add("ui-reveal");
+          });
+          var startReveal = function () {
+            if (!window.IntersectionObserver) {
+              revealEls.forEach(function (el) { el.classList.add("ui-in"); });
+              return;
+            }
+            var io = new IntersectionObserver(function (entries) {
+              entries.forEach(function (e) {
+                if (e.isIntersecting) { e.target.classList.add("ui-in"); io.unobserve(e.target); }
+              });
+            }, { threshold: 0.08, rootMargin: "0px 0px -4% 0px" });
+            revealEls.forEach(function (el) { io.observe(el); });
+          };
+          var gate = document.getElementById("gate");
+          if (gate && gate.style.display !== "none" && window.MutationObserver) {
+            // espera o login sair da frente para a entrada ser vista
+            var gateObs = new MutationObserver(function () {
+              if (gate.style.display === "none") { gateObs.disconnect(); startReveal(); }
+            });
+            gateObs.observe(gate, { attributes: true, attributeFilter: ["style"] });
+          } else {
+            startReveal();
+          }
+        }
+
+        /* ---- Magic UI / Animate UI: microinteração nos controles ---- */
+        if (!reduced) {
+          document.addEventListener("click", function (e) {
+            var b = e.target.closest && e.target.closest(".btn, .x-seg button, .theme-btn");
+            if (!b) return;
+            b.classList.remove("ui-pop");
+            void b.offsetWidth;
+            b.classList.add("ui-pop");
+            setTimeout(function () { b.classList.remove("ui-pop"); }, 450);
+          });
+        }
+        var gateBtn = document.getElementById("gate-btn");
+        var gateMsg = document.getElementById("gate-msg");
+        if (gateBtn && gateMsg) {
+          var clearLoading = function () {
+            gateBtn.classList.remove("ui-loading");
+            gateBtn.removeAttribute("aria-busy");
+          };
+          gateBtn.addEventListener("click", function () {
+            // o handler de login roda antes; só mostra loading se ele não falhou na hora
+            setTimeout(function () {
+              if (/^(Carregando o login|Login não|Erro|Sessão|Falha)/.test(gateMsg.textContent)) return;
+              gateBtn.classList.add("ui-loading");
+              gateBtn.setAttribute("aria-busy", "true");
+            }, 0);
+          });
+          if (window.MutationObserver) {
+            new MutationObserver(function () {
+              if (/^(Carregando o login|Login não|Erro|Sessão|Falha)/.test(gateMsg.textContent)) clearLoading();
+            }).observe(gateMsg, { childList: true, characterData: true, subtree: true });
+          }
+        }
+      })();
+    </script>
   </body>
 </html>
