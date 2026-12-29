@@ -137,4 +137,29 @@ test("painel roda sobre calculo.js e não embute mais getPainelDados", () => {
   assert.ok(html.includes("CarteiraCalculo.crescimentoResumo"));
 });
 
+test("irSwingResumo: isenção de 20 mil, 15% e compensação de prejuízo", () => {
+  // Fixture: venda de fev/2026 de 12.000 com lucro de 2.000 -> isenta.
+  const ir = Calculo.irSwingResumo(prep.modelo);
+  assert.strictEqual(ir.meses.length, 1);
+  assert.strictEqual(ir.meses[0].isento, true);
+  assert.strictEqual(ir.meses[0].darfEstimado, 0);
+  // Modelo sintético: prejuízo em jan, lucro tributável em fev.
+  const modelo = {
+    lotes: [{ ativo: "FICT", objetivo: "Swing", aberto: false }],
+    movimentacoes: [
+      { data: "2025-12-10", ativo: "FICT", operacao: "Compra", quantidade: 1000, liquido: -50000 },
+      { data: "2026-01-15", ativo: "FICT", operacao: "Venda", quantidade: 500, liquido: 20000 },
+      { data: "2026-02-15", ativo: "FICT", operacao: "Venda", quantidade: 500, liquido: 40000 }
+    ]
+  };
+  const ir2 = Calculo.irSwingResumo(modelo);
+  // Jan: vendeu 20.000 (isento), lucro -5.000 vira prejuízo acumulado.
+  assert.strictEqual(ir2.meses[0].isento, true);
+  assert.strictEqual(ir2.meses[0].lucro, -5000);
+  // Fev: vendeu 40.000, lucro 15.000 - 5.000 compensados = base 10.000.
+  assert.strictEqual(ir2.meses[1].isento, false);
+  assert.strictEqual(ir2.meses[1].darfEstimado, 1500);
+  assert.strictEqual(ir2.prejuizoAcumulado, 0);
+});
+
 console.log("\n" + passed + " testes de cálculo passaram");

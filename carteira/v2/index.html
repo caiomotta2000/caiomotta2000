@@ -541,3 +541,138 @@
 </script>
 </body>
 </html>
+<script>
+/* Fase 4 — Decisões e IR, só com dado que as abas sustentam. */
+(function () {
+  "use strict";
+  function v2() { return window.__v2; }
+  function hojeISO() {
+    var p = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo",
+      year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    return window.__V2_DEMO__ ? "2026-03-16" : p.year + "-" + p.month + "-" + p.day;
+  }
+
+  window.__v2Decisoes = function () {
+    var s = v2(), alvo = document.getElementById("decisoes-extra");
+    if (!s || !alvo) return;
+    var rm = s.D.retorno_mensal || [];
+    var cdiMes = rm.length ? rm[rm.length - 1].cdi : 0;
+    var caixa = window.CarteiraCalculo.caixaParado(s.D, cdiMes);
+    var swing = window.CarteiraCalculo.swingResumo(s.modelo, hojeISO());
+    var abertos = swing.abertos.map(function (a) {
+      return "<tr><td><b>" + s.esc(a.ativo) + "</b></td><td>" + s.money(a.valor) +
+        "</td><td>" + (a.idadeDias == null ? "—" : a.idadeDias + " dias") +
+        '</td><td class="' + s.cls(a.lucro) + '">' + s.sMoney(a.lucro) +
+        "<br><small>" + s.pct(a.lucroPct) + "</small></td></tr>";
+    }).join("");
+    var realizado = swing.realizadoPorMes.slice().reverse().map(function (m) {
+      return "<tr><td>" + s.esc(m.mes) + '</td><td class="' + s.cls(m.lucro) +
+        '">' + s.sMoney(m.lucro) + "</td></tr>";
+    }).join("");
+    alvo.innerHTML =
+      '<div class="card"><h2>Simulador de aporte</h2>' +
+      '<p class="mut">Quanto você vai aportar? A lista só compra, ' +
+      "aproximando cada classe/subclasse do alvo.</p>" +
+      '<label>Aporte (R$) <input type="number" id="aporte" min="0" step="100" ' +
+      'inputmode="decimal" placeholder="10000"></label> ' +
+      '<button class="btn" type="button" id="simular">Simular</button>' +
+      '<div id="simulacao"></div></div>' +
+      '<div class="card"><h2>Caixa parado</h2><p>Caixa de ' + s.money(caixa.valor) +
+      " (" + s.num(caixa.pct, 1) + "% do patrimônio, alvo " +
+      s.num(caixa.alvoPct, 1) + "%). " +
+      (caixa.excesso > 0
+        ? "Excesso de <b>" + s.money(caixa.excesso) + "</b> sobre o alvo; " +
+          "ao CDI do último mês (" + s.pct(cdiMes, 2) + "), o custo de " +
+          "oportunidade é de até <b>" + s.money(caixa.custoOportunidadeMes) +
+          "</b> por mês."
+        : "Sem excesso sobre o alvo.") +
+      '</p><p class="mut">Teto estimado: supõe caixa rendendo zero e ' +
+      "Div/JCP a receber conta como caixa no painel.</p></div>" +
+      '<div class="card"><h2>Swing — lotes abertos</h2>' +
+      (abertos ? "<table><thead><tr><th>Ativo</th><th>Valor</th><th>Idade</th>" +
+        "<th>Lucro</th></tr></thead><tbody>" + abertos + "</tbody></table>"
+        : '<p class="mut">Nenhum lote de swing aberto.</p>') +
+      "<h2 style='margin-top:18px'>Swing — realizado por mês (FIFO)</h2>" +
+      (realizado ? "<table><thead><tr><th>Mês</th><th>Lucro realizado</th>" +
+        "</tr></thead><tbody>" + realizado + "</tbody></table>" +
+        "<p>Total realizado: <b class='" + s.cls(swing.realizadoTotal) + "'>" +
+        s.sMoney(swing.realizadoTotal) + "</b></p>"
+        : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +
+      '<p class="mut">Custo FIFO a partir das Movimentações dos ativos com ' +
+      "objetivo Swing na aba Swing.</p></div>";
+
+    document.getElementById("simular").addEventListener("click", function () {
+      var aporte = parseFloat(document.getElementById("aporte").value) || 0;
+      var sim = window.CarteiraCalculo.simularAporte(s.D, aporte);
+      var destino = document.getElementById("simulacao");
+      if (!sim.ordensClasse.length) {
+        destino.innerHTML = '<p class="mut">Informe um aporte maior que zero.</p>';
+        return;
+      }
+      function tabela(titulo, ordens) {
+        return "<h3>" + titulo + "</h3><table><thead><tr><th>Comprar</th>" +
+          "<th>Valor</th><th>Depois</th></tr></thead><tbody>" +
+          ordens.map(function (o) {
+            return "<tr><td>" + s.esc(o.nome) + "</td><td>" + s.money(o.comprar) +
+              "</td><td>" + s.num(o.pctDepois, 1) + "% (alvo " +
+              s.num(o.alvo, 1) + "%)</td></tr>";
+          }).join("") + "</tbody></table>";
+      }
+      destino.innerHTML =
+        "<p>Patrimônio depois do aporte: <b>" +
+        s.money(sim.patrimonioDepois) + "</b></p>" +
+        tabela("Por classe", sim.ordensClasse) +
+        tabela("Por subclasse", sim.ordensSubclasse) +
+        '<p><button class="btn" type="button" id="copiar-ordens">' +
+        "Copiar lista de ordens</button></p>" +
+        '<p class="mut">Só compras: quem está acima do alvo não recebe ' +
+        "aporte até o restante alcançar.</p>";
+      document.getElementById("copiar-ordens").addEventListener("click", function () {
+        var texto = "Ordens de aporte — " + aporte.toLocaleString("pt-BR") +
+          "\n" + sim.ordensSubclasse.map(function (o) {
+            return "Comprar " + o.nome + ": R$ " +
+              o.comprar.toLocaleString("pt-BR");
+          }).join("\n");
+        function pronto() {
+          document.getElementById("copiar-ordens").textContent = "Copiado";
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(texto).then(pronto, function () {
+            window.prompt("Copie a lista:", texto);
+          });
+        } else { window.prompt("Copie a lista:", texto); }
+      });
+    });
+  };
+
+  window.__v2HistoricoIr = function () {
+    var s = v2(), alvo = document.getElementById("historico-ir");
+    if (!s || !alvo) return;
+    var ir = window.CarteiraCalculo.irSwingResumo(s.modelo);
+    var linhas = ir.meses.slice().reverse().map(function (m) {
+      return "<tr><td>" + s.esc(m.mes) + "</td><td>" + s.money(m.vendas) +
+        '</td><td class="' + s.cls(m.lucro) + '">' + s.sMoney(m.lucro) +
+        "</td><td>" + (m.isento ? "isento (vendas ≤ R$ 20 mil)"
+          : s.money(m.darfEstimado)) + "</td></tr>";
+    }).join("");
+    alvo.innerHTML =
+      '<div class="card"><h2>IR do swing — estimativa</h2>' +
+      (linhas ? "<table><thead><tr><th>Mês</th><th>Vendas</th><th>Lucro</th>" +
+        "<th>DARF estimado</th></tr></thead><tbody>" + linhas +
+        "</tbody></table><p>DARF total estimado no período: <b>" +
+        s.money(ir.darfTotalEstimado) + "</b> · prejuízo acumulado a " +
+        "compensar: " + s.money(ir.prejuizoAcumulado) + "</p>"
+        : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +
+      '<p class="mut">Estimativa a partir das Movimentações: isenção com ' +
+      "vendas do mês até R$ 20 mil, 15% sobre o lucro e compensação de " +
+      "prejuízo de swing. Não entram day trade, FII/ETF, DARF já pago nem " +
+      "prejuízo de anos anteriores — esses dados não estão nas abas lidas. " +
+      "Proventos recebidos também não aparecem nas abas, então não há " +
+      "número de proventos aqui. Não é apuração oficial.</p></div>";
+  };
+
+  if (window.__v2) { window.__v2Decisoes(); window.__v2HistoricoIr(); }
+})();
+</script>
