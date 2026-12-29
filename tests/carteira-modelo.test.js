@@ -11,7 +11,7 @@ const Modelo = require(path.join(__dirname, "..", "carteira", "js", "modelo.js")
 const fixture = JSON.parse(fs.readFileSync(
   path.join(__dirname, "fixtures", "carteira-fixture.json"), "utf8"));
 const html = fs.readFileSync(
-  path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+  path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
 
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("ok -", name); }
@@ -118,8 +118,8 @@ test("modelo: rentabilidade, alvos, movimentações e Crescimento", () => {
 });
 
 test("painel carrega contrato/modelo e delega a validação", () => {
-  assert.ok(html.includes('<script src="js/contrato.js"></script>'));
-  assert.ok(html.includes('<script src="js/modelo.js"></script>'));
+  assert.ok(html.includes('<script src="../js/contrato.js"></script>'));
+  assert.ok(html.includes('<script src="../js/modelo.js"></script>'));
   assert.ok(html.includes("window.CarteiraModelo.preparar(abas"));
   assert.ok(html.includes("CarteiraContrato.validarAbas(abas)"));
 });

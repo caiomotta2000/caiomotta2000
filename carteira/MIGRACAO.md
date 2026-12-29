@@ -1,9 +1,11 @@
 # Migração do Painel da Carteira — v1 → v2
 
-Estado em 29/12/2026: Fases 0–4 concluídas e mergeadas. A **v1 continua
-oficial** em `carteira/`; a **v2 roda em paralelo** em `carteira/v2/`,
-atrás do mesmo login, lendo as mesmas abas e os mesmos módulos
-(`js/contrato.js`, `js/modelo.js`, `js/calculo.js`).
+Estado em 29/12/2026: Fases 0–5 concluídas e mergeadas. A **v2 é o
+painel oficial** em `carteira/`; a **v1 está congelada** em
+`carteira/v1/` (sem evolução) e `carteira/v2/` redireciona para a
+oficial, para não quebrar o link já compartilhado. Mesmo login, mesmas
+abas e mesmos módulos (`js/contrato.js`, `js/modelo.js`,
+`js/calculo.js`).
 
 ## O que cada fase entregou
 
@@ -22,26 +24,30 @@ atrás do mesmo login, lendo as mesmas abas e os mesmos módulos
   compensação de prejuízo). Proventos, DARF pago, day trade e FII/ETF não
   têm dado nas abas lidas — não são exibidos para não inventar número.
 
-## Fase 5 — virada (preparada, NÃO executada)
+## Fase 5 — virada (executada em 29/12/2026)
 
-Critério do plano: **paridade em uso real por pelo menos 2 semanas,
-incluindo um fechamento de mês**, com a tabela de paridade da aba
-Histórico sem divergências — ou dispensa explícita do Caio.
+O Caio dispensou explicitamente o critério de paridade em uso real
+(2 semanas + fechamento de mês) e autorizou a virada imediata
+("Implante", 29/12/2026). Executado num PR só:
 
-Passo de virada, quando o critério for atingido (um PR só):
+1. `carteira/v2/index.html` virou `carteira/index.html` (oficial),
+   caminhos dos módulos ajustados de `../js/` para `js/` e link para a
+   versão anterior em `v1/`.
+2. A v1 foi preservada congelada em `carteira/v1/index.html`
+   (módulos via `../js/`, link de volta para a oficial).
+3. `carteira/v2/index.html` virou redirecionamento para `../`
+   (oficial), sem quebrar o link compartilhado durante o paralelo.
+4. Suíte inteira de testes verde antes do merge, incluindo
+   caracterização/paridade na fixture. Nenhum cálculo, leitura da
+   planilha, login ou número foi alterado na virada.
 
-1. Mover `carteira/v2/index.html` para `carteira/index.html`, ajustando os
-   caminhos dos módulos de `../js/` para `js/` e o link "painel oficial"
-   para apontar à v1 congelada.
-2. Preservar a v1 atual em `carteira/v1/index.html` (congelada, sem
-   evolução) por pelo menos um ciclo de fechamento.
-3. Rodar todos os testes (`node tests/*.test.js`) e conferir a paridade
-   na fixture antes do merge.
-4. Merge só com autorização do Caio para produção.
-
-Rollback: reverter o PR da virada (a v1 congelada volta a ser a raiz) —
-nenhum dado é migrado, a planilha continua sendo a fonte da verdade e o
-painel não escreve nela.
+Rollback, se precisar (um PR só): restaurar a v1 congelada de
+`carteira/v1/index.html` como `carteira/index.html` (módulos de
+`../js/` de volta para `js/`) e reverter o redirecionamento de
+`carteira/v2/` se a v2 voltar a rodar em paralelo — ou simplesmente
+reverter o PR da virada. Nenhum dado é migrado, a planilha continua
+sendo a fonte da verdade e o painel não escreve nela. Manter a v1
+congelada por pelo menos um ciclo de fechamento antes de arquivar.
 
 ## Fase 6 — conciliação de notas (só desenho, sem escrita)
 

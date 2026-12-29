@@ -1,6 +1,6 @@
 /* Testes do UI motion do Painel da Carteira (NumberFlow/Motion/microinterações),
  * sem navegador e sem dependências: extrai os helpers puros de
- * carteira/index.html entre os marcadores ui-motion:helpers e confere as
+ * carteira/v1/index.html entre os marcadores ui-motion:helpers e confere as
  * garantias estáticas do bloco (reduced-motion, KPIs existentes, sem React).
  * Rodar da raiz do repositório:  node tests/carteira-ui.test.js */
 "use strict";
@@ -9,7 +9,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const html = fs.readFileSync(
-  path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+  path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
 const trecho = html.split("/* ui-motion:helpers:start */")[1]
   .split("/* ui-motion:helpers:end */")[0];
 const { uiTokenize, uiDigitSteps } =

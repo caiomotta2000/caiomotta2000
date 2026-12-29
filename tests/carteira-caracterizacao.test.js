@@ -2,7 +2,7 @@
  *
  * Congela os números que o cálculo ATUAL do painel produz sobre uma fixture
  * 100% fictícia (tests/fixtures/carteira-fixture.json), para as fases seguintes
- * provarem paridade. Não reescreve o cálculo: extrai de carteira/index.html o
+ * provarem paridade. Não reescreve o cálculo: extrai de carteira/v1/index.html o
  * cálculo real (carteira/js/calculo.js desde a Fase 2), o trecho do loader que descarta linhas
  * futuras (com relógio fixo em 16/03/2026, bolsas abertas) e os renderizadores
  * do bloco Dia e do Crescimento (DOM falso, Chart falso, BCB falso).
@@ -24,7 +24,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const html = fs.readFileSync(
-  path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+  path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
 const fixture = JSON.parse(fs.readFileSync(
   path.join(__dirname, "fixtures", "carteira-fixture.json"), "utf8"));
 

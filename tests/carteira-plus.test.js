@@ -1,7 +1,7 @@
 /* Testes do Carteira Plus do Painel da Carteira (privacidade, última visita,
  * alertas, detalhe por ativo, reordenar seções, validação das abas), sem
  * navegador e sem dependências: extrai os helpers puros de
- * carteira/index.html entre os marcadores carteira-plus:helpers e confere
+ * carteira/v1/index.html entre os marcadores carteira-plus:helpers e confere
  * garantias estáticas do bloco. Todos os dados aqui são fictícios.
  * Rodar da raiz do repositório:  node tests/carteira-plus.test.js */
 "use strict";
@@ -10,7 +10,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const html = fs.readFileSync(
-  path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+  path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
 const trecho = html.split("/* carteira-plus:helpers:start */")[1]
   .split("/* carteira-plus:helpers:end */")[0];
 const H = new Function(trecho + `

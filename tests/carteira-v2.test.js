@@ -1,4 +1,4 @@
-/* Fase 3 da migração da Carteira v2 — v2 em paralelo + paridade.
+/* Fases 3–5 da migração da Carteira v2 — v2 oficial + paridade + virada.
  * Dados 100% fictícios (fixture da Fase 0).
  * Rodar da raiz do repositório:  node tests/carteira-v2.test.js */
 "use strict";
@@ -12,9 +12,11 @@ const Calculo = require(path.join(__dirname, "..", "carteira", "js", "calculo.js
 const fixture = JSON.parse(fs.readFileSync(
   path.join(__dirname, "fixtures", "carteira-fixture.json"), "utf8"));
 const v2 = fs.readFileSync(
-  path.join(__dirname, "..", "carteira", "v2", "index.html"), "utf8");
-const v1 = fs.readFileSync(
   path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+const v1 = fs.readFileSync(
+  path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
+const redir = fs.readFileSync(
+  path.join(__dirname, "..", "carteira", "v2", "index.html"), "utf8");
 
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("ok -", name); }
@@ -82,17 +84,22 @@ test("paridade detecta divergência plantada", () => {
   assert.strictEqual(div[0].nome, "Patrimônio");
 });
 
-test("v2 tem 4 abas, mesmo login, módulos compartilhados e link da v1", () => {
+test("v2 oficial tem 4 abas, mesmo login, módulos e link da v1 congelada", () => {
   ["tab-hoje", "tab-carteira", "tab-decisoes", "tab-historico"].forEach((id) => {
     assert.ok(v2.includes('id="' + id + '"'), id);
   });
   assert.ok(v2.includes("accounts.google.com/gsi/client"));
   assert.ok(v2.includes("spreadsheets.readonly"));
-  assert.ok(v2.includes('<script src="../js/contrato.js"></script>'));
-  assert.ok(v2.includes('<script src="../js/modelo.js"></script>'));
-  assert.ok(v2.includes('<script src="../js/calculo.js"></script>'));
+  assert.ok(v2.includes('<script src="js/contrato.js"></script>'));
+  assert.ok(v2.includes('<script src="js/modelo.js"></script>'));
+  assert.ok(v2.includes('<script src="js/calculo.js"></script>'));
   assert.ok(v2.includes("CarteiraCalculo.paridade"));
-  assert.ok(v1.includes('href="v2/"'), "v1 linka a v2 discretamente");
+  assert.ok(v2.includes("<title>Painel da Carteira</title>"), "oficial sem sufixo v2");
+  assert.ok(v2.includes('href="v1/"'), "oficial linka a v1 congelada");
+  assert.ok(v1.includes('href="../"'), "v1 congelada linka de volta à oficial");
+  assert.ok(v1.includes('<script src="../js/calculo.js"></script>'));
+  assert.ok(redir.includes('url=../') && redir.includes('location.replace("../")'),
+    "carteira/v2/ redireciona para a oficial");
 });
 
 test("v2 de produção não carrega dado fictício embutido", () => {
