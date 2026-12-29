@@ -25,7 +25,7 @@
   *{box-sizing:border-box}
   body{margin:0;color:var(--ink);max-width:860px;margin-inline:auto;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    padding:20px 16px 110px;
+    padding:20px 16px calc(110px + env(safe-area-inset-bottom));
     background:radial-gradient(720px 320px at 50% -120px,
       color-mix(in srgb,var(--s-carteira) 14%,transparent),transparent 70%),
       var(--bg)}
@@ -69,24 +69,33 @@
   .alerta{border-left:4px solid var(--bad);padding:8px 12px;margin:8px 0;
     background:color-mix(in srgb,var(--bad) 8%,var(--card));border-radius:8px}
   .ok{color:var(--good)} .mut{color:var(--mut)}
+  /* Barra de abas: vidro bem opaco (88%) com blur — conteúdo rolando
+   * atrás não pode competir com os rótulos. Sem backdrop-filter, o
+   * fallback abaixo troca para fundo sólido. */
   nav{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));
     max-width:560px;margin-inline:auto;display:flex;gap:4px;padding:6px;border-radius:99px;
     overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-    scroll-behavior:smooth}
-    background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.7);
-    backdrop-filter:blur(20px) saturate(1.7);
-    border:1px solid color-mix(in srgb,var(--line) 70%,#fff 12%);
-    box-shadow:0 14px 36px rgb(0 0 0/.22),inset 0 1px 0 rgb(255 255 255/.25);z-index:50}
+    scroll-behavior:smooth;
+    background:color-mix(in srgb,var(--card) 88%,transparent);
+    -webkit-backdrop-filter:blur(22px) saturate(1.7);
+    backdrop-filter:blur(22px) saturate(1.7);
+    border:1px solid color-mix(in srgb,var(--line) 55%,#fff 22%);
+    box-shadow:0 14px 36px rgb(0 0 0/.35),0 2px 10px rgb(0 0 0/.22),
+      inset 0 1px 0 rgb(255 255 255/.28);z-index:50}
+  @supports not ((backdrop-filter:blur(1px)) or
+      (-webkit-backdrop-filter:blur(1px))){
+    nav,#pop,.seg,dialog,.olho{background:var(--card)}}
   nav .nav-ind{position:absolute;top:6px;bottom:6px;left:6px;border-radius:99px;
     background:var(--acc);transition:transform .45s var(--spring);z-index:0}
   nav::-webkit-scrollbar{display:none}
-  nav button{flex:1 0 60px;min-width:60px;border:0;background:transparent;color:var(--mut);font:inherit;
+  nav button{flex:1 0 60px;min-width:60px;border:0;background:transparent;
+    color:color-mix(in srgb,var(--ink) 72%,var(--mut));font:inherit;
     position:relative;z-index:1;font-size:11.5px;line-height:1.15;letter-spacing:-.02em;
     font-weight:600;padding:11px 4px;border-radius:99px;cursor:pointer;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:color .25s,transform .35s var(--spring)}
   @media (max-width:420px){nav{left:8px;right:8px}nav button{font-size:11px}}
-  nav button[aria-selected="true"]{color:var(--bg)}
+  nav button[aria-selected="true"]{color:var(--bg);font-weight:750}
   nav button:active{transform:scale(.94)}
   section[hidden]{display:none}
   section{animation:in .45s var(--ease) both}
@@ -113,7 +122,7 @@
   .skel i:nth-child(2){width:72%}.skel i:nth-child(3){width:52%}
   @keyframes shimmer{to{background-position:-200% 0}}
   dialog{border:1px solid var(--line);border-radius:24px 24px 0 0;
-    background:var(--glass);color:var(--ink);
+    background:color-mix(in srgb,var(--card) 94%,transparent);color:var(--ink);
     -webkit-backdrop-filter:blur(22px) saturate(1.6);
     backdrop-filter:blur(22px) saturate(1.6);
     max-width:min(560px,100vw);width:100%;padding:22px;
@@ -178,7 +187,7 @@
     vertical-align:middle;margin-right:5px}
   /* Pop-up de números em vidro (Liquid Glass) — um só para todos os gráficos */
   #pop{position:fixed;z-index:80;max-width:min(300px,86vw);pointer-events:none;
-    background:var(--glass);border:1px solid color-mix(in srgb,var(--line) 65%,#fff 18%);
+    background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid color-mix(in srgb,var(--line) 65%,#fff 18%);
     -webkit-backdrop-filter:blur(20px) saturate(1.7);
     backdrop-filter:blur(20px) saturate(1.7);
     border-radius:16px;box-shadow:0 16px 40px rgb(0 0 0/.28),
