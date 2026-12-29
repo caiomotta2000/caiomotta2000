@@ -101,4 +101,13 @@ test("v2 de produção não carrega dado fictício embutido", () => {
   assert.ok(v2.includes("__V2_DEMO__"), "só o gancho de preview");
 });
 
+test("Fase 4: simulador, swing, caixa e IR estimado na v2", () => {
+  assert.ok(v2.includes("Simulador de aporte"));
+  assert.ok(v2.includes("Copiar lista de ordens"));
+  assert.ok(v2.includes("Caixa parado"));
+  assert.ok(v2.includes("Swing — lotes abertos"));
+  assert.ok(v2.includes("IR do swing — estimativa"));
+  assert.ok(v2.includes("Não é apuração oficial"));
+});
+
 console.log("\n" + passed + " testes da v2 passaram");

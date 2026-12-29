@@ -799,6 +799,43 @@ function testePainel() {
   }
 
 
+
+  /* IR de swing — ESTIMATIVA a partir das Movimentações, e só isso.
+   * Regras aplicadas: isenção quando as vendas do mês somam até R$ 20 mil
+   * (ações, operações comuns), alíquota de 15% sobre o lucro do mês e
+   * compensação de prejuízo acumulado de meses anteriores.
+   * O que NÃO está nas abas lidas e portanto não entra: day trade (20%),
+   * FII/ETF (regras próprias), DARF já pago, proventos recebidos e
+   * prejuízo fiscal de anos anteriores. Não é apuração oficial. */
+  function irSwingResumo(modelo) {
+    var sw = swingResumo(modelo);
+    var porMes = {};
+    sw.realizado.forEach(function (r) {
+      var mes = r.data.slice(0, 7);
+      var m = porMes[mes] || (porMes[mes] = { mes: mes, vendas: 0, lucro: 0 });
+      m.vendas += r.liquido; m.lucro += r.lucro;
+    });
+    var prejuizoAcumulado = 0;
+    var meses = Object.keys(porMes).sort().map(function (mes) {
+      var m = porMes[mes];
+      m.isento = m.vendas <= 20000;
+      var base = m.lucro;
+      if (!m.isento && base > 0 && prejuizoAcumulado > 0) {
+        var compensa = Math.min(base, prejuizoAcumulado);
+        base -= compensa; prejuizoAcumulado -= compensa;
+      }
+      if (m.lucro < 0) prejuizoAcumulado += -m.lucro;
+      m.darfEstimado = (!m.isento && base > 0) ? base * 0.15 : 0;
+      m.prejuizoAcumulado = prejuizoAcumulado;
+      return m;
+    });
+    return { meses: meses,
+      darfTotalEstimado: meses.reduce(function (s, m) {
+        return s + m.darfEstimado;
+      }, 0),
+      prejuizoAcumulado: prejuizoAcumulado };
+  }
+
   /* Comparador de paridade v2 x v1: confere os números do objeto D
    * (getPainelDados) contra agregações independentes do modelo normalizado
    * e dos resumos puros. Devolve [{nome, v1, modelo, ok}] — divergência
@@ -847,7 +884,7 @@ function testePainel() {
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
-    swingResumo: swingResumo, caixaParado: caixaParado, paridade: paridade };
+    swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
