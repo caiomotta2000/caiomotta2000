@@ -129,7 +129,7 @@ test("caixaParado: excesso sobre o alvo e custo de oportunidade", () => {
 test("painel roda sobre calculo.js e não embute mais getPainelDados", () => {
   const html = fs.readFileSync(
     path.join(__dirname, "..", "carteira", "v1", "index.html"), "utf8");
-  assert.ok(html.includes('<script src="../js/calculo.js"></script>'));
+  assert.ok(html.includes('<script src="../js/calculo.js?v=20261229-2"></script>'));
   assert.ok(!html.includes("function getPainelDados()"),
     "cálculo saiu do index.html");
   assert.ok(html.includes("CarteiraCalculo.periodoResumo"));
