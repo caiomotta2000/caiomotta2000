@@ -1,0 +1,568 @@
+{
+ "_descricao": "Fixture 100% fictícia do Painel da Carteira (Fase 0). Nomes, valores e datas inventados; nenhum dado financeiro real, nenhum ID de planilha, nenhuma credencial.",
+ "_formato": "Como a Sheets API entrega com UNFORMATTED_VALUE + SERIAL_NUMBER: números como number, datas como serial. Colunas lidas por nome de cabeçalho, exceto Referência Portfólio (posicional A:D) e Rentabilidade (Data na coluna A, assumido pela limpeza de linhas futuras).",
+ "_exercita": [
+  "mais de uma classe/subclasse/objetivo",
+  "Crescimento com aporte e resgate",
+  "swing aberto e fechado (fechado não conta)",
+  "linha futura da Rentabilidade e da Cota Crescimento (descartada pelo loader)",
+  "aporte no período sem virar rentabilidade",
+  "outlier de Aporte Total",
+  "ativo negativo",
+  "concentração relevante",
+  "posição abaixo do peso mínimo de exibição"
+ ],
+ "abas": {
+  "Swing": [
+   [
+    "Ativo",
+    "Status",
+    "Mercado",
+    "Tipo de Ativo",
+    "Objetivo Alocação",
+    "Corretora",
+    "Região",
+    "Moeda de Compra",
+    "Valor Atual",
+    "Valor de Entrada",
+    "Lucro Consolidado",
+    "Resultado do Dia",
+    "Quantidade",
+    "Preço Médio",
+    "Data de Entrada"
+   ],
+   [
+    "CDB FICT1",
+    "Aberto",
+    "Renda Fixa",
+    "CDB, LCI, LCA",
+    "Reserva",
+    "BTG",
+    "Brasil",
+    "Real",
+    300000,
+    280000,
+    20000,
+    300,
+    1,
+    280000,
+    45672
+   ],
+   [
+    "TESOURO FICT",
+    "Aberto",
+    "Renda Fixa",
+    "Tesouro Direto",
+    "Longo Prazo",
+    "XP",
+    "Brasil",
+    "Real",
+    200000,
+    190000,
+    10000,
+    100,
+    100,
+    1900,
+    45698
+   ],
+   [
+    "TROCO FICT",
+    "Aberto",
+    "Renda Fixa",
+    "CDB, LCI, LCA",
+    "Reserva",
+    "BTG",
+    "Brasil",
+    "Real",
+    400,
+    400,
+    0,
+    0,
+    1,
+    400,
+    46082
+   ],
+   [
+    "ETF FICT11",
+    "Aberto",
+    "Renda Variável",
+    "ETF",
+    "Índice",
+    "BTG",
+    "Brasil",
+    "Real",
+    100000,
+    90000,
+    10000,
+    -300,
+    4000,
+    22.5,
+    45721
+   ],
+   [
+    "ETFINT FICT",
+    "Aberto",
+    "Renda Variável",
+    "ETF",
+    "Índice",
+    "Avenue",
+    "Exterior",
+    "Dolar",
+    50000,
+    50000,
+    0,
+    -200,
+    200,
+    250,
+    45754
+   ],
+   [
+    "ACAO1",
+    "Aberto",
+    "Renda Variável",
+    "Ação",
+    "Crescimento",
+    "Avenue",
+    "Exterior",
+    "Dolar",
+    120000,
+    100000,
+    20000,
+    1200,
+    2000,
+    50,
+    45789
+   ],
+   [
+    "ACAO2",
+    "Aberto",
+    "Renda Variável",
+    "Ação",
+    "Crescimento",
+    "Avenue",
+    "Exterior",
+    "Dolar",
+    80000,
+    90000,
+    -10000,
+    -800,
+    1000,
+    90,
+    45817
+   ],
+   [
+    "SWING1",
+    "Aberto",
+    "Renda Variável",
+    "Ação",
+    "Swing",
+    "BTG",
+    "Brasil",
+    "Real",
+    60000,
+    50000,
+    10000,
+    600,
+    1000,
+    50,
+    46055
+   ],
+   [
+    "SWING2",
+    "Aberto",
+    "Renda Variável",
+    "Ação",
+    "Swing",
+    "BTG",
+    "Brasil",
+    "Real",
+    40000,
+    45000,
+    -5000,
+    -200,
+    800,
+    56.25,
+    46083
+   ],
+   [
+    "SWING3",
+    "Fechado",
+    "Renda Variável",
+    "Ação",
+    "Swing",
+    "BTG",
+    "Brasil",
+    "Real",
+    0,
+    10000,
+    2000,
+    0,
+    0,
+    10,
+    46034
+   ],
+   [
+    "@@Caixa BRL",
+    "Aberto",
+    "Caixa BRL",
+    "Div e JCP",
+    "Caixa",
+    "BTG",
+    "Brasil",
+    "Real",
+    49600,
+    49600,
+    0,
+    0,
+    1,
+    49600,
+    45659
+   ]
+  ],
+  "Rentabilidade": [
+   [
+    "Data",
+    "Valor da Cota",
+    "Total",
+    "Preço iBOV",
+    "Aporte Total"
+   ],
+   [
+    45961,
+    100,
+    900000,
+    100000,
+    850000
+   ],
+   [
+    45975,
+    101,
+    915000,
+    101000,
+    999999
+   ],
+   [
+    45989,
+    102,
+    930000,
+    102000,
+    880000
+   ],
+   [
+    46001,
+    98,
+    890000,
+    97000,
+    880000
+   ],
+   [
+    46022,
+    101,
+    915000,
+    99000,
+    880000
+   ],
+   [
+    46052,
+    103.02,
+    960000,
+    103000,
+    910000
+   ],
+   [
+    46080,
+    103.02,
+    965000,
+    104000,
+    910000
+   ],
+   [
+    46094,
+    103.02,
+    970000,
+    105000,
+    940000
+   ],
+   [
+    46097,
+    105.0804,
+    1000000,
+    106000,
+    940000
+   ],
+   [
+    72689,
+    999,
+    9999999,
+    999999,
+    9999999
+   ]
+  ],
+  "Referência Portfólio": [
+   [
+    "Mercado",
+    "Alvo",
+    "Objetivo",
+    "Fração"
+   ],
+   [
+    "Renda Fixa",
+    0.55,
+    "Reserva",
+    0.6
+   ],
+   [
+    "Renda Fixa",
+    0.55,
+    "Longo Prazo",
+    0.4
+   ],
+   [
+    "Renda Variável",
+    0.4,
+    "Crescimento",
+    0.5
+   ],
+   [
+    "Renda Variável",
+    0.4,
+    "Índice",
+    0.25
+   ],
+   [
+    "Renda Variável",
+    0.4,
+    "Swing",
+    0.25
+   ],
+   [
+    "Caixa BRL",
+    0.05,
+    "",
+    1
+   ]
+  ],
+  "Movimentações": [
+   [
+    "Data",
+    "Ativo",
+    "Operação",
+    "Quantidade",
+    "Preço",
+    "Valor Líquido R$",
+    "Corretora"
+   ],
+   [
+    45971,
+    "CDB FICT1",
+    "Compra",
+    1,
+    30000,
+    -30000,
+    "BTG"
+   ],
+   [
+    46027,
+    "ACAO1",
+    "Compra",
+    500,
+    40,
+    -20000,
+    "Avenue"
+   ],
+   [
+    46034,
+    "SWING3",
+    "Compra",
+    1000,
+    10,
+    -10000,
+    "BTG"
+   ],
+   [
+    46055,
+    "SWING1",
+    "Compra",
+    1000,
+    50,
+    -50000,
+    "BTG"
+   ],
+   [
+    46073,
+    "SWING3",
+    "Venda",
+    1000,
+    12,
+    12000,
+    "BTG"
+   ],
+   [
+    46083,
+    "SWING2",
+    "Compra",
+    800,
+    56.25,
+    -45000,
+    "BTG"
+   ],
+   [
+    46091,
+    "ETF FICT11",
+    "Venda",
+    200,
+    25,
+    5000,
+    "BTG"
+   ]
+  ],
+  "Cota Crescimento": [
+   [
+    "Data",
+    "Patrimônio Crescimento (R$)",
+    "Aporte/resgate na classe (R$)",
+    "Valor da cota (R$)"
+   ],
+   [
+    45961,
+    150000,
+    0,
+    100
+   ],
+   [
+    45989,
+    185000,
+    30000,
+    102
+   ],
+   [
+    46022,
+    172000,
+    -10000,
+    101
+   ],
+   [
+    46052,
+    195000,
+    20000,
+    104
+   ],
+   [
+    46080,
+    196000,
+    0,
+    104
+   ],
+   [
+    46097,
+    200000,
+    0,
+    110
+   ],
+   [
+    72689,
+    999999,
+    0,
+    999
+   ]
+  ],
+  "Fluxos Crescimento": [
+   [
+    "Data",
+    "Fluxo Crescimento (R$)",
+    "Tipo",
+    "Observações"
+   ],
+   [
+    45971,
+    30000,
+    "Aporte",
+    "aporte fictício"
+   ],
+   [
+    46006,
+    -10000,
+    "Resgate",
+    "resgate fictício"
+   ],
+   [
+    46034,
+    20000,
+    "Aporte",
+    "aporte fictício"
+   ]
+  ]
+ },
+ "bcb": {
+  "cdiMensal4391": [
+   {
+    "data": "01/10/2025",
+    "valor": "1.00"
+   },
+   {
+    "data": "01/11/2025",
+    "valor": "1.00"
+   },
+   {
+    "data": "01/12/2025",
+    "valor": "1.00"
+   },
+   {
+    "data": "01/01/2026",
+    "valor": "1.00"
+   },
+   {
+    "data": "01/02/2026",
+    "valor": "1.00"
+   },
+   {
+    "data": "01/03/2026",
+    "valor": "0.50"
+   }
+  ],
+  "ipcaMensal433": [
+   {
+    "data": "01/10/2025",
+    "valor": "0.40"
+   },
+   {
+    "data": "01/11/2025",
+    "valor": "0.50"
+   },
+   {
+    "data": "01/12/2025",
+    "valor": "0.50"
+   },
+   {
+    "data": "01/01/2026",
+    "valor": "0.40"
+   },
+   {
+    "data": "01/02/2026",
+    "valor": "0.30"
+   }
+  ],
+  "cdiDiario12": [
+   {
+    "data": "28/11/2025",
+    "valor": "1.00"
+   },
+   {
+    "data": "31/12/2025",
+    "valor": "1.00"
+   },
+   {
+    "data": "30/01/2026",
+    "valor": "1.00"
+   },
+   {
+    "data": "27/02/2026",
+    "valor": "1.00"
+   },
+   {
+    "data": "16/03/2026",
+    "valor": "0.50"
+   }
+  ]
+ }
+}
