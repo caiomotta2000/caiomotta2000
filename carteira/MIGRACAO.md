@@ -69,6 +69,21 @@ classe, então seria estimativa disfarçada. Funções puras
 `performanceResumo`/`riscoSerie`/`crescimentoPerformance` em
 `js/calculo.js`, testadas em `tests/carteira-performance.test.js`.
 
+## Cache-busting dos módulos (regra permanente)
+
+Em 29/12/2026, após o merge da aba Performance, o navegador do Caio
+carregou o `index.html` novo com o `js/calculo.js` antigo em cache e o
+painel quebrou (`performanceResumo is not a function`). Correção: os
+dois index referenciam os módulos com query de versão
+(`js/contrato.js?v=...`, `js/modelo.js?v=...`, `js/calculo.js?v=...`
+na oficial e `../js/*.js?v=...` na v1 congelada), para nunca misturar
+página nova com módulo velho.
+
+**Regra: toda entrega que alterar `carteira/js/*.js` deve subir a
+versão na query `?v=` dos dois index** (`carteira/index.html` e
+`carteira/v1/index.html`), com a mesma versão nos 6 scripts. O teste
+`tests/carteira-v2.test.js` trava a presença e a consistência da query.
+
 ## Fase 6 — conciliação de notas (só desenho, sem escrita)
 
 Não implementada. Desenho aprovado no plano: fila de notas do BTG com

@@ -90,14 +90,14 @@ test("v2 oficial tem 5 abas, mesmo login, módulos e link da v1 congelada", () =
   });
   assert.ok(v2.includes("accounts.google.com/gsi/client"));
   assert.ok(v2.includes("spreadsheets.readonly"));
-  assert.ok(v2.includes('<script src="js/contrato.js"></script>'));
-  assert.ok(v2.includes('<script src="js/modelo.js"></script>'));
-  assert.ok(v2.includes('<script src="js/calculo.js"></script>'));
+  assert.ok(v2.includes('<script src="js/contrato.js?v=20261229-2"></script>'));
+  assert.ok(v2.includes('<script src="js/modelo.js?v=20261229-2"></script>'));
+  assert.ok(v2.includes('<script src="js/calculo.js?v=20261229-2"></script>'));
   assert.ok(v2.includes("CarteiraCalculo.paridade"));
   assert.ok(v2.includes("<title>Painel da Carteira</title>"), "oficial sem sufixo v2");
   assert.ok(v2.includes('href="v1/"'), "oficial linka a v1 congelada");
   assert.ok(v1.includes('href="../"'), "v1 congelada linka de volta à oficial");
-  assert.ok(v1.includes('<script src="../js/calculo.js"></script>'));
+  assert.ok(v1.includes('<script src="../js/calculo.js?v=20261229-2"></script>'));
   assert.ok(redir.includes('url=../') && redir.includes('location.replace("../")'),
     "carteira/v2/ redireciona para a oficial");
 });
@@ -115,6 +115,19 @@ test("Fase 4: simulador, swing, caixa e IR estimado na v2", () => {
   assert.ok(v2.includes("Swing — lotes abertos"));
   assert.ok(v2.includes("IR do swing — estimativa"));
   assert.ok(v2.includes("Não é apuração oficial"));
+});
+
+test("cache-busting: módulos versionados e consistentes nos dois index", () => {
+  const versoes = (html, prefixo) => ["contrato", "modelo", "calculo"].map((m) => {
+    const re = new RegExp('<script src="' + prefixo + 'js/' + m + '\\.js\\?v=([^"]+)"></script>');
+    const achou = html.match(re);
+    assert.ok(achou, prefixo + "js/" + m + ".js com ?v= (sem query, cache mistura página nova com módulo velho)");
+    return achou[1];
+  });
+  const oficial = versoes(v2, "");
+  const congelada = versoes(v1, "\\.\\./");
+  assert.strictEqual(new Set(oficial.concat(congelada)).size, 1,
+    "mesma versão ?v= nos 6 scripts (oficial + v1 congelada)");
 });
 
 console.log("\n" + passed + " testes da v2 passaram");
