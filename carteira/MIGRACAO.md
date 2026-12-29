@@ -49,6 +49,26 @@ reverter o PR da virada. Nenhum dado é migrado, a planilha continua
 sendo a fonte da verdade e o painel não escreve nela. Manter a v1
 congelada por pelo menos um ciclo de fechamento antes de arquivar.
 
+## Pós-virada — aba Performance
+
+A pedido do Caio em 29/12/2026 ("faltou uma aba focada em performance"),
+a v2 ganhou a quinta aba **Performance** (Hoje, Carteira, Performance,
+Decisões, Histórico e IR): curva da cota base 100 com seletor de
+período contra CDI/Ibov/IPCA, tabela de retornos por período com ganho
+real e excesso vs. CDI, risco (drawdown com datas, volatilidade
+anualizada dos retornos mensais, retorno/vol, melhor/pior mês),
+heatmap de retorno mensal, bloco próprio do Crescimento (cota vs. CDI,
+patrimônio x capital investido, drawdown, fluxos) e comparativo
+total x Crescimento x CDI. Curva e retornos migraram do Histórico,
+que ficou com patrimônio x aportes, IR estimado e paridade.
+Nenhuma leitura nova da planilha: tudo reaproveita `retorno_mensal`,
+`curva_base100`, a cota diária da Rentabilidade e a série do
+Crescimento já lidas. Contribuição por classe/objetivo ficou fora de
+propósito — as abas não trazem histórico de posições/preços por
+classe, então seria estimativa disfarçada. Funções puras
+`performanceResumo`/`riscoSerie`/`crescimentoPerformance` em
+`js/calculo.js`, testadas em `tests/carteira-performance.test.js`.
+
 ## Fase 6 — conciliação de notas (só desenho, sem escrita)
 
 Não implementada. Desenho aprovado no plano: fila de notas do BTG com

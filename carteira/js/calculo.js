@@ -881,10 +881,262 @@ function testePainel() {
     return checks;
   }
 
+  /* ================= Performance (aba dedicada) =================
+   * Só reaproveita séries já lidas/calculadas: retorno_mensal e
+   * curva_base100 (D), cota diária da Rentabilidade (modelo) e a série
+   * diária do Crescimento (crescimentoResumo). Nenhuma leitura nova. */
+
+  /* Períodos que a série mensal sustenta, a partir do último mês com
+   * retorno. "ano" = janeiro do ano do último mês até ele; "tudo" =
+   * primeiro mês com retorno até o último. */
+  function periodosPerformance(retornoMensal) {
+    var rm = (retornoMensal || []).filter(function (r) { return r && r.mes; });
+    if (!rm.length) return [];
+    var ate = rm[rm.length - 1].mes, primeiro = rm[0].mes;
+    var out = [];
+    [1, 3, 6, 12].forEach(function (n) {
+      if (rm.length >= n) {
+        out.push({ id: n + "m", label: n + "M",
+          de: rm[rm.length - n].mes, ate: ate, meses: n });
+      }
+    });
+    var deAno = ate.slice(0, 4) + "-01";
+    if (deAno >= primeiro) {
+      out.push({ id: "ano", label: "Ano", de: deAno, ate: ate,
+        meses: rm.filter(function (r) { return r.mes >= deAno; }).length });
+    }
+    out.push({ id: "tudo", label: "Tudo", de: primeiro, ate: ate,
+      meses: rm.length });
+    return out;
+  }
+
+  /* Risco de uma série de cota: drawdown máximo/atual com datas do pico e
+   * do vale, volatilidade anualizada dos retornos mensais (desvio-padrão
+   * amostral x raiz de 12, só com 3+ meses) e retorno anualizado /
+   * volatilidade. pontos: [{data, valor}], retornos: [{mes, valor}] em %. */
+  function riscoSerie(pontos, retornos) {
+    var pts = (pontos || []).filter(function (p) {
+      return p && p.valor > 0;
+    });
+    var pico = null, maxDD = null, atualDD = null;
+    pts.forEach(function (p) {
+      if (!pico || p.valor >= pico.valor) pico = p;
+      var dd = (p.valor / pico.valor - 1) * 100;
+      atualDD = { pct: dd, picoData: pico.data, data: p.data };
+      if (!maxDD || dd < maxDD.pct) {
+        maxDD = { pct: dd, picoData: pico.data, valeData: p.data };
+      }
+    });
+    var rs = (retornos || []).map(function (r) { return r.valor; })
+      .filter(function (v) { return typeof v === "number" && isFinite(v); });
+    var vol = null, retAnualizado = null, retVol = null;
+    if (rs.length >= 3) {
+      var media = rs.reduce(function (s, v) { return s + v; }, 0) / rs.length;
+      var variancia = rs.reduce(function (s, v) {
+        return s + (v - media) * (v - media);
+      }, 0) / (rs.length - 1);
+      vol = Math.sqrt(variancia) * Math.sqrt(12);
+      var composto = rs.reduce(function (f, v) {
+        return f * (1 + v / 100);
+      }, 1);
+      retAnualizado = (Math.pow(composto, 12 / rs.length) - 1) * 100;
+      retVol = vol > 0 ? retAnualizado / vol : null;
+    }
+    var melhor = null, pior = null;
+    (retornos || []).forEach(function (r) {
+      if (!melhor || r.valor > melhor.valor) melhor = r;
+      if (!pior || r.valor < pior.valor) pior = r;
+    });
+    return { drawdownMaximo: maxDD, drawdownAtual: atualDD,
+      volatilidadeAnualizada: vol, retornoAnualizado: retAnualizado,
+      retornoVolatilidade: retVol, mesesVol: rs.length,
+      melhorMes: melhor, piorMes: pior };
+  }
+
+  function renormalizar(pontos, chaves) {
+    var bases = {};
+    chaves.forEach(function (k) {
+      var p = pontos.filter(function (x) { return x[k] != null; })[0];
+      bases[k] = p ? p[k] : null;
+    });
+    return pontos.map(function (p) {
+      var o = { mes: p.mes, data: p.data };
+      chaves.forEach(function (k) {
+        o[k] = (p[k] != null && bases[k]) ? p[k] / bases[k] * 100 : null;
+      });
+      return o;
+    });
+  }
+
+  /* Crescimento num período [de, ate] em meses: retorno da cota própria
+   * contra CDI/Ibov da própria série diária, curva mensal base 100,
+   * patrimônio x capital investido, drawdown e fluxos do período.
+   * Devolve null se a série não alcança o período. */
+  function crescimentoPerformance(cresc, de, ate) {
+    if (!cresc || !cresc.dias || !cresc.dias.length) return null;
+    var dias = cresc.dias.filter(function (x) { return x.cota > 0; });
+    var dentro = dias.filter(function (x) {
+      var m = x.data.slice(0, 7);
+      return m >= de && m <= ate;
+    });
+    if (!dentro.length) return null;
+    var antes = dias.filter(function (x) { return x.data.slice(0, 7) < de; });
+    var base = antes.length ? antes[antes.length - 1] : dentro[0];
+    var fim = dentro[dentro.length - 1];
+    var temCdi = cresc.cdi != null;
+    var retorno = (fim.cota / base.cota - 1) * 100;
+    var cdi = temCdi && base.cdiFator
+      ? (fim.cdiFator / base.cdiFator - 1) * 100 : null;
+    var ibov = (base.ibov && fim.ibov)
+      ? (fim.ibov / base.ibov - 1) * 100 : null;
+
+    // Curva em fechamentos mensais (base + fim de cada mês do período).
+    var porMes = {};
+    dentro.forEach(function (x) { porMes[x.data.slice(0, 7)] = x; });
+    var pontos = [base].concat(Object.keys(porMes).sort().map(function (m) {
+      return porMes[m];
+    })).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    var curva = renormalizar(pontos.map(function (x) {
+      return { mes: x.data.slice(0, 7), data: x.data, cota: x.cota,
+        cdi: temCdi ? x.cdiFator : null, ibov: x.ibov || null };
+    }), ["cota", "cdi", "ibov"]);
+    var patrimonioCapital = pontos.map(function (x) {
+      return { mes: x.data.slice(0, 7), data: x.data,
+        patrimonio: x.patrimonio, capital: x.capital };
+    });
+
+    // Retornos mensais da cota (fechamento contra fechamento anterior,
+    // incluindo o mês-base) para a volatilidade.
+    var fechamentos = {};
+    dias.forEach(function (x) { fechamentos[x.data.slice(0, 7)] = x; });
+    var mesesFech = Object.keys(fechamentos).sort();
+    var retMensais = [];
+    mesesFech.forEach(function (m, i) {
+      if (i === 0 || m < de || m > ate) return;
+      var ant = fechamentos[mesesFech[i - 1]];
+      if (ant && ant.cota > 0) {
+        retMensais.push({ mes: m,
+          valor: (fechamentos[m].cota / ant.cota - 1) * 100 });
+      }
+    });
+    var risco = riscoSerie([base].concat(dentro).map(function (x) {
+      return { data: x.data, valor: x.cota };
+    }), retMensais);
+
+    var fluxos = (cresc.fluxos || []).filter(function (f) {
+      var m = f.data.slice(0, 7);
+      return m >= de && m <= ate;
+    });
+    return {
+      de: de, ate: ate, desde: base.data.slice(0, 7),
+      baseData: base.data, fimData: fim.data,
+      retorno: retorno, cdi: cdi, ibov: ibov,
+      excessoCdi: cdi == null ? null : retorno - cdi,
+      curva: curva, patrimonioCapital: patrimonioCapital,
+      patrimonio: fim.patrimonio, capital: fim.capital,
+      lucroVsCapital: fim.patrimonio - fim.capital,
+      risco: risco, retornosMensais: retMensais,
+      fluxos: {
+        aportes: fluxos.filter(function (f) { return f.valor > 0; })
+          .reduce(function (s, f) { return s + f.valor; }, 0),
+        resgates: Math.abs(fluxos.filter(function (f) { return f.valor < 0; })
+          .reduce(function (s, f) { return s + f.valor; }, 0)),
+        liquido: fluxos.reduce(function (s, f) { return s + f.valor; }, 0),
+        lista: fluxos.slice().reverse()
+      }
+    };
+  }
+
+  /* Aba Performance inteira, a partir do que já foi lido/calculado.
+   * Contribuição por classe/objetivo NÃO entra: as abas trazem posição
+   * atual e movimentações, mas não o histórico de posições/preços por
+   * classe — sem isso, contribuição no período seria estimativa. */
+  function performanceResumo(D, modelo, cresc, periodoId) {
+    var rm = D.retorno_mensal || [];
+    var periodos = periodosPerformance(rm);
+    if (!periodos.length) return null;
+    var sel = periodos.filter(function (p) { return p.id === periodoId; })[0] ||
+      periodos[periodos.length - 1];
+    var ultimoMes = rm[rm.length - 1].mes;
+
+    function linha(rotulo, de, ate, selecionado) {
+      var r = periodoResumo(D, de, ate);
+      return { rotulo: rotulo, de: de, ate: ate, meses: r.meses,
+        carteira: r.carteira, cdi: r.cdi, ibov: r.ibov, ipca: r.ipca,
+        ipcaAte: r.ipcaAte, ganhoReal: r.ganhoReal,
+        excessoCdi: (r.carteira == null || r.cdi == null)
+          ? null : r.carteira - r.cdi,
+        selecionado: !!selecionado };
+    }
+    var candidatos = [
+      { rotulo: "Selecionado (" + sel.label + ")", de: sel.de, ate: sel.ate, sel: true },
+      { rotulo: "Mês atual", de: ultimoMes, ate: ultimoMes },
+      { rotulo: "Ano", de: ultimoMes.slice(0, 4) + "-01", ate: ultimoMes },
+      { rotulo: "12 meses", de: addMes(ultimoMes, -11), ate: ultimoMes },
+      { rotulo: "Desde o início", de: rm[0].mes, ate: ultimoMes }
+    ].filter(function (c) { return c.de >= rm[0].mes; });
+    var vistos = {}, tabela = [];
+    candidatos.forEach(function (c) {
+      var k = c.de + "|" + c.ate;
+      if (vistos[k]) {
+        if (c.sel) vistos[k].selecionado = true;
+        return;
+      }
+      var l = linha(c.rotulo, c.de, c.ate, c.sel);
+      vistos[k] = l; tabela.push(l);
+    });
+
+    var curva = renormalizar((D.curva_base100 || []).filter(function (d) {
+      return d.mes >= addMes(sel.de, -1) && d.mes <= sel.ate;
+    }), ["carteira", "cdi", "ibov", "ipca"]);
+
+    var serieDiaria = ((modelo && modelo.rentabilidade) || [])
+      .filter(function (x) { return x.cota > 0 && x.data; });
+    var antes = serieDiaria.filter(function (x) {
+      return x.data.slice(0, 7) < sel.de;
+    });
+    var dentro = serieDiaria.filter(function (x) {
+      var m = x.data.slice(0, 7);
+      return m >= sel.de && m <= sel.ate;
+    });
+    var pontosRisco = (antes.length ? [antes[antes.length - 1]] : [])
+      .concat(dentro).map(function (x) {
+        return { data: x.data, valor: x.cota };
+      });
+    var risco = riscoSerie(pontosRisco, rm.filter(function (r) {
+      return r.mes >= sel.de && r.mes <= sel.ate;
+    }).map(function (r) { return { mes: r.mes, valor: r.carteira }; }));
+
+    var crescSel = crescimentoPerformance(cresc, sel.de, sel.ate);
+    var comparacao = periodos.map(function (p) {
+      var tot = periodoResumo(D, p.de, p.ate);
+      var cr = crescimentoPerformance(cresc, p.de, p.ate);
+      // Só períodos comuns: Crescimento precisa de base anterior ao
+      // período (ou ser o "tudo", cuja base é o início da série dele).
+      var comum = cr && (cr.desde < p.de || p.id === "tudo");
+      return { id: p.id, label: p.label, de: p.de, ate: p.ate,
+        total: tot.carteira, cdi: tot.cdi,
+        crescimento: comum ? cr.retorno : null,
+        crescimentoDesde: cr ? cr.desde : null };
+    });
+
+    return {
+      periodos: periodos, selecionado: sel,
+      total: { curva: curva, tabela: tabela, risco: risco,
+        mensal: rm, anual: D.retorno_anual || [] },
+      crescimento: crescSel,
+      comparacao: comparacao,
+      contribuicao: null
+    };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
-    swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade };
+    swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade,
+    periodosPerformance: periodosPerformance, riscoSerie: riscoSerie,
+    crescimentoPerformance: crescimentoPerformance,
+    performanceResumo: performanceResumo };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

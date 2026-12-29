@@ -63,6 +63,28 @@
   .btn:active{transform:scale(.96)}
   svg{width:100%;height:auto;display:block}
   .demo{background:#fff3cd;color:#664d03;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px}
+  nav button{font-size:12px;line-height:1.15;letter-spacing:-.01em;padding-inline:2px}
+  button:focus-visible,tr[data-ativo]:focus-visible,input:focus-visible{
+    outline:2px solid var(--acc);outline-offset:2px}
+  .seg{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px}
+  .seg button{flex:1;min-width:52px;border:1px solid var(--line);background:var(--card);
+    color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:9px 4px;
+    border-radius:99px;cursor:pointer;transition:transform .35s var(--spring),background .2s,color .2s}
+  .seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+  .seg button:active{transform:scale(.96)}
+  @media (prefers-reduced-motion:reduce){.seg button,nav button{transition:none}}
+  .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scrollx table{min-width:520px}
+  table caption{text-align:left;color:var(--mut);font-size:13px;padding:0 0 8px}
+  tr.sel td{font-weight:700}
+  .heat{min-width:640px}
+  .heat th,.heat td{text-align:center;padding:7px 3px;font-size:12.5px}
+  .heat th:first-child,.heat td:first-child{text-align:left;font-weight:700}
+  .heat td.ano{font-weight:700}
+  .cresc{border-left:4px solid #7d9b76}
+  .chart-leitura{min-height:20px;color:var(--mut);font-size:13px;margin:6px 0 0}
+  .legenda{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:13px;margin:8px 0 0}
+  .legenda i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 </style>
 </head>
 <body>
@@ -81,12 +103,14 @@
 <main id="app" hidden>
   <section id="tab-hoje" aria-label="Hoje"></section>
   <section id="tab-carteira" aria-label="Carteira" hidden></section>
+  <section id="tab-performance" aria-label="Performance" hidden></section>
   <section id="tab-decisoes" aria-label="Decisões" hidden></section>
   <section id="tab-historico" aria-label="Histórico e IR" hidden></section>
 </main>
 <nav id="nav" hidden aria-label="Seções">
   <button type="button" data-tab="hoje" aria-selected="true">Hoje</button>
   <button type="button" data-tab="carteira" aria-selected="false">Carteira</button>
+  <button type="button" data-tab="performance" aria-selected="false">Performance</button>
   <button type="button" data-tab="decisoes" aria-selected="false">Decisões</button>
   <button type="button" data-tab="historico" aria-selected="false">Histórico e IR</button>
 </nav>
@@ -351,44 +375,279 @@
     if (window.__v2Decisoes) window.__v2Decisoes();
   }
 
-  function curvaSvg() {
-    var cb = D.curva_base100 || [];
-    if (cb.length < 2) return "";
-    var series = [["carteira", "var(--ink)"], ["cdi", "#8a94a6"],
-      ["ibov", "#c08a3e"], ["ipca", "#7d9b76"]];
+  /* ---------- Performance ---------- */
+  var PERF_PERIODO = "tudo";
+  var CORES = { carteira: "var(--ink)", cota: "#7d9b76", cdi: "#8a94a6",
+    ibov: "#c08a3e", ipca: "#7d9b76", patrimonio: "var(--ink)",
+    capital: "#8a94a6", crescimento: "#7d9b76", total: "var(--ink)" };
+
+  /* Gráfico de linhas genérico com leitura por toque/hover: cada ponto
+   * vira uma faixa invisível clicável que escreve os valores do ponto
+   * no elemento de leitura indicado. */
+  function graficoSvg(pontos, series, leituraId, formatar, rotulo) {
+    if (!pontos || pontos.length < 2) return "";
     var vals = [];
     series.forEach(function (s) {
-      cb.forEach(function (d) { if (d[s[0]] != null) vals.push(d[s[0]]); });
+      pontos.forEach(function (d) { if (d[s.chave] != null) vals.push(d[s.chave]); });
     });
+    if (!vals.length) return "";
     var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
     var W = 720, H = 220, P = 24;
-    function xy(i, v) {
-      return (P + i * (W - 2 * P) / (cb.length - 1)).toFixed(1) + "," +
-        (H - P - (v - min) / (max - min || 1) * (H - 2 * P)).toFixed(1);
+    function x(i) { return P + i * (W - 2 * P) / (pontos.length - 1); }
+    function y(v) { return H - P - (v - min) / (max - min || 1) * (H - 2 * P); }
+    var linhas = series.map(function (s) {
+      var pts = pontos.map(function (d, i) {
+        return d[s.chave] == null ? null
+          : x(i).toFixed(1) + "," + y(d[s.chave]).toFixed(1);
+      }).filter(Boolean).join(" ");
+      return '<polyline fill="none" stroke="' + CORES[s.chave] +
+        '" stroke-width="2.5" points="' + pts + '"/>';
+    }).join("");
+    var faixa = (W - 2 * P) / Math.max(pontos.length - 1, 1);
+    var alvos = pontos.map(function (d, i) {
+      var texto = (d.data ? dm(d.data) : esc(d.mes)) + " · " + series
+        .filter(function (s) { return d[s.chave] != null; })
+        .map(function (s) { return s.nome + " " + formatar(d[s.chave]); })
+        .join(" · ");
+      return '<rect x="' + (x(i) - faixa / 2).toFixed(1) + '" y="0" width="' +
+        faixa.toFixed(1) + '" height="' + H + '" fill="transparent" ' +
+        'data-leitura="' + esc(texto) + '"><title>' + esc(texto) +
+        "</title></rect>";
+    }).join("");
+    var legenda = '<p class="legenda">' + series.map(function (s) {
+      return '<span><i style="background:' + CORES[s.chave] + '"></i>' +
+        esc(s.nome) + "</span>";
+    }).join("") + "</p>";
+    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' +
+      esc(rotulo) + '">' + linhas + alvos + "</svg>" + legenda +
+      '<p class="chart-leitura" id="' + leituraId +
+      '" aria-live="polite">Toque num ponto do gráfico para ver os valores.</p>';
+  }
+  function ligarLeitura(raiz) {
+    Array.prototype.forEach.call(raiz.querySelectorAll("rect[data-leitura]"),
+      function (r) {
+        function mostrar() {
+          var svg = r.closest("svg");
+          var leitura = svg && svg.parentElement.querySelector(".chart-leitura");
+          if (leitura) leitura.textContent = r.dataset.leitura;
+        }
+        r.addEventListener("click", mostrar);
+        r.addEventListener("mouseenter", mostrar);
+      });
+  }
+  function fmtBase100(v) { return num(v, 1); }
+  function mesRotulo(m) {
+    var nomes = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago",
+      "set", "out", "nov", "dez"];
+    var p = String(m).split("-");
+    return nomes[+p[1] - 1] + "/" + p[0].slice(2);
+  }
+
+  function heatmapMensal(mensal, anual) {
+    if (!mensal || !mensal.length) return "";
+    var porAno = {}, anos = [];
+    mensal.forEach(function (r) {
+      var ano = r.mes.slice(0, 4);
+      if (!porAno[ano]) { porAno[ano] = {}; anos.push(ano); }
+      porAno[ano][+r.mes.slice(5, 7)] = r.carteira;
+    });
+    var anualPorAno = {};
+    (anual || []).forEach(function (r) {
+      anualPorAno[String(r.ano).slice(0, 4)] = r.carteira;
+    });
+    var cab = "<tr><th scope='col'>Ano</th>" +
+      ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set",
+       "Out", "Nov", "Dez"].map(function (m) {
+        return "<th scope='col'>" + m + "</th>";
+      }).join("") + "<th scope='col'>Ano</th></tr>";
+    var linhas = anos.slice().reverse().map(function (ano) {
+      var celulas = "";
+      for (var m = 1; m <= 12; m++) {
+        var v = porAno[ano][m];
+        if (v == null) { celulas += "<td class='mut'>—</td>"; continue; }
+        var forca = Math.min(Math.abs(v) / 4, 1) * 55;
+        var cor = v >= 0 ? "var(--good)" : "var(--bad)";
+        celulas += '<td style="background:color-mix(in srgb,' + cor + " " +
+          forca.toFixed(0) + '%,var(--card))">' + pct(v) + "</td>";
+      }
+      var va = anualPorAno[ano];
+      return "<tr><th scope='row'>" + esc(ano) + "</th>" + celulas +
+        "<td class='ano " + (va == null ? "" : cls(va)) + "'>" +
+        (va == null ? "—" : pct(va)) + "</td></tr>";
+    }).join("");
+    return '<div class="scrollx"><table class="heat">' +
+      "<caption>Retorno mensal da carteira; coluna Ano = retorno do ano " +
+      "(parcial no ano corrente).</caption><thead>" + cab +
+      "</thead><tbody>" + linhas + "</tbody></table></div>";
+  }
+
+  function riscoHtml(risco, rotuloPeriodo) {
+    if (!risco || !risco.drawdownMaximo) return "";
+    var dd = risco.drawdownMaximo, atual = risco.drawdownAtual;
+    var itens =
+      '<div class="kpi"><b class="neg">' + pct(dd.pct) + "</b><span>Drawdown máximo (" +
+      esc(rotuloPeriodo) + ") · pico " + dm(dd.picoData) + " → vale " +
+      dm(dd.valeData) + "</span></div>" +
+      '<div class="kpi"><b class="' + cls(atual.pct) + '">' + pct(atual.pct) +
+      "</b><span>Drawdown atual (desde " + dm(atual.picoData) + ")</span></div>";
+    if (risco.volatilidadeAnualizada != null) {
+      itens += '<div class="kpi"><b>' + num(risco.volatilidadeAnualizada, 1) +
+        "%</b><span>Volatilidade anualizada</span></div>" +
+        '<div class="kpi"><b>' + num(risco.retornoVolatilidade, 2) +
+        "</b><span>Retorno anualizado / volatilidade</span></div>";
     }
-    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Curva base 100">' +
-      series.map(function (s) {
-        var pts = cb.map(function (d, i) {
-          return d[s[0]] == null ? null : xy(i, d[s[0]]);
-        }).filter(Boolean).join(" ");
-        return '<polyline fill="none" stroke="' + s[1] +
-          '" stroke-width="2.5" points="' + pts + '"/>';
-      }).join("") + "</svg>" +
-      '<p class="mut">Carteira, CDI, Ibov e IPCA · base 100 em ' +
-      esc(cb[0].mes) + ".</p>";
+    if (risco.melhorMes && risco.piorMes) {
+      itens += '<div class="kpi"><b class="pos">' + pct(risco.melhorMes.valor, 2) +
+        "</b><span>Melhor mês · " + mesRotulo(risco.melhorMes.mes) + "</span></div>" +
+        '<div class="kpi"><b class="neg">' + pct(risco.piorMes.valor, 2) +
+        "</b><span>Pior mês · " + mesRotulo(risco.piorMes.mes) + "</span></div>";
+    }
+    return '<div class="grid">' + itens + "</div>" +
+      '<p class="mut">Volatilidade: desvio-padrão dos retornos mensais × ' +
+      "√12 (" + risco.mesesVol + " meses no período); retorno/vol usa o " +
+      "retorno composto anualizado do período.</p>";
+  }
+
+  function renderPerformance() {
+    var P = window.CarteiraCalculo.performanceResumo(
+      D, MODELO, CRESC, PERF_PERIODO);
+    var el = $("tab-performance");
+    if (!P) {
+      el.innerHTML = '<div class="card"><h2>Performance</h2>' +
+        '<p class="mut">Sem série mensal de rentabilidade para mostrar.</p></div>';
+      return;
+    }
+    PERF_PERIODO = P.selecionado.id;
+    var sel = P.selecionado;
+    var seg = '<div class="seg" role="group" aria-label="Período">' +
+      P.periodos.map(function (p) {
+        return '<button type="button" data-periodo="' + p.id +
+          '" aria-pressed="' + (p.id === sel.id ? "true" : "false") + '">' +
+          esc(p.label) + "</button>";
+      }).join("") + "</div>";
+
+    var tabela = P.total.tabela.map(function (l) {
+      function cel(v, d) {
+        return v == null ? "<td>—</td>"
+          : '<td class="' + cls(v) + '">' + pct(v, d == null ? 2 : d) + "</td>";
+      }
+      return '<tr' + (l.selecionado ? ' class="sel"' : "") + "><td>" +
+        esc(l.rotulo) + '<br><small class="mut">' + mesRotulo(l.de) + "–" +
+        mesRotulo(l.ate) + "</small></td>" + cel(l.carteira) + cel(l.cdi) +
+        cel(l.ibov) + cel(l.ipca) + cel(l.ganhoReal) + cel(l.excessoCdi) +
+        "</tr>";
+    }).join("");
+    var ipcaNota = P.total.tabela.some(function (l) {
+      return l.ipcaAte && l.ipcaAte < l.ate;
+    }) ? '<p class="mut">IPCA e ganho real só até o último mês publicado ' +
+      "pelo IBGE; meses sem IPCA ficam fora dessas duas colunas.</p>" : "";
+
+    var crescHtml = "";
+    if (P.crescimento) {
+      var C = P.crescimento;
+      var fluxosLista = C.fluxos.lista.slice(0, 6).map(function (f) {
+        return "<tr><td>" + dm(f.data) + "</td><td>" + esc(f.tipo || "Fluxo") +
+          '</td><td class="' + cls(f.valor) + '">' + sMoney(f.valor) +
+          "</td></tr>";
+      }).join("");
+      crescHtml =
+        '<div class="card cresc"><h2>Crescimento — performance própria</h2>' +
+        '<div class="grid">' +
+        '<div class="kpi"><b class="' + cls(C.retorno) + '">' + pct(C.retorno, 2) +
+        "</b><span>Cota no período (" + esc(sel.label) + ")</span></div>" +
+        (C.cdi != null ? '<div class="kpi"><b>' + pct(C.cdi, 2) +
+          "</b><span>CDI no mesmo período</span></div>" +
+          '<div class="kpi"><b class="' + cls(C.excessoCdi) + '">' +
+          pct(C.excessoCdi, 2) + "</b><span>Excesso vs. CDI (p.p.)</span></div>" : "") +
+        '<div class="kpi"><b>' + money(C.patrimonio) +
+        "</b><span>Patrimônio Crescimento</span></div>" +
+        '<div class="kpi"><b>' + money(C.capital) +
+        "</b><span>Capital investido</span></div>" +
+        '<div class="kpi"><b class="' + cls(C.lucroVsCapital) + '">' +
+        sMoney(C.lucroVsCapital) + "</b><span>Acima do capital investido</span></div>" +
+        "</div>" +
+        "<h3>Cota base 100</h3>" +
+        graficoSvg(C.curva, [
+          { chave: "cota", nome: "Crescimento" },
+          { chave: "cdi", nome: "CDI" }, { chave: "ibov", nome: "Ibov" }
+        ], "leitura-cresc", fmtBase100, "Cota do Crescimento base 100") +
+        "<h3>Patrimônio x capital investido</h3>" +
+        '<div class="money">' + graficoSvg(C.patrimonioCapital, [
+          { chave: "patrimonio", nome: "Patrimônio" },
+          { chave: "capital", nome: "Capital investido" }
+        ], "leitura-cresc-cap", function (v) { return brl(v); },
+          "Patrimônio do Crescimento contra capital investido") + "</div>" +
+        "<h3>Risco do Crescimento</h3>" + riscoHtml(C.risco, sel.label) +
+        "<h3>Fluxos no período</h3><p>Aportes " + money(C.fluxos.aportes) +
+        " · resgates " + money(C.fluxos.resgates) + " · líquido <b class='" +
+        cls(C.fluxos.liquido) + "'>" + sMoney(C.fluxos.liquido) + "</b></p>" +
+        (fluxosLista ? "<table><thead><tr><th>Data</th><th>Tipo</th>" +
+          "<th>Valor</th></tr></thead><tbody>" + fluxosLista +
+          "</tbody></table>" : '<p class="mut">Sem aportes/resgates no período.</p>') +
+        "</div>";
+    } else {
+      crescHtml = '<div class="card cresc"><h2>Crescimento — performance própria</h2>' +
+        '<p class="mut">Sem série da cota do Crescimento neste período.</p></div>';
+    }
+
+    var comparacao = P.comparacao.map(function (c) {
+      function cel(v) {
+        return v == null ? "<td>—</td>"
+          : '<td class="' + cls(v) + '">' + pct(v, 2) + "</td>";
+      }
+      return "<tr><td>" + esc(c.label) + '<br><small class="mut">' +
+        mesRotulo(c.de) + "–" + mesRotulo(c.ate) + "</small></td>" +
+        cel(c.total) + cel(c.crescimento) + cel(c.cdi) + "</tr>";
+    }).join("");
+
+    el.innerHTML = seg +
+      '<div class="card"><h2>Carteira total — curva da cota (base 100)</h2>' +
+      graficoSvg(P.total.curva, [
+        { chave: "carteira", nome: "Carteira" }, { chave: "cdi", nome: "CDI" },
+        { chave: "ibov", nome: "Ibov" }, { chave: "ipca", nome: "IPCA" }
+      ], "leitura-total", fmtBase100, "Curva da cota da carteira base 100") +
+      '<p class="mut">Fechamentos mensais, renormalizado para 100 no início ' +
+      "do período selecionado (" + mesRotulo(sel.de) + "–" +
+      mesRotulo(sel.ate) + ").</p></div>" +
+      '<div class="card"><h2>Retornos por período</h2><div class="scrollx">' +
+      "<table><caption>Carteira contra CDI, Ibovespa e IPCA; excesso em " +
+      "pontos percentuais.</caption><thead><tr><th scope='col'>Período</th>" +
+      "<th scope='col'>Carteira</th><th scope='col'>CDI</th>" +
+      "<th scope='col'>Ibov</th><th scope='col'>IPCA</th>" +
+      "<th scope='col'>Ganho real</th><th scope='col'>Excesso vs. CDI</th>" +
+      "</tr></thead><tbody>" + tabela + "</tbody></table></div>" +
+      ipcaNota + "</div>" +
+      '<div class="card"><h2>Risco — carteira total</h2>' +
+      riscoHtml(P.total.risco, sel.label) + "</div>" +
+      '<div class="card"><h2>Retorno mensal</h2>' +
+      heatmapMensal(P.total.mensal, P.total.anual) + "</div>" +
+      crescHtml +
+      '<div class="card"><h2>Comparativo: total x Crescimento x CDI</h2>' +
+      '<div class="scrollx"><table><caption>Mesmos períodos para os três; ' +
+      "Crescimento só entra onde a série dele cobre o período.</caption>" +
+      "<thead><tr><th scope='col'>Período</th><th scope='col'>Carteira total</th>" +
+      "<th scope='col'>Crescimento</th><th scope='col'>CDI</th></tr></thead>" +
+      "<tbody>" + comparacao + "</tbody></table></div>" +
+      '<p class="mut">Contribuição por classe/objetivo não entra: as abas ' +
+      "trazem a posição atual e as movimentações, mas não o histórico de " +
+      "posições e preços por classe — sem isso, seria estimativa disfarçada.</p></div>";
+
+    Array.prototype.forEach.call(el.querySelectorAll("button[data-periodo]"),
+      function (b) {
+        b.addEventListener("click", function () {
+          PERF_PERIODO = b.dataset.periodo;
+          renderPerformance();
+          var novo = el.querySelector(
+            'button[data-periodo="' + PERF_PERIODO + '"]');
+          if (novo) novo.focus();
+        });
+      });
+    ligarLeitura(el);
   }
 
   function renderHistorico() {
-    var mensal = (D.retorno_mensal || []).slice().reverse().map(function (r) {
-      return "<tr><td>" + esc(r.mes) + '</td><td class="' + cls(r.carteira) +
-        '">' + pct(r.carteira, 2) + "</td><td>" + pct(r.cdi, 2) + "</td><td>" +
-        (r.ipca == null ? "—" : pct(r.ipca, 2)) + "</td></tr>";
-    }).join("");
-    var anual = (D.retorno_anual || []).map(function (r) {
-      return "<tr><td>" + esc(r.ano) + '</td><td class="' + cls(r.carteira) +
-        '">' + pct(r.carteira) + "</td><td>" + pct(r.cdi) + "</td><td>" +
-        pct(r.ibov) + "</td></tr>";
-    }).join("");
+    var pva = D.patrimonio_vs_aportes || [];
+    var ultimoPva = pva[pva.length - 1];
     var checks = window.CarteiraCalculo.paridade(D, MODELO, DIARIO, CRESC);
     var divergentes = checks.filter(function (c) { return !c.ok; });
     var paridade = checks.map(function (c) {
@@ -397,13 +656,21 @@
         (c.ok ? "ok" : "neg") + '">' + (c.ok ? "ok" : "DIVERGE") + "</td></tr>";
     }).join("");
     $("tab-historico").innerHTML =
-      '<div class="card"><h2>Curva base 100</h2>' + curvaSvg() + "</div>" +
-      '<div class="card"><h2>Retorno anual</h2><table><thead><tr><th>Ano</th>' +
-      "<th>Carteira</th><th>CDI</th><th>Ibov</th></tr></thead><tbody>" + anual +
-      "</tbody></table></div>" +
-      '<div class="card"><h2>Retorno mensal</h2><table><thead><tr><th>Mês</th>' +
-      "<th>Carteira</th><th>CDI</th><th>IPCA</th></tr></thead><tbody>" + mensal +
-      "</tbody></table></div>" +
+      '<div class="card"><h2>Patrimônio x total aportado</h2>' +
+      (pva.length >= 2
+        ? '<div class="money">' + graficoSvg(pva, [
+            { chave: "patrimonio", nome: "Patrimônio" },
+            { chave: "aportes", nome: "Total aportado" }
+          ], "leitura-pva", function (v) { return brl(v); },
+            "Patrimônio contra total aportado") + "</div>"
+        : "") +
+      (ultimoPva ? "<p>Patrimônio " + money(ultimoPva.patrimonio) +
+        " · aportado " + money(ultimoPva.aportes) + " · diferença <b class='" +
+        cls(ultimoPva.patrimonio - ultimoPva.aportes) + "'>" +
+        sMoney(ultimoPva.patrimonio - ultimoPva.aportes) + "</b> (" +
+        mesRotulo(ultimoPva.mes) + ").</p>" : "") +
+      '<p class="mut">Curva da cota, retornos mensais/anuais e risco ' +
+      "ficam na aba Performance.</p></div>" +
       '<div id="historico-ir"></div>' +
       '<div class="card"><h2>Paridade com a v1</h2><p class="' +
       (divergentes.length ? "neg" : "ok") + '">' +
@@ -412,12 +679,14 @@
         : "Todos os números conferem com o modelo independente.") +
       "</p><table><thead><tr><th>Número</th><th>v1</th><th>Modelo</th><th></th>" +
       "</tr></thead><tbody>" + paridade + "</tbody></table></div>";
+    ligarLeitura($("tab-historico"));
     if (window.__v2HistoricoIr) window.__v2HistoricoIr();
   }
 
+
   function renderTudo() {
     $("asof").textContent = "Atualizado em " + D.asof;
-    renderHoje(); renderCarteira(); renderDecisoes(); renderHistorico();
+    renderHoje(); renderCarteira(); renderPerformance(); renderDecisoes(); renderHistorico();
     $("app").hidden = false; $("nav").hidden = false; gate.style.display = "none";
   }
 
@@ -515,7 +784,7 @@
       b.addEventListener("click", function () {
         Array.prototype.forEach.call(document.querySelectorAll("#nav button"),
           function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
-        ["hoje", "carteira", "decisoes", "historico"].forEach(function (t) {
+        ["hoje", "carteira", "performance", "decisoes", "historico"].forEach(function (t) {
           $("tab-" + t).hidden = t !== b.dataset.tab;
         });
         window.scrollTo({ top: 0, behavior: "smooth" });
