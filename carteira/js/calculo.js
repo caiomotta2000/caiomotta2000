@@ -1130,13 +1130,196 @@ function testePainel() {
     };
   }
 
+  /* ================= Upside (aba dedicada) =================
+   * Centro da aba: o preço-alvo real da Swing é o "Stop Gain".
+   *  - potencial por lote = Stop Gain vs. Preço Atual, em % e em R$
+   *    (Posição Final como quantidade; o R$ usa a conversão implícita
+   *    do lote — valor / (preço atual x quantidade) — para posição em
+   *    dólar não misturar moeda: potencial = valor x (alvo/atual - 1));
+   *  - downside idem até o "Stop Loss"; risco/retorno = upside R$
+   *    dividido pelo downside R$, nos lotes que têm os dois stops;
+   *  - "Ganho Esperado"/"Perda Esperada" da planilha entram como
+   *    conferência exibida ao lado do cálculo, com divergência
+   *    declarada quando passa de 2% — nada é escondido;
+   *  - complemento: upside capturado (lucro aberto % sobre o custo),
+   *    colchão (queda % que zera o ganho) e breakeven (alta % para
+   *    voltar ao custo), contribuição sobre o ganho bruto aberto e
+   *    referência "até a máxima de 52s" onde houver High52.
+   * Caixa fica fora dos rankings/placar (não tem upside), mas entra no
+   * patrimônio que define peso e o % do potencial total. Lote sem Stop
+   * Gain não ganha alvo inventado: a posição cai em "sem alvo". */
+  function upsideResumo(modelo) {
+    var todas = (modelo && modelo.posicoes) || [];
+    var patrimonio = todas.reduce(function (s, p) { return s + p.valor; }, 0);
+    var lotesAbertos = 0, lotesComAlvo = 0;
+    var posicoes = todas
+      .filter(function (p) { return p.classe !== "Caixa"; })
+      .map(function (p) {
+        var pot = null, potBase = 0, down = null, downBase = 0;
+        var rrUp = 0, rrDown = 0, temRR = false;
+        var max52 = null, max52Base = 0;
+        var ganhoPlan = null, perdaPlan = null, alvoPond = 0, alvoQtd = 0;
+        (p.lotes || []).forEach(function (l) {
+          lotesAbertos++;
+          if (l.ganhoEsperado != null)
+            ganhoPlan = (ganhoPlan || 0) + l.ganhoEsperado;
+          if (l.perdaEsperada != null)
+            perdaPlan = (perdaPlan || 0) + l.perdaEsperada;
+          if (!(l.precoAtual > 0)) return;
+          var qtd = l.posicaoFinal > 0 ? l.posicaoFinal
+            : (l.quantidade > 0 ? l.quantidade : null);
+          var base = l.valor > 0 ? l.valor
+            : (qtd > 0 ? l.precoAtual * qtd : 0);
+          if (!(base > 0)) return;
+          if (l.stopGain > 0) {
+            lotesComAlvo++;
+            pot = (pot || 0) + base * (l.stopGain / l.precoAtual - 1);
+            potBase += base;
+            if (qtd > 0) { alvoPond += l.stopGain * qtd; alvoQtd += qtd; }
+          }
+          if (l.stopLoss > 0) {
+            down = (down || 0) + base * (l.stopLoss / l.precoAtual - 1);
+            downBase += base;
+          }
+          if (l.stopGain > 0 && l.stopLoss > 0) {
+            temRR = true;
+            rrUp += base * (l.stopGain / l.precoAtual - 1);
+            rrDown += base * (l.stopLoss / l.precoAtual - 1);
+          }
+          if (l.high52 > 0) {
+            max52 = (max52 || 0) + base * (l.high52 / l.precoAtual - 1);
+            max52Base += base;
+          }
+        });
+        return {
+          ativo: p.ativo, classe: p.classe, objetivo: p.objetivo,
+          corretora: p.corretora, tipo: p.tipo, crescimento: !!p.crescimento,
+          valor: p.valor, entrada: p.entrada, lucro: p.lucro,
+          resultadoDia: p.resultadoDia,
+          peso: patrimonio > 0 ? p.valor / patrimonio * 100 : 0,
+          upsidePct: p.entrada > 0 ? p.lucro / p.entrada * 100 : null,
+          colchaoPct: p.lucro > 0 && p.valor > 0
+            ? p.lucro / p.valor * 100 : null,
+          breakevenPct: p.lucro < 0 && p.valor > 0
+            ? -p.lucro / p.valor * 100 : null,
+          potencialRs: pot,
+          potencialPct: pot != null && potBase > 0
+            ? pot / potBase * 100 : null,
+          stopGainMedio: alvoQtd > 0 ? alvoPond / alvoQtd : null,
+          downsideRs: down,
+          downsidePct: down != null && downBase > 0
+            ? down / downBase * 100 : null,
+          riscoRetorno: temRR && rrDown < 0 ? rrUp / -rrDown : null,
+          ateMaximaRs: max52,
+          ateMaximaPct: max52 != null && max52Base > 0
+            ? max52 / max52Base * 100 : null,
+          ganhoEsperadoPlanilha: ganhoPlan,
+          perdaEsperadaPlanilha: perdaPlan
+        };
+      });
+    var ganhoBruto = posicoes.reduce(function (s, p) {
+      return s + Math.max(p.lucro, 0);
+    }, 0);
+    var perdaBruta = posicoes.reduce(function (s, p) {
+      return s + Math.min(p.lucro, 0);
+    }, 0);
+    posicoes.forEach(function (p) {
+      p.contribuicaoPct = ganhoBruto > 0 ? p.lucro / ganhoBruto * 100 : null;
+    });
+    function grupo(lista) {
+      return { n: lista.length,
+        valor: lista.reduce(function (s, p) { return s + p.valor; }, 0),
+        entrada: lista.reduce(function (s, p) { return s + p.entrada; }, 0),
+        lucro: lista.reduce(function (s, p) { return s + p.lucro; }, 0) };
+    }
+    var ganhadoras = posicoes.filter(function (p) { return p.lucro > 0; });
+    var perdedoras = posicoes.filter(function (p) { return p.lucro < 0; });
+    var zeradas = posicoes.filter(function (p) { return p.lucro === 0; });
+    var topGanho = ganhadoras.slice()
+      .sort(function (a, b) { return b.lucro - a.lucro; }).slice(0, 5);
+    function agrupar(campo) {
+      var mapa = {}, ordem = [];
+      posicoes.forEach(function (p) {
+        var k = p[campo] || "—";
+        if (!mapa[k]) {
+          mapa[k] = { nome: k, n: 0, valor: 0, entrada: 0, lucro: 0,
+            potencialRs: null };
+          ordem.push(k);
+        }
+        mapa[k].n++; mapa[k].valor += p.valor;
+        mapa[k].entrada += p.entrada; mapa[k].lucro += p.lucro;
+        if (p.potencialRs != null)
+          mapa[k].potencialRs = (mapa[k].potencialRs || 0) + p.potencialRs;
+      });
+      return ordem.map(function (k) {
+        var g = mapa[k];
+        g.upsidePct = g.entrada > 0 ? g.lucro / g.entrada * 100 : null;
+        g.peso = patrimonio > 0 ? g.valor / patrimonio * 100 : 0;
+        return g;
+      }).sort(function (a, b) { return b.lucro - a.lucro; });
+    }
+    var comAlvo = posicoes.filter(function (p) {
+      return p.potencialRs != null;
+    });
+    var semAlvo = posicoes.filter(function (p) {
+      return p.potencialRs == null;
+    });
+    var potencialTotal = comAlvo.length
+      ? comAlvo.reduce(function (s, p) { return s + p.potencialRs; }, 0)
+      : null;
+    var ganhoPlanTotal = posicoes.some(function (p) {
+      return p.ganhoEsperadoPlanilha != null;
+    }) ? posicoes.reduce(function (s, p) {
+      return s + (p.ganhoEsperadoPlanilha || 0);
+    }, 0) : null;
+    var downsideTotal = posicoes.some(function (p) {
+      return p.downsideRs != null;
+    }) ? posicoes.reduce(function (s, p) {
+      return s + (p.downsideRs || 0);
+    }, 0) : null;
+    var perdaPlanTotal = posicoes.some(function (p) {
+      return p.perdaEsperadaPlanilha != null;
+    }) ? posicoes.reduce(function (s, p) {
+      return s + (p.perdaEsperadaPlanilha || 0);
+    }, 0) : null;
+    function divergencia(calculado, planilha) {
+      if (calculado == null || planilha == null || planilha === 0)
+        return null;
+      return (calculado / planilha - 1) * 100;
+    }
+    return {
+      patrimonio: patrimonio,
+      posicoes: posicoes,
+      ganhoBruto: ganhoBruto, perdaBruta: perdaBruta,
+      ganhoLiquido: ganhoBruto + perdaBruta,
+      concentracaoTop5: ganhoBruto > 0
+        ? topGanho.reduce(function (s, p) { return s + p.lucro; }, 0) /
+          ganhoBruto * 100 : null,
+      topGanho: topGanho,
+      placar: { ganhadoras: grupo(ganhadoras),
+        perdedoras: grupo(perdedoras), zeradas: grupo(zeradas) },
+      porClasse: agrupar("classe"), porObjetivo: agrupar("objetivo"),
+      temAlvo: !!(modelo && modelo.swingTemAlvo),
+      comAlvo: comAlvo, semAlvo: semAlvo,
+      lotesAbertos: lotesAbertos, lotesComAlvo: lotesComAlvo,
+      potencialTotalRs: potencialTotal,
+      potencialPctPatrimonio: potencialTotal != null && patrimonio > 0
+        ? potencialTotal / patrimonio * 100 : null,
+      downsideTotalRs: downsideTotal,
+      ganhoEsperadoPlanilha: ganhoPlanTotal,
+      perdaEsperadaPlanilha: perdaPlanTotal,
+      divergenciaGanhoPct: divergencia(potencialTotal, ganhoPlanTotal),
+      divergenciaPerdaPct: divergencia(downsideTotal, perdaPlanTotal)
+    };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
     swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade,
     periodosPerformance: periodosPerformance, riscoSerie: riscoSerie,
     crescimentoPerformance: crescimentoPerformance,
-    performanceResumo: performanceResumo };
+    performanceResumo: performanceResumo, upsideResumo: upsideResumo };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

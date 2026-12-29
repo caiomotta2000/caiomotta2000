@@ -77,10 +77,12 @@
     box-shadow:0 14px 36px rgb(0 0 0/.22),inset 0 1px 0 rgb(255 255 255/.25);z-index:50}
   nav .nav-ind{position:absolute;top:6px;bottom:6px;left:6px;border-radius:99px;
     background:var(--acc);transition:transform .45s var(--spring);z-index:0}
-  nav button{flex:1;border:0;background:transparent;color:var(--mut);font:inherit;
-    position:relative;z-index:1;font-size:12px;line-height:1.15;letter-spacing:-.01em;
-    font-weight:600;padding:10px 2px;border-radius:99px;cursor:pointer;
+  nav button{flex:1;min-width:0;border:0;background:transparent;color:var(--mut);font:inherit;
+    position:relative;z-index:1;font-size:11.5px;line-height:1.15;letter-spacing:-.02em;
+    font-weight:600;padding:11px 1px;border-radius:99px;cursor:pointer;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     transition:color .25s,transform .35s var(--spring)}
+  @media (max-width:420px){nav{left:8px;right:8px}nav button{font-size:11px}}
   nav button[aria-selected="true"]{color:var(--bg)}
   nav button:active{transform:scale(.94)}
   section[hidden]{display:none}
@@ -234,6 +236,7 @@
   <section id="tab-hoje" aria-label="Hoje"></section>
   <section id="tab-carteira" aria-label="Carteira" hidden></section>
   <section id="tab-performance" aria-label="Performance" hidden></section>
+  <section id="tab-upside" aria-label="Upside" hidden></section>
   <section id="tab-decisoes" aria-label="Decisões" hidden></section>
   <section id="tab-historico" aria-label="Histórico e IR" hidden></section>
 </main>
@@ -241,9 +244,10 @@
   <span class="nav-ind" id="nav-ind" aria-hidden="true"></span>
   <button type="button" data-tab="hoje" aria-selected="true">Hoje</button>
   <button type="button" data-tab="carteira" aria-selected="false">Carteira</button>
-  <button type="button" data-tab="performance" aria-selected="false">Performance</button>
+  <button type="button" data-tab="performance" aria-selected="false" aria-label="Performance">Perf.</button>
+  <button type="button" data-tab="upside" aria-selected="false">Upside</button>
   <button type="button" data-tab="decisoes" aria-selected="false">Decisões</button>
-  <button type="button" data-tab="historico" aria-selected="false">Histórico e IR</button>
+  <button type="button" data-tab="historico" aria-selected="false" aria-label="Histórico e IR">Histórico</button>
 </nav>
 <div id="pop" role="tooltip" hidden></div>
 <dialog id="ficha"><div id="ficha-corpo"></div>
@@ -251,9 +255,9 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261229-2"></script>
-<script src="js/modelo.js?v=20261229-2"></script>
-<script src="js/calculo.js?v=20261229-2"></script>
+<script src="js/contrato.js?v=20261229-3"></script>
+<script src="js/modelo.js?v=20261229-3"></script>
+<script src="js/calculo.js?v=20261229-3"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -880,21 +884,27 @@
       "</div></div>" + (centroHtml || "");
   }
 
-  /* Barras divergentes (desvio vs. alvo) com pop-up */
-  function barrasDivergentes(itens) {
+  /* Barras divergentes com pop-up. Padrão: desvio vs. alvo (vermelho a
+   * partir de 3 p.p.); opts.corPorSinal para upside/lucro (verde no
+   * positivo), opts.formato para o rótulo do valor. */
+  function barrasDivergentes(itens, opts) {
+    opts = opts || {};
     var max = Math.max.apply(null, itens.map(function (i) {
       return Math.abs(i.valor);
     }).concat([1]));
     return '<div class="diverg">' + itens.map(function (it) {
       var w = Math.abs(it.valor) / max * 50;
       var esquerda = it.valor < 0 ? 50 - w : 50;
-      var cor = Math.abs(it.valor) >= 3 ? "#b23a2e" : "#4da167";
+      var cor = opts.corPorSinal
+        ? (it.valor >= 0 ? "#4da167" : "#b23a2e")
+        : (Math.abs(it.valor) >= 3 ? "#b23a2e" : "#4da167");
       return '<div class="linha" tabindex="0" data-pop="' + regPop(it.pop) +
         '"><span>' + esc(it.nome) + '</span><span class="trilho">' +
         '<span class="fill" style="left:' + esquerda.toFixed(1) +
         "%;width:" + w.toFixed(1) + "%;background:" + cor +
         '"></span></span><b class="' + cls(it.valor) + '">' +
-        pct(it.valor) + "</b></div>";
+        (opts.formato ? opts.formato(it.valor) : pct(it.valor)) +
+        "</b></div>";
     }).join("") + "</div>";
   }
   function fmtBase100(v) { return num(v, 1); }
@@ -1172,6 +1182,373 @@
     }
   }
 
+  /* ---------- Upside ---------- */
+  var UPSIDE_ORDEM = "potencialPct", UPSIDE_FILTRO = "todas";
+  function popPosicao(p) {
+    var linhas = [
+      linhaPop("#3b82c4", "Valor", money(p.valor) +
+        " (" + num(p.peso, 1) + "% do patrimônio)"),
+      linhaPop(p.lucro >= 0 ? "#4da167" : "#b23a2e", "Upside capturado",
+        sMoney(p.lucro) + (p.upsidePct != null
+          ? " (" + pct(p.upsidePct) + " sobre o custo)" : ""))
+    ];
+    if (p.potencialRs != null)
+      linhas.push(linhaPop("#4da167", "Até o Stop Gain",
+        sMoney(p.potencialRs) + " (" + pct(p.potencialPct) + ")"));
+    if (p.downsideRs != null)
+      linhas.push(linhaPop("#b23a2e", "Até o Stop Loss",
+        sMoney(p.downsideRs) + " (" + pct(p.downsidePct) + ")"));
+    if (p.riscoRetorno != null)
+      linhas.push(linhaPop("#c08a3e", "Risco/retorno",
+        num(p.riscoRetorno, 2) + "x"));
+    if (p.colchaoPct != null)
+      linhas.push(linhaPop("#8a94a6", "Colchão até zerar",
+        "−" + num(p.colchaoPct, 1) + "%"));
+    if (p.breakevenPct != null)
+      linhas.push(linhaPop("#8a94a6", "Alta p/ breakeven",
+        "+" + num(p.breakevenPct, 1) + "%"));
+    if (p.ateMaximaPct != null)
+      linhas.push(linhaPop("#9b7ec8", "Até a máxima de 52s",
+        pct(p.ateMaximaPct)));
+    if (p.ganhoEsperadoPlanilha != null)
+      linhas.push(linhaPop("#8a94a6", "Ganho esperado (planilha)",
+        sMoney(p.ganhoEsperadoPlanilha)));
+    linhas.push(linhaPop(p.resultadoDia >= 0 ? "#4da167" : "#b23a2e",
+      "Resultado do dia", sMoney(p.resultadoDia)));
+    return popHtml(p.ativo + " · " + p.objetivo, linhas);
+  }
+  function renderUpside() {
+    var U = window.CarteiraCalculo.upsideResumo(MODELO);
+    var el = $("tab-upside");
+    if (!U.posicoes.length) {
+      el.innerHTML = '<div class="card"><h2>Upside</h2>' +
+        '<p class="mut">Sem posições abertas fora do caixa.</p></div>';
+      return;
+    }
+    var ordens = [
+      { id: "potencialPct", label: "Potencial %" },
+      { id: "potencialRs", label: "Potencial R$" },
+      { id: "riscoRetorno", label: "Risco/retorno" },
+      { id: "upsidePct", label: "% capturado" },
+      { id: "lucro", label: "R$ capturado" },
+      { id: "peso", label: "Peso" },
+      { id: "breakevenPct", label: "Breakeven" }
+    ].filter(function (o) {
+      return o.id.indexOf("potencial") !== 0 && o.id !== "riscoRetorno" ||
+        U.comAlvo.length;
+    });
+    if (!ordens.some(function (o) { return o.id === UPSIDE_ORDEM; }))
+      UPSIDE_ORDEM = ordens[0].id;
+    var objetivos = [];
+    U.posicoes.forEach(function (p) {
+      if (p.objetivo && objetivos.indexOf(p.objetivo) < 0)
+        objetivos.push(p.objetivo);
+    });
+    if (UPSIDE_FILTRO !== "todas" && objetivos.indexOf(UPSIDE_FILTRO) < 0)
+      UPSIDE_FILTRO = "todas";
+    var filtradas = U.posicoes.filter(function (p) {
+      return UPSIDE_FILTRO === "todas" || p.objetivo === UPSIDE_FILTRO;
+    }).slice().sort(function (a, b) {
+      var va = a[UPSIDE_ORDEM], vb = b[UPSIDE_ORDEM];
+      if (va == null && vb == null) return b.valor - a.valor;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return vb - va;
+    });
+
+    var hero = U.potencialTotalRs != null
+      ? '<div class="hero money" id="upside-hero">' +
+        esc(brl(U.potencialTotalRs)) + "</div>" +
+        '<p class="sub">de upside potencial se tudo bater o Stop Gain · ' +
+        pct(U.potencialPctPatrimonio) + " sobre o patrimônio · " +
+        U.comAlvo.length + " de " + U.posicoes.length +
+        " posições com alvo (" + U.lotesComAlvo + " de " +
+        U.lotesAbertos + " lotes, sem caixa)</p>"
+      : '<p class="sub">Nenhuma posição com Stop Gain preenchido na ' +
+        "Swing — abaixo, o upside já capturado e o breakeven.</p>";
+    var conferencia = "";
+    if (U.ganhoEsperadoPlanilha != null) {
+      conferencia += "<p>Ganho esperado da planilha: <b>" +
+        money(U.ganhoEsperadoPlanilha) + "</b>";
+      if (U.divergenciaGanhoPct != null &&
+          Math.abs(U.divergenciaGanhoPct) > 2)
+        conferencia += ' <span class="neg">— o cálculo Stop Gain × ' +
+          "quantidade difere " + pct(U.divergenciaGanhoPct) +
+          " desse total; confira a coluna na Swing.</span>";
+      conferencia += "</p>";
+    }
+    if (U.downsideTotalRs != null) {
+      conferencia += "<p>Downside até os Stop Loss: <b class='neg'>" +
+        sMoney(U.downsideTotalRs) + "</b>" +
+        (U.perdaEsperadaPlanilha != null
+          ? " · perda esperada da planilha: <b>" +
+            money(U.perdaEsperadaPlanilha) + "</b>" +
+            (U.divergenciaPerdaPct != null &&
+             Math.abs(U.divergenciaPerdaPct) > 2
+              ? ' <span class="neg">(cálculo difere ' +
+                pct(U.divergenciaPerdaPct) + ")</span>" : "")
+          : "") + "</p>";
+    }
+
+    var maioresPot = U.comAlvo.slice().sort(function (a, b) {
+      return b.potencialPct - a.potencialPct;
+    }).slice(0, 8);
+    var barrasPot = maioresPot.length
+      ? barrasDivergentes(maioresPot.map(function (p) {
+          return { nome: p.ativo, valor: p.potencialPct,
+            pop: popPosicao(p) };
+        }), { corPorSinal: true })
+      : "";
+    var melhoresRR = U.comAlvo.filter(function (p) {
+      return p.riscoRetorno != null;
+    }).sort(function (a, b) { return b.riscoRetorno - a.riscoRetorno; })
+      .slice(0, 5);
+    var rrHtml = melhoresRR.length
+      ? "<table><thead><tr><th>Ativo</th><th>Potencial</th>" +
+        "<th>Downside</th><th>Risco/retorno</th></tr></thead><tbody>" +
+        melhoresRR.map(function (p) {
+          return '<tr data-ativo="' + esc(p.ativo) + '" tabindex="0"><td><b>' +
+            esc(p.ativo) + '</b></td><td class="pos">' +
+            sMoney(p.potencialRs) + "<br><small>" + pct(p.potencialPct) +
+            '</small></td><td class="neg">' + sMoney(p.downsideRs) +
+            "<br><small>" + pct(p.downsidePct) + "</small></td><td><b>" +
+            num(p.riscoRetorno, 2) + "x</b></td></tr>";
+        }).join("") + "</tbody></table>"
+      : '<p class="mut">Sem posição com Stop Gain e Stop Loss ao mesmo tempo.</p>';
+
+    var comPct = U.posicoes.filter(function (p) {
+      return p.upsidePct != null;
+    }).sort(function (a, b) { return b.upsidePct - a.upsidePct; });
+    var extremos = comPct.slice(0, 5).concat(
+      comPct.slice(-5).filter(function (p) {
+        return comPct.slice(0, 5).indexOf(p) < 0;
+      }));
+    var barrasCap = extremos.length
+      ? barrasDivergentes(extremos.map(function (p) {
+          return { nome: p.ativo, valor: p.upsidePct, pop: popPosicao(p) };
+        }), { corPorSinal: true })
+      : "";
+    var scatter = "";
+    var pts = U.posicoes.filter(function (p) { return p.upsidePct != null; });
+    if (pts.length) {
+      var W = 720, H = 230, PL = 56, PR = 16, PT = 16, PB = 36;
+      var maxPeso = Math.max.apply(null, pts.map(function (p) {
+        return p.peso; }).concat([1]));
+      var lucros = pts.map(function (p) { return p.upsidePct; });
+      var minL = Math.min(0, Math.min.apply(null, lucros));
+      var maxL = Math.max(0, Math.max.apply(null, lucros));
+      var folgaL = (maxL - minL || 1) * 0.15; minL -= folgaL; maxL += folgaL;
+      var maxValor = Math.max.apply(null, pts.map(function (p) {
+        return p.valor; }).concat([1]));
+      function sx(v) { return PL + v / maxPeso * (W - PL - PR); }
+      function sy(v) {
+        return H - PB - (v - minL) / (maxL - minL) * (H - PT - PB);
+      }
+      scatter = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" ' +
+        'aria-label="Peso na carteira contra upside capturado percentual">' +
+        '<line class="grid-line" x1="' + PL + '" x2="' + (W - PR) +
+        '" y1="' + sy(0).toFixed(1) + '" y2="' + sy(0).toFixed(1) + '"/>' +
+        '<text x="' + (PL - 8) + '" y="' + (sy(maxL - folgaL) + 4).toFixed(1) +
+        '" text-anchor="end">' + pct(maxL - folgaL, 0) + "</text>" +
+        '<text x="' + (PL - 8) + '" y="' + (sy(minL + folgaL) + 4).toFixed(1) +
+        '" text-anchor="end">' + pct(minL + folgaL, 0) + "</text>" +
+        '<text x="' + PL + '" y="' + (H - 10) + '">0% do patrimônio</text>' +
+        '<text x="' + (W - PR) + '" y="' + (H - 10) +
+        '" text-anchor="end">' + num(maxPeso, 1) + "%</text>" +
+        pts.map(function (p) {
+          var r = 7 + 13 * Math.sqrt(p.valor / maxValor);
+          var cor = p.lucro >= 0 ? "#4da167" : "#b23a2e";
+          return '<circle cx="' + sx(p.peso).toFixed(1) + '" cy="' +
+            sy(p.upsidePct).toFixed(1) + '" r="' + r.toFixed(1) +
+            '" fill="' + cor + '" fill-opacity=".55" stroke="' + cor +
+            '" tabindex="0" role="button" aria-label="' +
+            esc(p.ativo + " " + pct(p.upsidePct)) + '" data-pop="' +
+            regPop(popPosicao(p)) + '"><title>' + esc(p.ativo) +
+            "</title></circle>" +
+            '<text x="' + sx(p.peso).toFixed(1) + '" y="' +
+            (sy(p.upsidePct) - r - 5).toFixed(1) +
+            '" text-anchor="middle">' + esc(p.ativo) + "</text>";
+        }).join("") + "</svg>" +
+        '<p class="mut">Peso no patrimônio (→) contra upside capturado ' +
+        "% sobre o custo (↑); tamanho = valor. Toque numa bolha para " +
+        "os números.</p>";
+    }
+    function barrasGrupo(grupos, titulo) {
+      var itens = grupos.filter(function (g) {
+        return g.potencialRs != null;
+      }).map(function (g, i) {
+        return { rotulo: g.nome, valor: g.potencialRs,
+          cor: PALETA[i % PALETA.length],
+          pop: popHtml(g.nome, [
+            linhaPop("#4da167", "Potencial até o Stop Gain",
+              sMoney(g.potencialRs)),
+            linhaPop("#3b82c4", "Valor", money(g.valor) + " (" +
+              num(g.peso, 1) + "%)"),
+            linhaPop(g.lucro >= 0 ? "#4da167" : "#b23a2e",
+              "Upside capturado", sMoney(g.lucro) +
+              (g.upsidePct != null ? " (" + pct(g.upsidePct) + ")" : "")),
+            linhaPop("#8a94a6", "Posições", String(g.n))
+          ]) };
+      });
+      return itens.length
+        ? '<div class="card"><h2>' + titulo + "</h2>" +
+          graficoBarras(itens, titulo,
+            function (v) { return "R$ " + num(v / 1000, 0) + " mil"; },
+            { nome: "Potencial", dinheiro: true, compacto: true }) +
+          '<p class="mut">Toque numa barra para os números.</p></div>'
+        : "";
+    }
+
+    var segOrdem = '<div class="seg" role="group" ' +
+      'aria-label="Ordenar ranking">' + ordens.map(function (o) {
+        return '<button type="button" data-upside-ordem="' + o.id +
+          '" aria-pressed="' + (o.id === UPSIDE_ORDEM ? "true" : "false") +
+          '">' + esc(o.label) + "</button>";
+      }).join("") + "</div>";
+    var segFiltro = objetivos.length > 1
+      ? '<div class="seg" role="group" aria-label="Filtrar por objetivo">' +
+        ["todas"].concat(objetivos).map(function (o) {
+          return '<button type="button" data-upside-filtro="' + esc(o) +
+            '" aria-pressed="' + (o === UPSIDE_FILTRO ? "true" : "false") +
+            '">' + esc(o === "todas" ? "Todas" : o) + "</button>";
+        }).join("") + "</div>"
+      : "";
+    var linhas = filtradas.map(function (p) {
+      var assimetria = p.colchaoPct != null
+        ? "colchão −" + num(p.colchaoPct, 1) + "%"
+        : p.breakevenPct != null
+          ? "breakeven +" + num(p.breakevenPct, 1) + "%" : "—";
+      return '<tr data-ativo="' + esc(p.ativo) + '" tabindex="0"><td><b>' +
+        esc(p.ativo) + '</b><br><small class="mut">' + esc(p.objetivo) +
+        " · " + esc(p.corretora) + "</small></td><td>" +
+        (p.potencialRs != null
+          ? '<b class="' + cls(p.potencialRs) + '">' +
+            sMoney(p.potencialRs) + "</b><br><small>" +
+            pct(p.potencialPct) + " até o Stop Gain</small>"
+          : '<span class="mut">sem alvo</span>') +
+        "</td><td>" + (p.riscoRetorno != null
+          ? num(p.riscoRetorno, 2) + "x" : "—") +
+        '</td><td class="' + cls(p.lucro) + '">' + sMoney(p.lucro) +
+        "<br><small>" + (p.upsidePct != null ? pct(p.upsidePct) : "—") +
+        " · " + assimetria + "</small></td><td>" + money(p.valor) +
+        "<br><small>" + num(p.peso, 1) + '%</small></td><td class="' +
+        cls(p.resultadoDia) + '">' + sMoney(p.resultadoDia) + "</td></tr>";
+    }).join("");
+    var semAlvoHtml = U.semAlvo.length
+      ? '<div class="card"><h2>Sem alvo definido</h2><p class="mut">' +
+        U.semAlvo.length + " posição(ões) sem Stop Gain preenchido — " +
+        "sem alvo inventado; vale o capturado e o breakeven.</p>" +
+        "<table><thead><tr><th>Ativo</th><th>Capturado</th>" +
+        "<th>Assimetria</th><th>Valor</th></tr></thead><tbody>" +
+        U.semAlvo.slice().sort(function (a, b) { return b.valor - a.valor; })
+          .map(function (p) {
+            return '<tr data-ativo="' + esc(p.ativo) +
+              '" tabindex="0"><td><b>' + esc(p.ativo) +
+              '</b><br><small class="mut">' + esc(p.objetivo) +
+              '</small></td><td class="' + cls(p.lucro) + '">' +
+              sMoney(p.lucro) + "<br><small>" +
+              (p.upsidePct != null ? pct(p.upsidePct) : "—") +
+              "</small></td><td>" +
+              (p.colchaoPct != null
+                ? "colchão −" + num(p.colchaoPct, 1) + "%"
+                : p.breakevenPct != null
+                  ? "breakeven +" + num(p.breakevenPct, 1) + "%" : "—") +
+              "</td><td>" + money(p.valor) + "</td></tr>";
+          }).join("") + "</tbody></table></div>"
+      : "";
+    var placar = U.placar;
+    function placarKpi(g, rotulo) {
+      return '<div class="kpi"><b class="' + cls(g.lucro) + '">' + g.n +
+        " · " + sMoney(g.lucro) + "</b><span>" + rotulo + " · " +
+        money(g.valor) + " em valor</span></div>";
+    }
+    var perto = U.posicoes.filter(function (p) {
+      return p.upsidePct != null && Math.abs(p.upsidePct) <= 2;
+    }).sort(function (a, b) {
+      return Math.abs(a.upsidePct) - Math.abs(b.upsidePct);
+    }).slice(0, 5);
+    var maiorBreakeven = U.posicoes.filter(function (p) {
+      return p.breakevenPct != null;
+    }).sort(function (a, b) { return b.breakevenPct - a.breakevenPct; })
+      .slice(0, 5);
+
+    el.innerHTML = hero +
+      '<div class="card"><h2>Potencial até o Stop Gain</h2>' +
+      conferencia +
+      (barrasPot ? "<h3>Maiores upsides potenciais (%)</h3>" + barrasPot +
+        '<p class="mut">Toque numa barra para potencial, downside, ' +
+        "risco/retorno e capturado.</p>" : "") +
+      "<h3>Melhores risco/retorno</h3>" + rrHtml +
+      '<p class="mut">Alvo = Stop Gain da Swing; downside = Stop Loss; ' +
+      "risco/retorno = upside em R$ dividido pelo downside em R$, nos " +
+      "lotes com os dois stops.</p></div>" +
+      '<div class="card"><h2>Ranking de posições</h2>' + segOrdem +
+      segFiltro + '<div class="scrollx"><table><thead><tr><th>Ativo</th>' +
+      "<th>Potencial</th><th>Risco/ret.</th><th>Capturado</th>" +
+      "<th>Valor</th><th>Dia</th></tr></thead><tbody>" + linhas +
+      '</tbody></table></div><p class="mut">Toque numa posição para ver ' +
+      "os lotes. Capturado = lucro aberto sobre o custo; colchão = " +
+      "queda que zera o ganho; breakeven = alta para voltar ao custo." +
+      "</p></div>" +
+      semAlvoHtml +
+      '<div class="card"><h2>Upside capturado</h2><div class="grid">' +
+      '<div class="kpi"><b class="pos">' + sMoney(U.ganhoBruto) +
+      "</b><span>Ganho aberto bruto</span></div>" +
+      '<div class="kpi"><b class="neg">' + sMoney(U.perdaBruta) +
+      "</b><span>Perda aberta bruta</span></div>" +
+      '<div class="kpi"><b class="' + cls(U.ganhoLiquido) + '">' +
+      sMoney(U.ganhoLiquido) + "</b><span>Ganho aberto líquido</span></div>" +
+      (U.concentracaoTop5 != null
+        ? '<div class="kpi"><b>' + num(U.concentracaoTop5, 1) +
+          "%</b><span>do ganho bruto vem das 5 maiores ganhadoras</span></div>"
+        : "") +
+      placarKpi(placar.ganhadoras, "ganhadoras") +
+      placarKpi(placar.perdedoras, "perdedoras") +
+      (placar.zeradas.n ? placarKpi(placar.zeradas, "zeradas") : "") +
+      "</div>" +
+      (barrasCap ? "<h3>Extremos do capturado (%)</h3>" + barrasCap : "") +
+      (maiorBreakeven.length
+        ? "<h3>Maior alta necessária p/ breakeven</h3><p>" +
+          maiorBreakeven.map(function (p) {
+            return "<b>" + esc(p.ativo) + "</b> +" +
+              num(p.breakevenPct, 1) + "%";
+          }).join(" · ") + "</p>" : "") +
+      (perto.length
+        ? "<h3>Perto do breakeven (±2%)</h3><p>" + perto.map(function (p) {
+            return "<b>" + esc(p.ativo) + "</b> " + pct(p.upsidePct);
+          }).join(" · ") + "</p>" : "") +
+      "</div>" +
+      (scatter ? '<div class="card"><h2>Peso x capturado</h2>' +
+        scatter + "</div>" : "") +
+      barrasGrupo(U.porObjetivo, "Potencial por objetivo") +
+      barrasGrupo(U.porClasse, "Potencial por classe");
+
+    Array.prototype.forEach.call(
+      el.querySelectorAll("button[data-upside-ordem]"), function (b) {
+        b.addEventListener("click", function () {
+          UPSIDE_ORDEM = b.dataset.upsideOrdem; renderUpside();
+        });
+      });
+    Array.prototype.forEach.call(
+      el.querySelectorAll("button[data-upside-filtro]"), function (b) {
+        b.addEventListener("click", function () {
+          UPSIDE_FILTRO = b.dataset.upsideFiltro; renderUpside();
+        });
+      });
+    Array.prototype.forEach.call(
+      el.querySelectorAll("tr[data-ativo]"), function (tr) {
+        tr.addEventListener("click", function () { ficha(tr.dataset.ativo); });
+        tr.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") ficha(tr.dataset.ativo);
+        });
+      });
+    ligarPops(el);
+    if (U.potencialTotalRs != null)
+      animarNumero($("upside-hero"), U.potencialTotalRs, function (v) {
+        return esc(brl(v));
+      });
+  }
+
   function renderHistorico() {
     var pva = D.patrimonio_vs_aportes || [];
     var ultimoPva = pva[pva.length - 1];
@@ -1214,7 +1591,7 @@
 
   function renderTudo() {
     $("asof").textContent = "Atualizado em " + D.asof;
-    renderHoje(); renderCarteira(); renderPerformance(); renderDecisoes(); renderHistorico();
+    renderHoje(); renderCarteira(); renderPerformance(); renderUpside(); renderDecisoes(); renderHistorico();
     $("app").hidden = false; $("nav").hidden = false; gate.style.display = "none";
     setTimeout(function () {
       var ev = document.createEvent("Event"); ev.initEvent("resize", true, false);
@@ -1335,7 +1712,7 @@
       navBtns.forEach(function (x) {
         x.setAttribute("aria-selected", x === b ? "true" : "false");
       });
-      ["hoje", "carteira", "performance", "decisoes", "historico"]
+      ["hoje", "carteira", "performance", "upside", "decisoes", "historico"]
         .forEach(function (t) { $("tab-" + t).hidden = t !== b.dataset.tab; });
       moverIndicador();
       window.scrollTo({ top: 0, behavior: REDUZ ? "auto" : "smooth" });

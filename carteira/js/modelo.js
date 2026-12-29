@@ -41,6 +41,36 @@
   function cabecalho(v) {
     return (v && v[0] || []).map(function (h) { return txt(h); });
   }
+  /* Colunas opcionais da Swing para a aba Upside, pelos nomes reais da
+   * planilha ("Stop Gain" é o preço-alvo). Reconhece só nomes
+   * inequívocos, normalizando acento/caixa/pontuação; "Objetivo
+   * Alocação" e qualquer coluna com "%" nunca casam. Ausente = -1 e o
+   * painel segue exatamente como antes. */
+  var VARIANTES_UPSIDE = {
+    stopGain: ["stopgain", "precoalvo", "alvo", "precojusto", "target"],
+    stopLoss: ["stoploss", "stop"],
+    precoAtual: ["precoatual"],
+    posicaoFinal: ["posicaofinal"],
+    ganhoEsperado: ["ganhoesperado"],
+    perdaEsperada: ["perdaesperada"],
+    high52: ["high52", "maxima52", "max52semanas"],
+    low52: ["low52", "minima52", "min52semanas"]
+  };
+  function normalizarNome(s) {
+    return txt(s).toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9]/g, "");
+  }
+  function indiceVariantes(cab, nomes) {
+    for (var i = 0; i < cab.length; i++) {
+      if (txt(cab[i]).indexOf("%") >= 0) continue;
+      if (nomes.indexOf(normalizarNome(cab[i])) >= 0) return i;
+    }
+    return -1;
+  }
+  function indiceAlvo(cab) {
+    return indiceVariantes(cab, VARIANTES_UPSIDE.stopGain);
+  }
 
   var REGRAS = {
     swingAberto: function (status) { return txt(status) === "Aberto"; },
@@ -96,7 +126,7 @@
   function normalizar(abas) {
     var modelo = { posicoes: [], lotes: [], rentabilidade: [],
       alvos: { classes: [], subclasses: [] }, movimentacoes: [],
-      crescimento: { dias: [], fluxos: [] } };
+      crescimento: { dias: [], fluxos: [] }, swingTemAlvo: false };
 
     var sv = abas["Swing"] || [[]], sh = cabecalho(sv);
     var iA = indice(sh, "Ativo"), iS = indice(sh, "Status"),
@@ -106,7 +136,16 @@
         iV = indice(sh, "Valor Atual"), iE = indice(sh, "Valor de Entrada"),
         iL = indice(sh, "Lucro Consolidado"), iD = indice(sh, "Resultado do Dia"),
         iQ = indice(sh, "Quantidade"), iP = indice(sh, "Preço Médio"),
-        iDE = indice(sh, "Data de Entrada");
+        iDE = indice(sh, "Data de Entrada"),
+        iSG = indiceVariantes(sh, VARIANTES_UPSIDE.stopGain),
+        iSL = indiceVariantes(sh, VARIANTES_UPSIDE.stopLoss),
+        iPA = indiceVariantes(sh, VARIANTES_UPSIDE.precoAtual),
+        iPF = indiceVariantes(sh, VARIANTES_UPSIDE.posicaoFinal),
+        iGE = indiceVariantes(sh, VARIANTES_UPSIDE.ganhoEsperado),
+        iPE = indiceVariantes(sh, VARIANTES_UPSIDE.perdaEsperada),
+        iH52 = indiceVariantes(sh, VARIANTES_UPSIDE.high52),
+        iL52 = indiceVariantes(sh, VARIANTES_UPSIDE.low52);
+    modelo.swingTemAlvo = iSG >= 0;
     var porAtivo = {}, ordem = [];
     sv.slice(1).forEach(function (r) {
       var ativoBruto = txt(r[iA]);
@@ -120,7 +159,17 @@
         resultadoDia: num(r[iD]),
         quantidade: iQ >= 0 ? num(r[iQ]) : null,
         precoMedio: iP >= 0 ? num(r[iP]) : null,
-        dataEntrada: iDE >= 0 ? serialParaISO(r[iDE]) : null
+        dataEntrada: iDE >= 0 ? serialParaISO(r[iDE]) : null,
+        stopGain: iSG >= 0 && num(r[iSG]) > 0 ? num(r[iSG]) : null,
+        stopLoss: iSL >= 0 && num(r[iSL]) > 0 ? num(r[iSL]) : null,
+        precoAtual: iPA >= 0 && num(r[iPA]) > 0 ? num(r[iPA]) : null,
+        posicaoFinal: iPF >= 0 && num(r[iPF]) > 0 ? num(r[iPF]) : null,
+        ganhoEsperado: iGE >= 0 && r[iGE] !== "" && r[iGE] != null
+          ? num(r[iGE]) : null,
+        perdaEsperada: iPE >= 0 && r[iPE] !== "" && r[iPE] != null
+          ? num(r[iPE]) : null,
+        high52: iH52 >= 0 && num(r[iH52]) > 0 ? num(r[iH52]) : null,
+        low52: iL52 >= 0 && num(r[iL52]) > 0 ? num(r[iL52]) : null
       };
       if (REGRAS.ativosRvForcados.indexOf(lote.ativo.toUpperCase()) >= 0) {
         lote.mercado = "Renda Variável";
@@ -226,7 +275,7 @@
 
   var api = { REGRAS: REGRAS, prepararAbas: prepararAbas,
     normalizar: normalizar, preparar: preparar, nomeAtivo: nomeAtivo,
-    serialParaISO: serialParaISO };
+    serialParaISO: serialParaISO, indiceAlvo: indiceAlvo };
   raiz.CarteiraModelo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

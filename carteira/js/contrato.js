@@ -16,11 +16,22 @@
         "Objetivo Alocação", "Corretora", "Região", "Moeda de Compra",
         "Valor Atual", "Valor de Entrada", "Lucro Consolidado",
         "Resultado do Dia"],
+      // Colunas opcionais da aba Upside, pelos nomes reais da Swing:
+      // "Stop Gain" é o preço-alvo, "Stop Loss" o downside, com
+      // "Preço Atual", "Posição Final" (quantidade), "Ganho Esperado",
+      // "Perda Esperada" e "High52"/"Low52" de referência. Variantes
+      // seguras são reconhecidas no modelo; sem elas, nada muda.
       opcionais: ["Quantidade", "Preço Médio", "Data de Entrada",
-        "Resultado % do Dia"],
+        "Resultado % do Dia", "Stop Loss", "Stop Gain", "Preço Atual",
+        "Posição Final", "Perda Esperada", "Ganho Esperado",
+        "High52", "Low52"],
       tipos: { "Valor Atual": "numero", "Valor de Entrada": "numero",
         "Lucro Consolidado": "numero", "Resultado do Dia": "numero",
         "Quantidade": "numero", "Preço Médio": "numero",
+        "Stop Loss": "numero", "Stop Gain": "numero",
+        "Preço Atual": "numero", "Posição Final": "numero",
+        "Perda Esperada": "numero", "Ganho Esperado": "numero",
+        "High52": "numero", "Low52": "numero",
         "Data de Entrada": "data-serial" }
     },
     "Rentabilidade": {
