@@ -1152,6 +1152,20 @@ function testePainel() {
     var todas = (modelo && modelo.posicoes) || [];
     var patrimonio = todas.reduce(function (s, p) { return s + p.valor; }, 0);
     var lotesAbertos = 0, lotesComAlvo = 0;
+    /* Consenso da aba "Preço Alvo", cruzado pelo ticker. Filtro de
+     * sanidade (a aba tem linhas com preço em escala errada): upside
+     * fora de [-80%, +300%] ou Preço Hoje divergindo mais de 2x do
+     * Preço Atual da Swing = "alvo suspeito", fora do ranking de
+     * consenso e do total, listado à parte. Nunca é oportunidade. */
+    var SANIDADE = { minPct: -80, maxPct: 300, divergenciaPreco: 2 };
+    function chaveTicker(a) {
+      return String(a || "").toUpperCase().replace(/\.SA$/, "")
+        .replace(/[^A-Z0-9]/g, "");
+    }
+    var consensoPorTicker = {};
+    ((modelo && modelo.precoAlvo) || []).forEach(function (r) {
+      consensoPorTicker[chaveTicker(r.ativo)] = r;
+    });
     var posicoes = todas
       .filter(function (p) { return p.classe !== "Caixa"; })
       .map(function (p) {
@@ -1191,6 +1205,47 @@ function testePainel() {
             max52Base += base;
           }
         });
+        var precoSwing = null, pesoPreco = 0;
+        (p.lotes || []).forEach(function (l) {
+          if (l.precoAtual > 0 && l.valor > 0) {
+            precoSwing = (precoSwing || 0) + l.precoAtual * l.valor;
+            pesoPreco += l.valor;
+          }
+        });
+        precoSwing = pesoPreco > 0 ? precoSwing / pesoPreco : null;
+        var cons = consensoPorTicker[chaveTicker(p.ativo)] || null;
+        var consenso = null, suspeito = null;
+        if (cons && cons.alvoAtual > 0 && cons.precoHoje > 0) {
+          var upCons = (cons.alvoAtual / cons.precoHoje - 1) * 100;
+          var motivos = [];
+          if (upCons < SANIDADE.minPct || upCons > SANIDADE.maxPct)
+            motivos.push("upside de " + Math.round(upCons) +
+              "% fora da faixa plausível (-80% a +300%)");
+          if (precoSwing > 0) {
+            var razao = cons.precoHoje / precoSwing;
+            if (razao > SANIDADE.divergenciaPreco ||
+                razao < 1 / SANIDADE.divergenciaPreco)
+              motivos.push("Preço Hoje da aba Preço Alvo diverge " +
+                razao.toFixed(1) + "x do Preço Atual da Swing");
+          }
+          if (motivos.length) {
+            suspeito = { ativo: p.ativo, precoHoje: cons.precoHoje,
+              alvoAtual: cons.alvoAtual, upsidePct: upCons,
+              precoSwing: precoSwing, motivos: motivos };
+          } else {
+            var fontes = Object.keys(cons.fontes || {})
+              .filter(function (n) { return cons.fontes[n] > 0; })
+              .map(function (n) {
+                return { nome: n, alvo: cons.fontes[n],
+                  upsidePct: (cons.fontes[n] / cons.precoHoje - 1) * 100 };
+              });
+            consenso = { precoHoje: cons.precoHoje,
+              alvoAtual: cons.alvoAtual,
+              alvoAnterior: cons.alvoAnterior, upsidePct: upCons,
+              potencialRs: p.valor * upCons / 100,
+              media: cons.media, fontes: fontes };
+          }
+        }
         return {
           ativo: p.ativo, classe: p.classe, objetivo: p.objetivo,
           corretora: p.corretora, tipo: p.tipo, crescimento: !!p.crescimento,
@@ -1214,7 +1269,12 @@ function testePainel() {
           ateMaximaPct: max52 != null && max52Base > 0
             ? max52 / max52Base * 100 : null,
           ganhoEsperadoPlanilha: ganhoPlan,
-          perdaEsperadaPlanilha: perdaPlan
+          perdaEsperadaPlanilha: perdaPlan,
+          precoAtualSwing: precoSwing,
+          consenso: consenso,
+          consensoPct: consenso ? consenso.upsidePct : null,
+          consensoRs: consenso ? consenso.potencialRs : null,
+          alvoSuspeito: suspeito
         };
       });
     var ganhoBruto = posicoes.reduce(function (s, p) {
@@ -1262,8 +1322,12 @@ function testePainel() {
       return p.potencialRs != null;
     });
     var semAlvo = posicoes.filter(function (p) {
-      return p.potencialRs == null;
+      return p.potencialRs == null && !p.consenso;
     });
+    var comConsenso = posicoes.filter(function (p) { return p.consenso; });
+    var suspeitos = posicoes.filter(function (p) {
+      return p.alvoSuspeito;
+    }).map(function (p) { return p.alvoSuspeito; });
     var potencialTotal = comAlvo.length
       ? comAlvo.reduce(function (s, p) { return s + p.potencialRs; }, 0)
       : null;
@@ -1301,6 +1365,12 @@ function testePainel() {
       porClasse: agrupar("classe"), porObjetivo: agrupar("objetivo"),
       temAlvo: !!(modelo && modelo.swingTemAlvo),
       comAlvo: comAlvo, semAlvo: semAlvo,
+      comConsenso: comConsenso, suspeitos: suspeitos,
+      consensoTotalRs: comConsenso.length
+        ? comConsenso.reduce(function (s, p) {
+            return s + p.consenso.potencialRs;
+          }, 0) : null,
+      sanidade: SANIDADE,
       lotesAbertos: lotesAbertos, lotesComAlvo: lotesComAlvo,
       potencialTotalRs: potencialTotal,
       potencialPctPatrimonio: potencialTotal != null && patrimonio > 0
@@ -1313,13 +1383,70 @@ function testePainel() {
     };
   }
 
+
+  /* Cenários (aba "Cenários" da planilha, já normalizada pelo modelo):
+   * leitura de risco/retorno para o horizonte escolhido — melhor e
+   * pior cenário pelo retorno real da carteira atual, dispersão, em
+   * quantos cenários a carteira atual bate "tudo no CDI" (patrimônio
+   * final) e quanto a meta adiciona ou tira em cada um. São premissas
+   * editáveis da planilha (simulação sem impostos/aportes), não
+   * previsão — a tela rotula isso. */
+  function cenariosResumo(cenarios, horizonteMeses) {
+    if (!cenarios || !cenarios.cenarios || !cenarios.cenarios.length)
+      return null;
+    var horizontes = cenarios.patrimonioFinal.horizontes;
+    var hi = horizontes.indexOf(horizonteMeses);
+    if (hi < 0) hi = 0;
+    var linhas = cenarios.cenarios.map(function (c, i) {
+      var pf = (cenarios.patrimonioFinal.porCenario[c.nome] || [])[hi] ||
+        [null, null, null];
+      var rr = (cenarios.retornoReal.porCenario[c.nome] || [])[hi] ||
+        [null, null];
+      var prem = {};
+      cenarios.premissas.forEach(function (p) {
+        prem[p.nome] = p.valores[i] != null ? p.valores[i] * 100 : null;
+      });
+      return { nome: c.nome, descricao: c.descricao,
+        patrimonioAtual: pf[0], patrimonioMeta: pf[1],
+        patrimonioCdi: pf[2],
+        retornoRealAtual: rr[0] != null ? rr[0] * 100 : null,
+        retornoRealMeta: rr[1] != null ? rr[1] * 100 : null,
+        metaAdicionaRs: pf[0] != null && pf[1] != null ? pf[1] - pf[0] : null,
+        bateCdi: pf[0] != null && pf[2] != null ? pf[0] > pf[2] : null,
+        premissas: prem };
+    });
+    var comRetorno = linhas.filter(function (l) {
+      return l.retornoRealAtual != null;
+    });
+    var ordenadas = comRetorno.slice().sort(function (a, b) {
+      return b.retornoRealAtual - a.retornoRealAtual;
+    });
+    return {
+      horizontes: horizontes, horizonte: horizontes[hi],
+      linhas: linhas, classes: cenarios.classes,
+      premissasNomes: cenarios.premissas.map(function (p) { return p.nome; }),
+      patrimonioHoje: cenarios.patrimonioHoje, nota: cenarios.nota,
+      melhor: ordenadas[0] || null,
+      pior: ordenadas[ordenadas.length - 1] || null,
+      dispersaoPp: ordenadas.length > 1
+        ? ordenadas[0].retornoRealAtual -
+          ordenadas[ordenadas.length - 1].retornoRealAtual : null,
+      bateCdi: linhas.filter(function (l) { return l.bateCdi; }).length,
+      totalCenarios: linhas.length,
+      metaPositiva: linhas.filter(function (l) {
+        return l.metaAdicionaRs > 0;
+      }).length
+    };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
     swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade,
     periodosPerformance: periodosPerformance, riscoSerie: riscoSerie,
     crescimentoPerformance: crescimentoPerformance,
-    performanceResumo: performanceResumo, upsideResumo: upsideResumo };
+    performanceResumo: performanceResumo, upsideResumo: upsideResumo,
+    cenariosResumo: cenariosResumo };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

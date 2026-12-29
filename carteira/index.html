@@ -234,7 +234,7 @@
 <div id="demo" class="demo" hidden>Pré-visualização com dados 100% fictícios — nenhum número real.</div>
 <main id="app" hidden>
   <section id="tab-hoje" aria-label="Hoje"></section>
-  <section id="tab-carteira" aria-label="Carteira" hidden></section>
+  <section id="tab-carteira" aria-label="Portfólio" hidden></section>
   <section id="tab-performance" aria-label="Performance" hidden></section>
   <section id="tab-upside" aria-label="Upside" hidden></section>
   <section id="tab-decisoes" aria-label="Decisões" hidden></section>
@@ -243,7 +243,7 @@
 <nav id="nav" hidden aria-label="Seções">
   <span class="nav-ind" id="nav-ind" aria-hidden="true"></span>
   <button type="button" data-tab="hoje" aria-selected="true">Hoje</button>
-  <button type="button" data-tab="carteira" aria-selected="false">Carteira</button>
+  <button type="button" data-tab="carteira" aria-selected="false">Portfólio</button>
   <button type="button" data-tab="performance" aria-selected="false" aria-label="Performance">Perf.</button>
   <button type="button" data-tab="upside" aria-selected="false">Upside</button>
   <button type="button" data-tab="decisoes" aria-selected="false">Decisões</button>
@@ -255,9 +255,9 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261229-3"></script>
-<script src="js/modelo.js?v=20261229-3"></script>
-<script src="js/calculo.js?v=20261229-3"></script>
+<script src="js/contrato.js?v=20261229-4"></script>
+<script src="js/modelo.js?v=20261229-4"></script>
+<script src="js/calculo.js?v=20261229-4"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -269,6 +269,10 @@
     "'Movimentações'!A1:P", "'Cota Crescimento'!A1:H", "'Fluxos Crescimento'!A1:E"];
   var NOMES = ["Swing", "Rentabilidade", "Referência Portfólio", "Movimentações",
     "Cota Crescimento", "Fluxos Crescimento"];
+  /* Abas opcionais, lidas à parte: se faltarem ou mudarem de nome, a
+   * seção correspondente some com aviso, sem derrubar o painel. */
+  var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:M210"];
+  var NOMES_OPC = ["Preço Alvo", "Cenários"];
   var KEY = "carteira_token";
   var gate = document.getElementById("gate"), msg = document.getElementById("gate-msg"),
       btn = document.getElementById("gate-btn");
@@ -500,6 +504,144 @@
     }).join("") + "</div>";
   }
 
+  /* ---------- Cenários e retorno esperado (aba Cenários) ---------- */
+  var CEN_HORIZONTE = 12, CEN_CENARIO = null;
+  function cenariosHtml() {
+    var S = window.CarteiraCalculo.cenariosResumo(
+      MODELO.cenarios, CEN_HORIZONTE);
+    if (!S) {
+      return '<div class="card"><h2>Cenários e retorno esperado</h2>' +
+        '<p class="mut">A aba "Cenários" da planilha não foi encontrada ' +
+        "ou mudou de formato — a seção fica fora até o layout voltar " +
+        "ao reconhecido. O restante do painel não é afetado.</p></div>";
+    }
+    CEN_HORIZONTE = S.horizonte;
+    if (!CEN_CENARIO || !S.linhas.some(function (l) {
+      return l.nome === CEN_CENARIO;
+    })) CEN_CENARIO = S.linhas[0].nome;
+    var sel = S.linhas.filter(function (l) {
+      return l.nome === CEN_CENARIO;
+    })[0];
+    var segH = '<div class="seg" role="group" aria-label="Horizonte">' +
+      S.horizontes.map(function (h) {
+        return '<button type="button" data-cen-horizonte="' + h +
+          '" aria-pressed="' + (h === CEN_HORIZONTE ? "true" : "false") +
+          '">' + h + " meses</button>";
+      }).join("") + "</div>";
+    var segC = '<div class="seg" role="group" aria-label="Cenário">' +
+      S.linhas.map(function (l) {
+        return '<button type="button" data-cen-cenario="' + esc(l.nome) +
+          '" aria-pressed="' + (l.nome === CEN_CENARIO ? "true" : "false") +
+          '">' + esc(l.nome) + "</button>";
+      }).join("") + "</div>";
+    var premChave = ["CDI médio no período", "IPCA médio no período",
+      "Ibovespa: choque inicial", "Ibovespa: retorno anual depois",
+      "S&P 500: retorno anual depois", "Dólar (R$/US$): choque inicial"]
+      .filter(function (n) { return sel.premissas[n] != null; })
+      .map(function (n) {
+        return '<div class="kpi"><b class="' + cls(sel.premissas[n]) + '">' +
+          pct(sel.premissas[n]) + "</b><span>" + esc(n) + "</span></div>";
+      }).join("");
+    var barrasRet = graficoBarras(S.linhas.map(function (l) {
+      return { rotulo: l.nome.split(" ")[0], valor: l.retornoRealAtual,
+        pop: popHtml(l.nome, [
+          linhaPop("#3b82c4", "Retorno real (atual)",
+            pct(l.retornoRealAtual, 1) + " a.a."),
+          linhaPop("#4da167", "Retorno real (na meta)",
+            pct(l.retornoRealMeta, 1) + " a.a."),
+          linhaPop("#8a94a6", "Patrimônio final (atual)",
+            money(l.patrimonioAtual)),
+          linhaPop("#c08a3e", "Tudo no CDI", money(l.patrimonioCdi)),
+          linhaPop(l.metaAdicionaRs >= 0 ? "#4da167" : "#b23a2e",
+            "Meta adiciona", sMoney(l.metaAdicionaRs))
+        ]) };
+    }), "Retorno real ao ano por cenário",
+      function (v) { return pct(v, 0); }, { nome: "Retorno real" });
+    var barrasPat = graficoBarras(S.linhas.map(function (l) {
+      return { rotulo: l.nome.split(" ")[0], valor: l.patrimonioAtual,
+        cor: "#3b82c4",
+        pop: popHtml(l.nome, [
+          linhaPop("#3b82c4", "Carteira atual", money(l.patrimonioAtual)),
+          linhaPop("#4da167", "Na meta", money(l.patrimonioMeta)),
+          linhaPop("#8a94a6", "Tudo no CDI", money(l.patrimonioCdi)),
+          linhaPop(l.metaAdicionaRs >= 0 ? "#4da167" : "#b23a2e",
+            "Meta adiciona", sMoney(l.metaAdicionaRs))
+        ]) };
+    }), "Patrimônio final por cenário",
+      function (v) { return "R$ " + num(v / 1e6, 1) + " mi"; },
+      { nome: "Patrimônio final", dinheiro: true, compacto: true });
+    var tabelaCen = S.linhas.map(function (l) {
+      return '<tr' + (l.nome === CEN_CENARIO ? ' class="sel"' : "") +
+        "><td><b>" + esc(l.nome) + '</b></td><td class="' +
+        cls(l.retornoRealAtual) + '">' + pct(l.retornoRealAtual, 1) +
+        '</td><td class="' + cls(l.retornoRealMeta) + '">' +
+        pct(l.retornoRealMeta, 1) + "</td><td>" +
+        money(l.patrimonioAtual) + "</td><td>" + money(l.patrimonioMeta) +
+        "</td><td>" + money(l.patrimonioCdi) + '</td><td class="' +
+        cls(l.metaAdicionaRs) + '">' + sMoney(l.metaAdicionaRs) +
+        "</td></tr>";
+    }).join("");
+    var desvioMeta = barrasDivergentes(S.classes.map(function (c) {
+      return { nome: c.classe, valor: c.meta - c.pctAtual,
+        pop: popHtml(c.classe, [
+          linhaPop("#3b82c4", "Atual", num(c.pctAtual, 1) + "% · " +
+            money(c.valor)),
+          linhaPop("#4da167", "Meta (editável)", num(c.meta, 1) + "%"),
+          linhaPop("#8a94a6", "Meta oficial", num(c.metaOficial, 1) + "%"),
+          linhaPop(c.ajuste >= 0 ? "#4da167" : "#b23a2e", "Ajuste",
+            (c.ajuste >= 0 ? "comprar " : "vender ") +
+            money(Math.abs(c.ajuste)))
+        ]) };
+    }), { corPorSinal: true });
+    var tabelaClasses = S.classes.map(function (c) {
+      return "<tr><td><b>" + esc(c.classe) + '</b><br><small class="mut">' +
+        esc(c.mercado) + "</small></td><td>" + money(c.valor) + "</td><td>" +
+        num(c.pctAtual, 1) + "%</td><td>" + num(c.meta, 1) + "%</td><td>" +
+        num(c.metaOficial, 1) + '</td><td class="' + cls(c.ajuste) + '">' +
+        sMoney(c.ajuste) + "</td></tr>";
+    }).join("");
+    return '<div class="card"><h2>Cenários e retorno esperado</h2>' +
+      '<p class="mut">Simulação com as premissas editáveis da aba ' +
+      '"Cenários" da planilha — não é previsão. Como a própria aba ' +
+      "declara: sem impostos e sem aportes/resgates.</p>" + segH +
+      '<div class="grid">' +
+      '<div class="kpi"><b class="pos">' +
+      pct(S.melhor.retornoRealAtual, 1) + " a.a.</b><span>Melhor cenário (" +
+      esc(S.melhor.nome) + ") · retorno real da carteira atual em " +
+      CEN_HORIZONTE + " meses</span></div>" +
+      '<div class="kpi"><b class="neg">' +
+      pct(S.pior.retornoRealAtual, 1) + " a.a.</b><span>Pior cenário (" +
+      esc(S.pior.nome) + ")</span></div>" +
+      '<div class="kpi"><b>' + num(S.dispersaoPp, 1) +
+      " p.p.</b><span>Dispersão entre cenários (melhor − pior)</span></div>" +
+      '<div class="kpi"><b>' + S.bateCdi + " de " + S.totalCenarios +
+      "</b><span>cenários em que a carteira atual bate tudo no CDI</span></div>" +
+      '<div class="kpi"><b>' + S.metaPositiva + " de " + S.totalCenarios +
+      "</b><span>cenários em que ir para a meta adiciona patrimônio</span></div>" +
+      "</div>" +
+      "<h3>Retorno real ao ano por cenário (" + CEN_HORIZONTE +
+      " meses)</h3>" + barrasRet +
+      '<p class="mut">Carteira atual; toque numa barra para a meta, o ' +
+      "patrimônio final e o comparativo com o CDI.</p>" +
+      "<h3>Patrimônio final por cenário</h3>" +
+      '<div class="money">' + barrasPat + "</div>" +
+      '<div class="scrollx"><table><caption>Retorno real ao ano acima ' +
+      "do IPCA e patrimônio final em " + CEN_HORIZONTE +
+      " meses.</caption><thead><tr><th>Cenário</th><th>Real atual</th>" +
+      "<th>Real na meta</th><th>Final atual</th><th>Final na meta</th>" +
+      "<th>Tudo no CDI</th><th>Meta adiciona</th></tr></thead><tbody>" +
+      tabelaCen + "</tbody></table></div>" +
+      "<h3>Premissas do cenário escolhido</h3>" + segC +
+      (sel.descricao ? '<p class="mut">' + esc(sel.descricao) + "</p>" : "") +
+      '<div class="grid">' + premChave + "</div>" +
+      "<h3>Alocação atual x meta x oficial</h3>" + desvioMeta +
+      '<p class="mut">Barra = meta editável − atual, em pontos ' +
+      "percentuais. Toque para valor, meta oficial e ajuste em R$.</p>" +
+      '<div class="scrollx"><table><thead><tr><th>Classe</th><th>Valor</th>' +
+      "<th>Atual</th><th>Meta</th><th>Oficial</th><th>Ajuste</th></tr>" +
+      "</thead><tbody>" + tabelaClasses + "</tbody></table></div></div>";
+  }
+
   function renderCarteira() {
     var linhas = (D.posicoes || []).map(function (p) {
       return '<tr data-ativo="' + esc(p.ativo) + '" tabindex="0"><td><b>' +
@@ -513,7 +655,7 @@
         "%</td><td>" + num(s.alvo, 1) + '%</td><td class="' +
         cls(s.alvo - s.atual) + '">' + pct(s.atual - s.alvo) + "</td></tr>";
     }).join("");
-    $("tab-carteira").innerHTML =
+    $("tab-carteira").innerHTML = cenariosHtml() +
       '<div class="card"><h2>Alocação por classe</h2>' + barrasAlocacao() +
       '<p class="mut">Traço vermelho = alvo. Toque numa classe para os ' +
       "números.</p></div>" +
@@ -534,6 +676,20 @@
         tr.addEventListener("click", function () { ficha(tr.dataset.ativo); });
         tr.addEventListener("keydown", function (e) {
           if (e.key === "Enter" || e.key === " ") ficha(tr.dataset.ativo);
+        });
+      });
+    Array.prototype.forEach.call(
+      document.querySelectorAll("button[data-cen-horizonte]"),
+      function (b) {
+        b.addEventListener("click", function () {
+          CEN_HORIZONTE = +b.dataset.cenHorizonte; renderCarteira();
+        });
+      });
+    Array.prototype.forEach.call(
+      document.querySelectorAll("button[data-cen-cenario]"),
+      function (b) {
+        b.addEventListener("click", function () {
+          CEN_CENARIO = b.dataset.cenCenario; renderCarteira();
         });
       });
     ligarPops($("tab-carteira"));
@@ -1210,6 +1366,16 @@
     if (p.ateMaximaPct != null)
       linhas.push(linhaPop("#9b7ec8", "Até a máxima de 52s",
         pct(p.ateMaximaPct)));
+    if (p.consenso) {
+      linhas.push(linhaPop("#9b7ec8", "Consenso (Preço Alvo)",
+        sMoney(p.consenso.potencialRs) + " (" +
+        pct(p.consenso.upsidePct) + " até " +
+        money(p.consenso.alvoAtual) + ")"));
+      p.consenso.fontes.forEach(function (f) {
+        linhas.push(linhaPop("#8a94a6", "Alvo " + f.nome,
+          money(f.alvo) + " (" + pct(f.upsidePct) + ")"));
+      });
+    }
     if (p.ganhoEsperadoPlanilha != null)
       linhas.push(linhaPop("#8a94a6", "Ganho esperado (planilha)",
         sMoney(p.ganhoEsperadoPlanilha)));
@@ -1232,8 +1398,11 @@
       { id: "upsidePct", label: "% capturado" },
       { id: "lucro", label: "R$ capturado" },
       { id: "peso", label: "Peso" },
-      { id: "breakevenPct", label: "Breakeven" }
+      { id: "breakevenPct", label: "Breakeven" },
+      { id: "consensoPct", label: "Consenso %" },
+      { id: "consensoRs", label: "Consenso R$" }
     ].filter(function (o) {
+      if (o.id.indexOf("consenso") === 0) return U.comConsenso.length;
       return o.id.indexOf("potencial") !== 0 && o.id !== "riscoRetorno" ||
         U.comAlvo.length;
     });
@@ -1267,6 +1436,12 @@
       : '<p class="sub">Nenhuma posição com Stop Gain preenchido na ' +
         "Swing — abaixo, o upside já capturado e o breakeven.</p>";
     var conferencia = "";
+    if (U.consensoTotalRs != null)
+      conferencia += "<p>Consenso de analistas (aba Preço Alvo): <b>" +
+        sMoney(U.consensoTotalRs) + "</b> de upside em " +
+        U.comConsenso.length + " posição(ões) com alvo válido" +
+        (U.suspeitos.length ? " · " + U.suspeitos.length +
+          " alvo(s) suspeito(s) fora da conta (abaixo)" : "") + ".</p>";
     if (U.ganhoEsperadoPlanilha != null) {
       conferencia += "<p>Ganho esperado da planilha: <b>" +
         money(U.ganhoEsperadoPlanilha) + "</b>";
@@ -1426,6 +1601,13 @@
             sMoney(p.potencialRs) + "</b><br><small>" +
             pct(p.potencialPct) + " até o Stop Gain</small>"
           : '<span class="mut">sem alvo</span>') +
+        "</td><td>" + (p.consenso
+          ? '<b class="' + cls(p.consenso.potencialRs) + '">' +
+            sMoney(p.consenso.potencialRs) + "</b><br><small>" +
+            pct(p.consenso.upsidePct) + " consenso</small>"
+          : p.alvoSuspeito
+            ? '<span class="neg">alvo suspeito</span>'
+            : '<span class="mut">—</span>') +
         "</td><td>" + (p.riscoRetorno != null
           ? num(p.riscoRetorno, 2) + "x" : "—") +
         '</td><td class="' + cls(p.lucro) + '">' + sMoney(p.lucro) +
@@ -1484,12 +1666,23 @@
       "lotes com os dois stops.</p></div>" +
       '<div class="card"><h2>Ranking de posições</h2>' + segOrdem +
       segFiltro + '<div class="scrollx"><table><thead><tr><th>Ativo</th>' +
-      "<th>Potencial</th><th>Risco/ret.</th><th>Capturado</th>" +
+      "<th>Potencial</th><th>Consenso</th><th>Risco/ret.</th><th>Capturado</th>" +
       "<th>Valor</th><th>Dia</th></tr></thead><tbody>" + linhas +
       '</tbody></table></div><p class="mut">Toque numa posição para ver ' +
       "os lotes. Capturado = lucro aberto sobre o custo; colchão = " +
       "queda que zera o ganho; breakeven = alta para voltar ao custo." +
       "</p></div>" +
+      (U.suspeitos.length
+        ? '<div class="card"><h2>Alvo suspeito — conferir planilha</h2>' +
+          '<p class="mut">Linhas da aba Preço Alvo fora do ranking e ' +
+          "do total pelo filtro de sanidade (upside plausível entre " +
+          "-80% e +300% e Preço Hoje compatível com o Preço Atual da " +
+          "Swing). Não é oportunidade: é dado para corrigir.</p>" +
+          U.suspeitos.map(function (x) {
+            return '<div class="alerta"><b>' + esc(x.ativo) + "</b>: " +
+              esc(x.motivos.join("; ")) + ".</div>";
+          }).join("") + "</div>"
+        : "") +
       semAlvoHtml +
       '<div class="card"><h2>Upside capturado</h2><div class="grid">' +
       '<div class="kpi"><b class="pos">' + sMoney(U.ganhoBruto) +
@@ -1669,7 +1862,23 @@
     }).then(function (js) {
       var abas = {};
       js.valueRanges.forEach(function (vr, i) { abas[NOMES[i]] = vr.values || [[]]; });
-      processar(abas);
+      var uOpc = "https://sheets.googleapis.com/v4/spreadsheets/" +
+        SPREADSHEET_ID +
+        "/values:batchGet?valueRenderOption=UNFORMATTED_VALUE" +
+        "&dateTimeRenderOption=SERIAL_NUMBER" +
+        RANGES_OPC.map(function (r) {
+          return "&ranges=" + encodeURIComponent(r);
+        }).join("");
+      return fetch(uOpc, { headers: { Authorization: "Bearer " + token } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (jsOpc) {
+          if (jsOpc && jsOpc.valueRanges)
+            jsOpc.valueRanges.forEach(function (vr, i) {
+              abas[NOMES_OPC[i]] = vr.values || [[]];
+            });
+          processar(abas);
+        });
     }).catch(function (e) { erro(e.message || String(e)); });
   }
   var tc = null;

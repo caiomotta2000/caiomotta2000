@@ -126,7 +126,8 @@
   function normalizar(abas) {
     var modelo = { posicoes: [], lotes: [], rentabilidade: [],
       alvos: { classes: [], subclasses: [] }, movimentacoes: [],
-      crescimento: { dias: [], fluxos: [] }, swingTemAlvo: false };
+      crescimento: { dias: [], fluxos: [] }, swingTemAlvo: false,
+      precoAlvo: [], cenarios: null };
 
     var sv = abas["Swing"] || [[]], sh = cabecalho(sv);
     var iA = indice(sh, "Ativo"), iS = indice(sh, "Status"),
@@ -264,7 +265,127 @@
       })
       .sort(function (a, b) { return a.serial - b.serial; });
 
+    modelo.precoAlvo = normalizarPrecoAlvo(abas["Preço Alvo"]);
+    modelo.cenarios = normalizarCenarios(abas["Cenários"]);
+
     return modelo;
+  }
+
+
+  /* Aba "Preço Alvo": consenso de analistas por ticker. Colunas por
+   * nome de cabeçalho; fontes (TC/BTG/Caio/Reuters/Warren) são preços-
+   * alvo quando numéricos. Percentuais da planilha vêm como fração. */
+  function normalizarPrecoAlvo(rows) {
+    if (!rows || rows.length < 2) return [];
+    var cab = cabecalho(rows);
+    var iA = indice(cab, "Ativo"), iPH = indice(cab, "Preço Hoje"),
+        iAA = indice(cab, "Alvo Atual"), iAP = indice(cab, "Alvo Anterior"),
+        iUA = indice(cab, "Upside Atual"), iM = indice(cab, "Média");
+    if (iA < 0 || iAA < 0) return [];
+    var fontes = ["TC", "BTG", "Caio", "Reuters", "Warren"].map(function (n) {
+      return { nome: n, i: indice(cab, n) };
+    }).filter(function (f) { return f.i >= 0; });
+    return rows.slice(1).filter(function (r) { return txt(r[iA]); })
+      .map(function (r) {
+        var fs = {};
+        fontes.forEach(function (f) {
+          fs[f.nome] = num(r[f.i]) > 0 ? num(r[f.i]) : null;
+        });
+        return { ativo: nomeAtivo(r[iA]), ativoBruto: txt(r[iA]),
+          precoHoje: iPH >= 0 && num(r[iPH]) > 0 ? num(r[iPH]) : null,
+          alvoAtual: num(r[iAA]) > 0 ? num(r[iAA]) : null,
+          alvoAnterior: iAP >= 0 && num(r[iAP]) > 0 ? num(r[iAP]) : null,
+          upsidePlanilha: iUA >= 0 && r[iUA] !== "" && r[iUA] != null
+            ? num(r[iUA]) * 100 : null,
+          media: iM >= 0 && num(r[iM]) > 0 ? num(r[iM]) : null,
+          fontes: fs };
+      });
+  }
+
+  /* Aba "Cenários": simulador da planilha, lido por RÓTULOS de bloco
+   * (não por linha fixa). Percentuais vêm como fração. Devolve null se
+   * os blocos essenciais não forem reconhecidos — a seção some da tela
+   * com aviso, sem quebrar o painel. */
+  function normalizarCenarios(rows) {
+    if (!rows || rows.length < 10) return null;
+    function cel(r, c) { return rows[r] && rows[r][c] != null ? rows[r][c] : ""; }
+    function achaRotulo(rotulo, comeca) {
+      for (var i = 0; i < rows.length; i++) {
+        var v = txt(cel(i, 0));
+        if (comeca ? v.indexOf(rotulo) === 0 : v === rotulo) return i;
+      }
+      return -1;
+    }
+    var iPrem = achaRotulo("Premissas");
+    if (iPrem < 0) return null;
+    var nomes = [];
+    for (var c = 2; c < (rows[iPrem] || []).length; c++) {
+      if (txt(cel(iPrem, c))) nomes.push(txt(cel(iPrem, c)));
+    }
+    if (!nomes.length) return null;
+    var premissas = [], descricoes = nomes.map(function () { return ""; });
+    for (var r = iPrem + 1; r < rows.length; r++) {
+      var nome = txt(cel(r, 0));
+      if (!nome) break;
+      if (nome === "O que é") {
+        descricoes = nomes.map(function (_, i) { return txt(cel(r, 2 + i)); });
+        continue;
+      }
+      premissas.push({ nome: nome, unidade: txt(cel(r, 1)),
+        valores: nomes.map(function (_, i) {
+          var v = cel(r, 2 + i);
+          return typeof v === "number" ? v : null;
+        }) });
+    }
+    var classes = [], iCl = achaRotulo("Classe");
+    if (iCl >= 0) {
+      for (r = iCl + 1; r < rows.length; r++) {
+        nome = txt(cel(r, 0));
+        if (!nome || nome === "Total") break;
+        classes.push({ classe: nome, mercado: txt(cel(r, 1)),
+          valor: num(cel(r, 2)), pctAtual: num(cel(r, 3)) * 100,
+          meta: num(cel(r, 4)) * 100, metaOficial: num(cel(r, 5)) * 100,
+          ajuste: num(cel(r, 6)) });
+      }
+    }
+    function blocoHorizontes(rotulo, colunasPorHorizonte) {
+      var i = achaRotulo(rotulo, true);
+      if (i < 0) return null;
+      var horizontes = [];
+      for (var c = 1; c < (rows[i] || []).length; c++) {
+        var m = txt(cel(i, c)).match(/(\d+)\s*meses/);
+        if (m) horizontes.push({ meses: +m[1], col: c });
+      }
+      if (!horizontes.length) return null;
+      var porCenario = {};
+      for (var r = i + 2; r < rows.length; r++) {
+        var nomeC = txt(cel(r, 0));
+        if (!nomeC) break;
+        porCenario[nomeC] = horizontes.map(function (h) {
+          var vals = [];
+          for (var k = 0; k < colunasPorHorizonte; k++) {
+            var v = cel(r, h.col + k);
+            vals.push(typeof v === "number" ? v : null);
+          }
+          return vals;
+        });
+      }
+      return { horizontes: horizontes.map(function (h) { return h.meses; }),
+        porCenario: porCenario };
+    }
+    var patrimonioFinal = blocoHorizontes("Patrimônio final", 3);
+    var retornoReal = blocoHorizontes("Retorno real", 2);
+    if (!classes.length || !patrimonioFinal || !retornoReal) return null;
+    var iPat = achaRotulo("Patrimônio hoje", true);
+    return {
+      cenarios: nomes.map(function (n, i) {
+        return { nome: n, descricao: descricoes[i] || "" };
+      }),
+      premissas: premissas, classes: classes,
+      patrimonioFinal: patrimonioFinal, retornoReal: retornoReal,
+      patrimonioHoje: iPat >= 0 ? num(cel(iPat, 1)) || null : null,
+      nota: txt(cel(1, 0))
+    };
   }
 
   /* Ponto único do loader: prepara as abas e já entrega o modelo. */
@@ -275,7 +396,9 @@
 
   var api = { REGRAS: REGRAS, prepararAbas: prepararAbas,
     normalizar: normalizar, preparar: preparar, nomeAtivo: nomeAtivo,
-    serialParaISO: serialParaISO, indiceAlvo: indiceAlvo };
+    serialParaISO: serialParaISO, indiceAlvo: indiceAlvo,
+    normalizarPrecoAlvo: normalizarPrecoAlvo,
+    normalizarCenarios: normalizarCenarios };
   raiz.CarteiraModelo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

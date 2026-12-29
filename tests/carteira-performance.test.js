@@ -238,7 +238,7 @@ test("aba Performance na barra de 6 itens, Histórico coerente", () => {
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["carteira", "Carteira"],
+    ["hoje", "Hoje"], ["carteira", "Portfólio"],
     ["performance", "Perf."], ["upside", "Upside"],
     ["decisoes", "Decisões"], ["historico", "Histórico"]
   ]);

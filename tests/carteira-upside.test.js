@@ -161,7 +161,7 @@ test("aba Upside na barra de 6 itens, leitura e privacidade intactas", () => {
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["carteira", "Carteira"], ["performance", "Perf."],
+    ["hoje", "Hoje"], ["carteira", "Portfólio"], ["performance", "Perf."],
     ["upside", "Upside"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
@@ -172,8 +172,59 @@ test("aba Upside na barra de 6 itens, leitura e privacidade intactas", () => {
   assert.ok(html.includes("Melhores risco/retorno"));
   assert.ok(html.includes('"Swing!A1:BZ"'), "mesmo intervalo lido");
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261229-3"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261229-4"'),
     "cache-busting subiu junto com os módulos");
+});
+
+
+test("consenso Preço Alvo: cruzamento, fontes e filtro de sanidade", () => {
+  const U = Calculo.upsideResumo(Modelo.normalizar(fixture.abas));
+  // ACAO1 120 mil x +30% = 36 mil; ACAO2 80 mil x +20% = 16 mil;
+  // SWING1 60 mil x +10% = 6 mil. Total 58 mil.
+  perto(U.consensoTotalRs, 58000);
+  assert.deepStrictEqual(U.comConsenso.map((p) => p.ativo).sort(),
+    ["ACAO1", "ACAO2", "SWING1"]);
+  const acao1 = U.posicoes.filter((p) => p.ativo === "ACAO1")[0];
+  perto(acao1.consenso.upsidePct, 30);
+  assert.ok(acao1.consenso.fontes.some((f) => f.nome === "Caio" &&
+    Math.abs(f.upsidePct - 50) < 0.01), "fonte Caio 90 vs 60 = +50%");
+  // ETF (escala errada, +19.100%) e Tesouro (Preço Hoje 10x menor que
+  // o da Swing) são suspeitos: fora do total e do ranking de consenso.
+  assert.deepStrictEqual(U.suspeitos.map((x) => x.ativo).sort(),
+    ["ETF FICT11", "TESOURO FICT"]);
+  const etf = U.posicoes.filter((p) => p.ativo === "ETF FICT11")[0];
+  assert.strictEqual(etf.consenso, null);
+  assert.ok(etf.alvoSuspeito.motivos.length >= 1);
+  assert.ok(html.includes("Alvo suspeito — conferir planilha"));
+  assert.ok(html.includes("Consenso de analistas (aba Preço Alvo)"));
+});
+
+test("cenariosResumo: leitura de risco/retorno por horizonte", () => {
+  const m = Modelo.normalizar(fixture.abas);
+  assert.ok(m.cenarios, "blocos da aba Cenários reconhecidos por rótulo");
+  assert.strictEqual(m.cenarios.cenarios.length, 4);
+  const S = Calculo.cenariosResumo(m.cenarios, 12);
+  assert.strictEqual(S.melhor.nome, "Pouso suave global");
+  perto(S.melhor.retornoRealAtual, 14);
+  assert.strictEqual(S.pior.nome, "Crise fiscal Brasil");
+  perto(S.pior.retornoRealAtual, -2.9);
+  perto(S.dispersaoPp, 16.9);
+  assert.strictEqual(S.bateCdi, 2, "Base e Pouso suave batem o CDI");
+  assert.strictEqual(S.metaPositiva, 3, "meta só tira na Recessão");
+  const base = S.linhas[0];
+  perto(base.metaAdicionaRs, 20000);
+  perto(base.premissas["CDI médio no período"], 11);
+  const S60 = Calculo.cenariosResumo(m.cenarios, 60);
+  assert.strictEqual(S60.horizonte, 60);
+  perto(S60.linhas[0].patrimonioAtual, 1762341);
+  assert.strictEqual(Calculo.cenariosResumo(null, 12), null);
+  assert.strictEqual(Modelo.normalizarCenarios([["x"]]), null,
+    "layout irreconhecível vira null, não quebra");
+  assert.ok(html.includes("Cenários e retorno esperado"));
+  assert.ok(html.includes("não é previsão"));
+  assert.ok(html.includes("'Preço Alvo'!A1:M200"));
+  assert.ok(html.includes("'Cenários'!A1:M210"));
+  assert.ok(html.includes(">Portfólio</button>"));
 });
 
 console.log("\n" + passed + " testes da aba Upside passaram");

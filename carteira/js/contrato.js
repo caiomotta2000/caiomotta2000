@@ -66,6 +66,22 @@
       opcionais: ["Observações"],
       tipos: { "Data": "data-serial", "Fluxo Crescimento (R$)": "numero" },
       opcional: true
+    },
+    // Abas opcionais lidas à parte (falha isolada, não derruba o
+    // painel): "Preço Alvo" (consenso por ticker) e "Cenários"
+    // (simulador; blocos reconhecidos por rótulo no modelo).
+    "Preço Alvo": {
+      obrigatorias: ["Ativo", "Preço Hoje", "Alvo Atual", "Upside Atual"],
+      opcionais: ["Alvo Anterior", "Upside Anterior", "Variação",
+        "TC", "BTG", "Caio", "Reuters", "Warren", "Média"],
+      tipos: { "Preço Hoje": "numero", "Alvo Atual": "numero" },
+      opcional: true
+    },
+    "Cenários": {
+      obrigatorias: [],
+      opcionais: [],
+      tipos: {},
+      opcional: true
     }
     // "Referência Portfólio" é posicional (A classe, B alvo, C objetivo,
     // D fração) e é validada pela forma, não por nomes — ver validarAbas.
