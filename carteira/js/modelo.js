@@ -1,0 +1,232 @@
+/* Modelo de dados do Painel da Carteira (Fase 1 da migração v2).
+ *
+ * Converte as abas cruas da planilha num modelo normalizado (posições com
+ * lotes, série de rentabilidade, alvos, movimentações, Crescimento) e prepara
+ * as abas que o cálculo atual consome: descarte da linha viva futura e
+ * zeragem do Resultado do Dia com a bolsa fechada — exatamente as regras que
+ * antes viviam inline no loader, sem mudar nenhum número.
+ *
+ * Regras do Caio, nomeadas:
+ *  - swingAberto: só Status "Aberto" conta como posição;
+ *  - crescimentoSeparado: objetivo "Crescimento" é classe própria de decisão,
+ *    separado da renda variável de longo prazo;
+ *  - lotesConsolidados: visões por ativo somam os lotes abertos.
+ *
+ * Vanilla, sem build: window.CarteiraModelo no navegador, module.exports em Node. */
+(function (raiz) {
+  "use strict";
+
+  function num(x) {
+    if (typeof x === "number" && isFinite(x)) return x;
+    if (typeof x === "string" && x.trim()) {
+      var v = parseFloat(x.replace(/\./g, "").replace(",", "."));
+      return isFinite(v) ? v : 0;
+    }
+    return 0;
+  }
+  function txt(x) { return String(x == null ? "" : x).trim(); }
+  function nomeAtivo(a) {
+    a = txt(a).replace(/^@@/, "");
+    return a.indexOf(":") >= 0 ? a.split(":").pop() : a;
+  }
+  function serialParaISO(s) {
+    if (typeof s !== "number" || !isFinite(s)) return null;
+    var d = new Date(Date.UTC(1899, 11, 30) + Math.round(s) * 86400000);
+    return d.toISOString().slice(0, 10);
+  }
+  function indice(cab, nome) {
+    for (var i = 0; i < cab.length; i++) if (txt(cab[i]) === nome) return i;
+    return -1;
+  }
+  function cabecalho(v) {
+    return (v && v[0] || []).map(function (h) { return txt(h); });
+  }
+
+  var REGRAS = {
+    swingAberto: function (status) { return txt(status) === "Aberto"; },
+    crescimentoSeparado: function (objetivo) { return txt(objetivo) === "Crescimento"; },
+    // LFTS11 conta como Renda Variável (mesma regra do cálculo atual).
+    ativosRvForcados: ["LFTS11"],
+    classeDeMercado: { "Previdênciário": "Previdência",
+      "Previdenciário": "Previdência", "Caixa BRL": "Caixa", "Caixa USD": "Caixa" }
+  };
+
+  /* Prepara as abas para o cálculo atual, com as mesmas regras do loader:
+   * 1) bolsa fechada zera Resultado do Dia (B3 p/ Real, NY p/ Dolar);
+   * 2) linha viva com data futura sai da Rentabilidade e da Cota Crescimento.
+   * opcoes: { hojeSerial: number, mercado: {b3: bool, ny: bool} }.
+   * Não muta a entrada; devolve cópia rasa das linhas alteradas. */
+  function prepararAbas(abas, opcoes) {
+    opcoes = opcoes || {};
+    var saida = {};
+    Object.keys(abas || {}).forEach(function (nome) {
+      saida[nome] = (abas[nome] || []).map(function (r) {
+        return Array.isArray(r) ? r.slice() : r;
+      });
+    });
+    var M = opcoes.mercado || { b3: true, ny: true };
+    var sv = saida["Swing"] || [[]], sh = sv[0] || [];
+    var cR = indice(sh, "Resultado do Dia"),
+        cP = indice(sh, "Resultado % do Dia"),
+        cM = indice(sh, "Moeda de Compra");
+    if (cR >= 0) {
+      for (var i = 1; i < sv.length; i++) {
+        var r = sv[i]; if (!r) continue;
+        var usd = cM >= 0 && txt(r[cM]).toLowerCase().indexOf("dolar") === 0;
+        if (usd ? !M.ny : !M.b3) {
+          if (r.length > cR) r[cR] = 0;
+          if (cP >= 0 && r.length > cP) r[cP] = 0;
+        }
+      }
+    }
+    if (typeof opcoes.hojeSerial === "number") {
+      ["Rentabilidade", "Cota Crescimento"].forEach(function (nome) {
+        var v = saida[nome];
+        if (!v || !v.length) return;
+        saida[nome] = [v[0]].concat(v.slice(1).filter(function (row) {
+          return !(typeof row[0] === "number" && row[0] > opcoes.hojeSerial);
+        }));
+      });
+    }
+    return saida;
+  }
+
+  /* Modelo normalizado a partir das abas já preparadas. Só estrutura:
+   * nenhum KPI novo é calculado aqui (isso é a Fase 2). */
+  function normalizar(abas) {
+    var modelo = { posicoes: [], lotes: [], rentabilidade: [],
+      alvos: { classes: [], subclasses: [] }, movimentacoes: [],
+      crescimento: { dias: [], fluxos: [] } };
+
+    var sv = abas["Swing"] || [[]], sh = cabecalho(sv);
+    var iA = indice(sh, "Ativo"), iS = indice(sh, "Status"),
+        iM = indice(sh, "Mercado"), iT = indice(sh, "Tipo de Ativo"),
+        iO = indice(sh, "Objetivo Alocação"), iC = indice(sh, "Corretora"),
+        iR = indice(sh, "Região"), iMo = indice(sh, "Moeda de Compra"),
+        iV = indice(sh, "Valor Atual"), iE = indice(sh, "Valor de Entrada"),
+        iL = indice(sh, "Lucro Consolidado"), iD = indice(sh, "Resultado do Dia"),
+        iQ = indice(sh, "Quantidade"), iP = indice(sh, "Preço Médio"),
+        iDE = indice(sh, "Data de Entrada");
+    var porAtivo = {}, ordem = [];
+    sv.slice(1).forEach(function (r) {
+      var ativoBruto = txt(r[iA]);
+      if (!ativoBruto) return;
+      var lote = {
+        ativo: nomeAtivo(ativoBruto), ativoBruto: ativoBruto,
+        status: txt(r[iS]), aberto: REGRAS.swingAberto(r[iS]),
+        mercado: txt(r[iM]), tipo: txt(r[iT]), objetivo: txt(r[iO]),
+        corretora: txt(r[iC]), regiao: txt(r[iR]), moeda: txt(r[iMo]),
+        valor: num(r[iV]), entrada: num(r[iE]), lucro: num(r[iL]),
+        resultadoDia: num(r[iD]),
+        quantidade: iQ >= 0 ? num(r[iQ]) : null,
+        precoMedio: iP >= 0 ? num(r[iP]) : null,
+        dataEntrada: iDE >= 0 ? serialParaISO(r[iDE]) : null
+      };
+      if (REGRAS.ativosRvForcados.indexOf(lote.ativo.toUpperCase()) >= 0) {
+        lote.mercado = "Renda Variável";
+      }
+      lote.classe = REGRAS.classeDeMercado[lote.mercado] || lote.mercado;
+      lote.crescimento = REGRAS.crescimentoSeparado(lote.objetivo);
+      modelo.lotes.push(lote);
+      if (!lote.aberto) return;
+      var p = porAtivo[ativoBruto];
+      if (!p) {
+        p = porAtivo[ativoBruto] = {
+          ativo: lote.ativo, ativoBruto: ativoBruto, classe: lote.classe,
+          mercado: lote.mercado, tipo: lote.tipo, objetivo: lote.objetivo,
+          corretora: lote.corretora, regiao: lote.regiao, moeda: lote.moeda,
+          crescimento: lote.crescimento, valor: 0, entrada: 0, lucro: 0,
+          resultadoDia: 0, lotes: []
+        };
+        ordem.push(ativoBruto);
+      }
+      p.valor += lote.valor; p.entrada += lote.entrada;
+      p.lucro += lote.lucro; p.resultadoDia += lote.resultadoDia;
+      p.lotes.push(lote);
+    });
+    modelo.posicoes = ordem.map(function (k) { return porAtivo[k]; })
+      .sort(function (a, b) { return b.valor - a.valor; });
+
+    var rv = abas["Rentabilidade"] || [[]], rh = cabecalho(rv);
+    var rD = indice(rh, "Data"), rC = indice(rh, "Valor da Cota"),
+        rT = indice(rh, "Total"), rI = indice(rh, "Preço iBOV"),
+        rA = indice(rh, "Aporte Total");
+    modelo.rentabilidade = rv.slice(1)
+      .filter(function (r) { return typeof r[rD] === "number"; })
+      .map(function (r) {
+        return { data: serialParaISO(r[rD]), serial: r[rD], cota: num(r[rC]),
+          total: num(r[rT]), ibov: num(r[rI]) || null,
+          aporteTotal: num(r[rA]) || null };
+      })
+      .sort(function (a, b) { return a.serial - b.serial; });
+
+    var ref = abas["Referência Portfólio"] || [];
+    var classesVistas = {};
+    ref.slice(1).forEach(function (r) {
+      var merc = txt(r[0]);
+      if (!merc) return;
+      var classe = REGRAS.classeDeMercado[merc] || merc;
+      var alvo = num(r[1]), objetivo = txt(r[2]), fracao = num(r[3]);
+      if (!classesVistas[classe]) {
+        classesVistas[classe] = true;
+        modelo.alvos.classes.push({ classe: classe, alvo: alvo });
+      }
+      if ((classe === "Renda Fixa" || classe === "Renda Variável") && objetivo) {
+        modelo.alvos.subclasses.push({ classe: classe, objetivo: objetivo,
+          fracao: fracao, alvo: Math.round(alvo * fracao * 1e6) / 1e6 });
+      }
+    });
+
+    var mv = abas["Movimentações"] || [[]], mh = cabecalho(mv);
+    var mD = indice(mh, "Data"), mA = indice(mh, "Ativo"),
+        mO = indice(mh, "Operação"), mQ = indice(mh, "Quantidade"),
+        mP = indice(mh, "Preço"), mV = indice(mh, "Valor Líquido R$"),
+        mC = indice(mh, "Corretora");
+    modelo.movimentacoes = mv.slice(1)
+      .filter(function (r) { return typeof r[mD] === "number"; })
+      .map(function (r) {
+        return { data: serialParaISO(r[mD]), serial: r[mD],
+          ativo: nomeAtivo(r[mA]), ativoBruto: txt(r[mA]),
+          operacao: txt(r[mO]), quantidade: num(r[mQ]), preco: num(r[mP]),
+          liquido: num(r[mV]), corretora: txt(r[mC]) };
+      })
+      .sort(function (a, b) { return a.serial - b.serial; });
+
+    var cv = abas["Cota Crescimento"] || [[]], ch = cabecalho(cv);
+    var cD = indice(ch, "Data"), cP = indice(ch, "Patrimônio Crescimento (R$)"),
+        cA = indice(ch, "Aporte/resgate na classe (R$)"),
+        cC = indice(ch, "Valor da cota (R$)");
+    modelo.crescimento.dias = cv.slice(1)
+      .filter(function (r) { return typeof r[cD] === "number"; })
+      .map(function (r) {
+        return { data: serialParaISO(r[cD]), serial: r[cD],
+          patrimonio: num(r[cP]), fluxo: num(r[cA]), cota: num(r[cC]) };
+      })
+      .sort(function (a, b) { return a.serial - b.serial; });
+
+    var fv = abas["Fluxos Crescimento"] || [[]], fh = cabecalho(fv);
+    var fD = indice(fh, "Data"), fV = indice(fh, "Fluxo Crescimento (R$)"),
+        fT = indice(fh, "Tipo"), fO = indice(fh, "Observações");
+    modelo.crescimento.fluxos = fv.slice(1)
+      .filter(function (r) { return typeof r[fD] === "number"; })
+      .map(function (r) {
+        return { data: serialParaISO(r[fD]), serial: r[fD], valor: num(r[fV]),
+          tipo: txt(r[fT]), observacoes: fO >= 0 ? txt(r[fO]) : "" };
+      })
+      .sort(function (a, b) { return a.serial - b.serial; });
+
+    return modelo;
+  }
+
+  /* Ponto único do loader: prepara as abas e já entrega o modelo. */
+  function preparar(abas, opcoes) {
+    var prontas = prepararAbas(abas, opcoes);
+    return { abas: prontas, modelo: normalizar(prontas) };
+  }
+
+  var api = { REGRAS: REGRAS, prepararAbas: prepararAbas,
+    normalizar: normalizar, preparar: preparar, nomeAtivo: nomeAtivo,
+    serialParaISO: serialParaISO };
+  raiz.CarteiraModelo = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

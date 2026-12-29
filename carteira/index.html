@@ -3174,6 +3174,8 @@ function testePainel() {
 }
 
 </script>
+<script src="js/contrato.js"></script>
+<script src="js/modelo.js"></script>
 <script>
 (function () {
   var CLIENT_ID = '836096160065-r3lvbp150sefm437r3rid7gau7861pp6.apps.googleusercontent.com';
@@ -3208,26 +3210,14 @@ function testePainel() {
   function abriu(tz, fer, abre) { var r = relogio(tz); return !r.fds && fer.indexOf(r.dia) < 0 && r.min >= abre; }
   var M = { b3: abriu("America/Sao_Paulo", FER_B3, 10 * 60), ny: abriu("America/New_York", FER_NY, 9 * 60 + 30) };
   window.__mercado = M;
-  (function (sv) {
-    var h = sv[0] || []; function ix(n) { for (var i = 0; i < h.length; i++) if (String(h[i]).trim() === n) return i; return -1; }
-    var cR = ix("Resultado do Dia"), cP = ix("Resultado % do Dia"), cM = ix("Moeda de Compra");
-    if (cR < 0) return;
-    for (var i = 1; i < sv.length; i++) {
-      var r = sv[i]; if (!r) continue;
-      var usd = cM >= 0 && String(r[cM]).trim().toLowerCase().indexOf("dolar") === 0;
-      if (usd ? !M.ny : !M.b3) { if (r.length > cR) r[cR] = 0; if (cP >= 0 && r.length > cP) r[cP] = 0; }
-    }
-  })(abas["Swing"] || [[]]);
-
-  // A última linha da Rentabilidade (e da Cota Crescimento) é a linha viva, datada do próximo dia útil.
-  // No fim de semana ela aparece como "segunda", com variação zero. Descarta linhas com data futura.
+  // Fase 1: contrato + modelo preparam as abas (bolsa fechada zera o
+  // Resultado do Dia; linha viva futura sai) com as mesmas regras de antes.
   (function () {
     var r = relogio("America/Sao_Paulo"), pz = r.dia.split("-");
     var hoje = Math.round((Date.UTC(+pz[0], +pz[1] - 1, +pz[2]) - Date.UTC(1899, 11, 30)) / 86400000);
-    ["Rentabilidade", "Cota Crescimento"].forEach(function (n) {
-      var v = abas[n]; if (!v || !v.length) return;
-      abas[n] = [v[0]].concat(v.slice(1).filter(function (row) { return !(typeof row[0] === "number" && row[0] > hoje); }));
-    });
+    var prep = window.CarteiraModelo.preparar(abas, { hojeSerial: hoje, mercado: M });
+    abas = prep.abas;
+    window.__modeloCarteira = prep.modelo;
   })();
 
       if (window.__validarAbas) window.__validarAbas(abas);
@@ -3745,6 +3735,11 @@ function testePainel() {
             "Valor Líquido R$", "Corretora"]
         };
         function cpValidarAbas(abas) {
+          // Fase 1: o contrato (js/contrato.js) é a fonte da validação;
+          // o corpo abaixo fica como reserva se o módulo não carregar.
+          if (typeof CarteiraContrato !== "undefined" && CarteiraContrato.validarAbas) {
+            return CarteiraContrato.validarAbas(abas);
+          }
           var erros = [];
           Object.keys(CP_COLUNAS).forEach(function (nome) {
             var v = abas && abas[nome];
