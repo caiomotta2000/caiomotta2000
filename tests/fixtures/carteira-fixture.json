@@ -29,7 +29,15 @@
     "Resultado do Dia",
     "Quantidade",
     "Preço Médio",
-    "Data de Entrada"
+    "Data de Entrada",
+    "Stop Loss",
+    "Stop Gain",
+    "Preço Atual",
+    "Posição Final",
+    "Perda Esperada",
+    "Ganho Esperado",
+    "High52",
+    "Low52"
    ],
    [
     "CDB FICT1",
@@ -46,7 +54,15 @@
     300,
     1,
     280000,
-    45672
+    45672,
+    285000,
+    315000,
+    300000,
+    1,
+    -15000,
+    15000,
+    "",
+    ""
    ],
    [
     "TESOURO FICT",
@@ -63,7 +79,15 @@
     100,
     100,
     1900,
-    45698
+    45698,
+    1900,
+    2100,
+    2000,
+    100,
+    -10000,
+    10000,
+    "",
+    ""
    ],
    [
     "TROCO FICT",
@@ -80,7 +104,15 @@
     0,
     1,
     400,
-    46082
+    46082,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
    ],
    [
     "ETF FICT11",
@@ -97,7 +129,15 @@
     -300,
     4000,
     22.5,
-    45721
+    45721,
+    20,
+    30,
+    25,
+    4000,
+    -20000,
+    20000,
+    32,
+    18
    ],
    [
     "ETFINT FICT",
@@ -114,7 +154,15 @@
     -200,
     200,
     250,
-    45754
+    45754,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
    ],
    [
     "ACAO1",
@@ -131,7 +179,15 @@
     1200,
     2000,
     50,
-    45789
+    45789,
+    48,
+    75,
+    60,
+    2000,
+    -24000,
+    30000,
+    72,
+    40
    ],
    [
     "ACAO2",
@@ -148,7 +204,15 @@
     -800,
     1000,
     90,
-    45817
+    45817,
+    64,
+    100,
+    80,
+    1000,
+    -16000,
+    20000,
+    95,
+    60
    ],
    [
     "SWING1",
@@ -165,7 +229,15 @@
     600,
     1000,
     50,
-    46055
+    46055,
+    54,
+    72,
+    60,
+    1000,
+    -6000,
+    12000,
+    66,
+    45
    ],
    [
     "SWING2",
@@ -182,7 +254,15 @@
     -200,
     800,
     56.25,
-    46083
+    46083,
+    45,
+    65,
+    50,
+    800,
+    -4000,
+    12000,
+    "",
+    ""
    ],
    [
     "SWING3",
@@ -199,7 +279,15 @@
     0,
     0,
     10,
-    46034
+    46034,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
    ],
    [
     "@@Caixa BRL",
@@ -216,7 +304,15 @@
     0,
     1,
     49600,
-    45659
+    45659,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    ""
    ]
   ],
   "Rentabilidade": [
@@ -490,6 +586,386 @@
     20000,
     "Aporte",
     "aporte fictício"
+   ]
+  ],
+  "Preço Alvo": [
+   [
+    "Ativo",
+    "Preço Hoje",
+    "Alvo Atual",
+    "Alvo Anterior",
+    "Upside Atual",
+    "Upside Anterior",
+    "Variação",
+    "TC",
+    "BTG",
+    "Caio",
+    "Reuters",
+    "Warren",
+    "Média"
+   ],
+   [
+    "ACAO1",
+    60,
+    78,
+    72,
+    0.3,
+    0.2,
+    0.1,
+    80,
+    75,
+    90,
+    "",
+    70,
+    78
+   ],
+   [
+    "ACAO2",
+    80,
+    96,
+    88,
+    0.2,
+    0.1,
+    0.1,
+    "",
+    100,
+    110,
+    92,
+    "",
+    96
+   ],
+   [
+    "SWING1",
+    60,
+    66,
+    63,
+    0.1,
+    0.05,
+    0.05,
+    68,
+    "",
+    72,
+    "",
+    "",
+    66
+   ],
+   [
+    "ETF FICT11",
+    0.25,
+    48,
+    40,
+    191,
+    159,
+    32,
+    "",
+    "",
+    "",
+    "",
+    "",
+    48
+   ],
+   [
+    "TESOURO FICT",
+    200,
+    220,
+    210,
+    0.1,
+    0.05,
+    0.05,
+    "",
+    "",
+    "",
+    "",
+    "",
+    220
+   ]
+  ],
+  "Cenários": [
+   [
+    "Simulador de Cenários da Carteira"
+   ],
+   [
+    "Edite as células amarelas: premissas de cada cenário e a meta por classe. Simplificação: sem impostos, sem aportes/resgates."
+   ],
+   [],
+   [
+    "Patrimônio hoje",
+    1000000
+   ],
+   [],
+   [
+    "Premissas",
+    "Unidade",
+    "Base (Focus + impasse EUA)",
+    "Recessão EUA",
+    "Crise fiscal Brasil",
+    "Pouso suave global"
+   ],
+   [
+    "O que é",
+    "",
+    "Selic cai devagar",
+    "S&P cai",
+    "Juros longos sobem",
+    "Inflação cede"
+   ],
+   [
+    "CDI médio no período",
+    "% a.a.",
+    0.11,
+    0.09,
+    0.14,
+    0.1
+   ],
+   [
+    "IPCA médio no período",
+    "% a.a.",
+    0.045,
+    0.04,
+    0.07,
+    0.035
+   ],
+   [
+    "Ibovespa: choque inicial",
+    "%",
+    0,
+    -0.15,
+    -0.25,
+    0.1
+   ],
+   [
+    "Ibovespa: retorno anual depois",
+    "% a.a.",
+    0.12,
+    0.1,
+    0.08,
+    0.14
+   ],
+   [
+    "S&P 500: retorno anual depois",
+    "% a.a. (US$)",
+    0.08,
+    0.02,
+    0.06,
+    0.1
+   ],
+   [
+    "Dólar (R$/US$): choque inicial",
+    "%",
+    0,
+    0.1,
+    0.25,
+    -0.05
+   ],
+   [],
+   [
+    "Classe",
+    "Mercado",
+    "Valor atual (R$)",
+    "% atual",
+    "Meta % (edite)",
+    "Meta oficial (Referência Portfólio)",
+    "Ajuste até a meta (R$)"
+   ],
+   [
+    "Crescimento",
+    "Renda Variável",
+    200000,
+    0.2,
+    0.25,
+    0.2,
+    50000
+   ],
+   [
+    "Índice",
+    "Renda Variável",
+    150000,
+    0.15,
+    0.1,
+    0.1,
+    -50000
+   ],
+   [
+    "RF Pós-Fixado",
+    "Renda Fixa",
+    500000,
+    0.5,
+    0.45,
+    0.55,
+    -50000
+   ],
+   [
+    "Caixa",
+    "Caixa",
+    150000,
+    0.15,
+    0.2,
+    0.15,
+    50000
+   ],
+   [
+    "Total",
+    "",
+    "1000000",
+    1,
+    1,
+    1,
+    "Meta soma 100%"
+   ],
+   [],
+   [
+    "Patrimônio final (R$)",
+    "12 meses",
+    "",
+    "",
+    "24 meses",
+    "",
+    "",
+    "48 meses",
+    "",
+    "",
+    "60 meses"
+   ],
+   [
+    "Cenário",
+    "Carteira atual",
+    "Carteira na meta",
+    "Tudo no CDI",
+    "Carteira atual",
+    "Carteira na meta",
+    "Tudo no CDI",
+    "Carteira atual",
+    "Carteira na meta",
+    "Tudo no CDI",
+    "Carteira atual",
+    "Carteira na meta",
+    "Tudo no CDI"
+   ],
+   [
+    "Base (Focus + impasse EUA)",
+    1120000,
+    1140000,
+    1110000,
+    1254400,
+    1299600,
+    1232100,
+    1573519,
+    1690000,
+    1518070,
+    1762341,
+    1927000,
+    1685078
+   ],
+   [
+    "Recessão EUA",
+    1040000,
+    1030000,
+    1090000,
+    1123200,
+    1102100,
+    1188100,
+    1310796,
+    1261000,
+    1409000,
+    1415659,
+    1348000,
+    1535000
+   ],
+   [
+    "Crise fiscal Brasil",
+    1020000,
+    1050000,
+    1140000,
+    1101600,
+    1165500,
+    1299600,
+    1286000,
+    1436000,
+    1689000,
+    1389000,
+    1594000,
+    1926000
+   ],
+   [
+    "Pouso suave global",
+    1180000,
+    1210000,
+    1100000,
+    1392400,
+    1464100,
+    1210000,
+    1938778,
+    2120000,
+    1464100,
+    2287760,
+    2565000,
+    1610510
+   ],
+   [],
+   [
+    "Retorno real ao ano (acima do IPCA)",
+    "12 meses",
+    "",
+    "24 meses",
+    "",
+    "48 meses",
+    "",
+    "60 meses"
+   ],
+   [
+    "Cenário",
+    "Carteira atual",
+    "Carteira na meta",
+    "Carteira atual",
+    "Carteira na meta",
+    "Carteira atual",
+    "Carteira na meta",
+    "Carteira atual",
+    "Carteira na meta"
+   ],
+   [
+    "Base (Focus + impasse EUA)",
+    0.072,
+    0.091,
+    0.072,
+    0.091,
+    0.072,
+    0.091,
+    0.072,
+    0.091
+   ],
+   [
+    "Recessão EUA",
+    0.038,
+    0.029,
+    0.038,
+    0.029,
+    0.038,
+    0.029,
+    0.038,
+    0.029
+   ],
+   [
+    "Crise fiscal Brasil",
+    -0.029,
+    0.0,
+    -0.029,
+    0.0,
+    -0.029,
+    0.0,
+    -0.029,
+    0.0
+   ],
+   [
+    "Pouso suave global",
+    0.14,
+    0.168,
+    0.14,
+    0.168,
+    0.14,
+    0.168,
+    0.14,
+    0.168
    ]
   ]
  },

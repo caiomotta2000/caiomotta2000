@@ -112,3 +112,41 @@ aplica (v2 não reordena seções). Nenhum número, leitura ou login
 mudou; módulos `js/*.js` intocados (sem bump de `?v=`). De quebra,
 corrigido `caixa.alvoPct` → `caixa.alvo` (card Caixa parado mostrava
 "alvo NaN%"). Testes em `tests/carteira-visual.test.js`.
+
+## Aba Upside (29/12/2026)
+
+Sexta aba, focada no upside potencial até o **Stop Gain** da Swing (o
+preço-alvo real da planilha): total em R$ e % do patrimônio, ranking
+ordenável (potencial %, potencial R$, risco/retorno, capturado, peso,
+breakeven) com filtro por objetivo, downside até o **Stop Loss**,
+risco/retorno por posição, seção "sem alvo definido" para quem não tem
+Stop Gain (sem alvo inventado) e, como complemento, upside capturado,
+colchão/breakeven, placar ganhadoras x perdedoras, concentração do
+ganho aberto e referência "até a máxima de 52s" (High52). Colunas
+reconhecidas pelos nomes reais — Stop Loss, Stop Gain, Preço Atual,
+Posição Final, Perda Esperada, Ganho Esperado, High52, Low52 — como
+opcionais no contrato/modelo; "Ganho/Perda Esperada" da planilha são
+exibidos como conferência, com divergência declarada acima de 2%. O R$
+do potencial usa a conversão implícita do lote (valor ÷ (preço atual ×
+quantidade)) para não misturar moeda em posição em dólar. Barra com 6
+itens e rótulos curtos (Perf., Histórico). Módulos alterados: `?v=`
+subiu para `20261229-4` nos dois index. Nenhum número existente
+mudou. Testes em `tests/carteira-upside.test.js`.
+
+A mesma entrega cruza as posições com a aba **"Preço Alvo"** (consenso
+TC/BTG/Caio/Reuters/Warren pelo ticker) com filtro de sanidade: upside
+fora de [-80%, +300%] ou Preço Hoje divergindo mais de 2x do Preço
+Atual da Swing vira "alvo suspeito — conferir planilha", fora do
+ranking de consenso e do total. E a aba Carteira virou **Portfólio**,
+com a seção "Cenários e retorno esperado" lendo a aba **"Cenários"**
+(blocos por rótulo, não por linha fixa): alocação atual x meta
+editável x meta oficial com ajuste em R$, retorno real ao ano e
+patrimônio final por cenário x horizonte (12/24/48/60 meses),
+atual x meta x tudo no CDI, premissas-chave do cenário escolhido e
+leitura de risco (melhor/pior, dispersão, quantos batem o CDI, quanto
+a meta adiciona). Rotulado na tela como simulação com premissas
+editáveis da planilha, sem impostos/aportes, não previsão. As duas
+abas são lidas à parte, somente-leitura e tolerantes a falha: se
+faltarem ou mudarem de layout, a seção some com aviso sem derrubar o
+painel. Ficou de fora: o detalhe por classe/ativo do cenário
+selecionado na planilha (depende da seleção feita lá dentro).
