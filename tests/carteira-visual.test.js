@@ -90,4 +90,25 @@ test("filtros .seg dimensionados pelo texto, sem comer as bordas", () => {
   assert.ok(seg.includes("flex-wrap:wrap"), "quebra de linha preservada");
 });
 
+test("barra de abas opaca e legível sobre o conteúdo", () => {
+  const nav = html.match(/\n  nav\{[^}]*\}/)[0];
+  for (const decl of ["background:color-mix(in srgb,var(--card) 88%,transparent)",
+    "backdrop-filter:blur(22px)", "border:1px solid", "box-shadow:",
+    "z-index:50", "env(safe-area-inset-bottom)", "overflow-x:auto"])
+    assert.ok(nav.includes(decl), "nav contém " + decl);
+  assert.ok(!html.includes("scroll-behavior:smooth}\n    background:"),
+    "sem chave fechando a regra antes do fundo (bug da barra transparente)");
+  assert.ok(html.includes("@supports not ((backdrop-filter:blur(1px))"),
+    "fallback sólido sem blur");
+  assert.ok(html.includes("nav,#pop,.seg,dialog,.olho{background:var(--card)}"));
+  assert.ok(html.includes("color:color-mix(in srgb,var(--ink) 72%,var(--mut))"),
+    "rótulo inativo com contraste");
+  assert.ok(html.includes('nav button[aria-selected="true"]{color:var(--bg);font-weight:750}'),
+    "aba ativa legível sobre o indicador");
+  assert.ok(html.includes("padding:20px 16px calc(110px + env(safe-area-inset-bottom))"),
+    "conteúdo não fica atrás da barra");
+  assert.ok(html.includes("background:color-mix(in srgb,var(--card) 92%,transparent)"),
+    "pop-up mais opaco");
+});
+
 console.log(passed + " testes da revisão visual passaram");
