@@ -1,0 +1,807 @@
+/* Cálculos do Painel da Carteira (Fase 2 da migração v2).
+ *
+ * O bloco principal (getPainelDados e helpers) foi movido VERBATIM de
+ * carteira/index.html — mesma lógica, mesmos números, provados pela
+ * caracterização da Fase 0. As dependências de ambiente (SpreadsheetApp,
+ * Utilities, CacheService, UrlFetchApp, Logger) entram por injeção:
+ * no navegador são os shims do painel; em Node, os testes injetam falsos.
+ *
+ * Abaixo do bloco movido ficam as funções puras novas (período/ganho real,
+ * bloco Dia, Crescimento, simulador de aporte, swing, caixa parado),
+ * sem DOM e testadas em tests/carteira-calculo.test.js.
+ *
+ * Vanilla, sem build: window.CarteiraCalculo / module.exports. */
+(function (raiz) {
+  "use strict";
+
+  function criar(deps) {
+    deps = deps || {};
+    var SpreadsheetApp = { openById: function (id) {
+      var app = deps.getSpreadsheetApp ? deps.getSpreadsheetApp() : deps.SpreadsheetApp;
+      return app.openById(id);
+    } };
+    var Utilities = deps.Utilities;
+    var CacheService = deps.CacheService;
+    var UrlFetchApp = deps.UrlFetchApp;
+    var Logger = deps.Logger || { log: function () {} };
+
+var SPREADSHEET_ID = '1jCrTjDdi49BPHWvbKYqTmZq88mmC-wHaiDP9pvXzV0M';
+var TZ = 'America/Bahia';
+
+// Único texto fixo permitido (decisão editorial pendente).
+var NOTA_SUBCLASSES = 'Alvos de 13/10/2026: dentro da RV, Crescimento 80% e Índice 20%.';
+
+// Convenções de rótulo (nomes de exibição, não valores).
+var CLASSE_DE_MERCADO = { 'Previdênciário': 'Previdência', 'Previdenciário': 'Previdência',
+  'Caixa BRL': 'Caixa', 'Caixa USD': 'Caixa' };
+var NOME_CORRETORA = { 'Itau': 'Itaú' };
+var NOME_MOEDA = { 'Dolar': 'Dólar' };
+var NOME_TIPO = { 'CDB, LCI, LCA': 'CDB/LCI/LCA', 'Fundo Renda Fixa': 'Fundo RF',
+  'CRA CRI e CDCA': 'CRA/CRI/CDCA', 'Div e JCP': 'Caixa' };
+var ATIVOS_RV_FORCADOS = ['LFTS11'];
+var FLUXO_MESES = 72;
+var N_ULTIMAS_ORDENS = 400;
+var PESO_MIN_POSICAO = 0.05; // % — posições que arredondam para 0,0% ficam fora da lista
+
+// ------------------------------------------------------------------ web app
+
+// ------------------------------------------------------------------ utilidades
+function isNum_(x) { return typeof x === 'number' && isFinite(x); }
+
+function num_(x) {
+  if (isNum_(x)) return x;
+  if (typeof x === 'string') {
+    var s = x.trim().replace(/R\$|\$|%|\s/g, '');
+    if (!s || s.charAt(0) === '#') return 0;
+    if (s.indexOf(',') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+    var v = parseFloat(s);
+    return isFinite(v) ? v : 0;
+  }
+  return 0;
+}
+
+// Python round() usa "banker's rounding" só em empates exatos; para os valores do painel
+// a diferença é desprezível. Aqui: arredondamento comum.
+function rnd_(x, d) { var f = Math.pow(10, d || 0); return Math.round((x + 0) * f) / f; }
+function r0_(x) { return Math.round(x); }
+function r1_(x) { return rnd_(x, 1); }
+function r2_(x) { return rnd_(x, 2); }
+function pctAlvo_(x) { return rnd_(x * 100, 2); }
+
+/** Converte célula de data (Date ou serial do Sheets) em Date; null se não for data. */
+function toDate_(x) {
+  if (x instanceof Date && !isNaN(x.getTime())) return x;
+  if (isNum_(x) && x > 20000 && x < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.round(x) * 86400000 + 12 * 3600000);
+  return null;
+}
+function ymd_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM-dd'); }
+function ym_(d) { return Utilities.formatDate(d, TZ, 'yyyy-MM'); }
+function dmy_(d) { return Utilities.formatDate(d, TZ, 'dd/MM/yyyy'); }
+
+function nomeAtivo_(a) { a = String(a).trim(); return a.indexOf(':') >= 0 ? a.split(':').pop() : a; }
+
+function tabela_(sheet, ncolsMax) {
+  var lr = sheet.getLastRow(), lc = Math.min(sheet.getLastColumn(), ncolsMax || 200);
+  var v = sheet.getRange(1, 1, lr, lc).getValues();
+  var header = v[0].map(function (h) { return String(h).trim(); });
+  var ix = {};
+  header.forEach(function (h, i) { if (!(h in ix)) ix[h] = i; });
+  return {
+    rows: v.slice(1),
+    col: function (row, name) {
+      if (!(name in ix)) throw new Error("coluna '" + name + "' não encontrada");
+      return row[ix[name]];
+    }
+  };
+}
+
+// ------------------------------------------------------------------ CDI (BCB)
+function httpJson_(url) {
+  var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true, headers: { Accept: 'application/json' } });
+  if (resp.getResponseCode() !== 200) throw new Error('HTTP ' + resp.getResponseCode() + ' ' + url);
+  return JSON.parse(resp.getContentText());
+}
+
+/** {'AAAA-MM': % no mês}. Série 4391; fallback série 12 diária composta. Cache de 6 h. */
+function cdiMensal_(desde) {
+  var cache = CacheService.getScriptCache();
+  var key = 'cdi_mensal_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd'); // 1 chave por dia, TTL 6 h
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var ini = Utilities.formatDate(desde, TZ, 'dd/MM/yyyy');
+  var out = null, i;
+  for (i = 0; i < 3 && !out; i++) {
+    try {
+      var js = httpJson_('https://api.bcb.gov.br/dados/serie/bcdata.sgs.4391/dados?formato=json&dataInicial=' + ini);
+      var m = {};
+      js.forEach(function (x) { m[x.data.substr(6, 4) + '-' + x.data.substr(3, 2)] = parseFloat(x.valor); });
+      if (Object.keys(m).length) out = { cdi: m, fonte: 'BCB SGS 4391' };
+    } catch (err) { Utilities.sleep(1500 * (i + 1)); }
+  }
+  if (!out) {
+    // Fallback: série 12 (diária). Consultas diárias são limitadas a 10 anos: pedimos ano a ano.
+    var fator = {}, anoIni = desde.getFullYear(), anoFim = new Date().getFullYear();
+    for (var ano = anoIni; ano <= anoFim; ano++) {
+      var a = ano === anoIni ? ini : '01/01/' + ano;
+      var url = 'https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=' + a + '&dataFinal=31/12/' + ano;
+      for (i = 0; i < 3; i++) {
+        try {
+          httpJson_(url).forEach(function (x) {
+            var k = x.data.substr(6, 4) + '-' + x.data.substr(3, 2);
+            fator[k] = (fator[k] || 1) * (1 + parseFloat(x.valor) / 100);
+          });
+          break;
+        } catch (err) { Utilities.sleep(1500 * (i + 1)); }
+      }
+    }
+    var mm = {};
+    Object.keys(fator).forEach(function (k) { mm[k] = rnd_((fator[k] - 1) * 100, 2); });
+    if (!Object.keys(mm).length) throw new Error('CDI indisponível no BCB (séries 4391 e 12)');
+    out = { cdi: mm, fonte: 'BCB SGS 12 (composta)' };
+  }
+  try { cache.put(key, JSON.stringify(out), 6 * 3600); } catch (err) { /* cache é opcional */ }
+  return out;
+}
+
+/** IPCA mensal {'AAAA-MM': %}. Série 433 do BCB. Cache de 6 h. Falha → {} (painel segue sem IPCA). */
+function ipcaMensal_(desde) {
+  var cache = CacheService.getScriptCache();
+  var key = 'ipca_mensal_' + Utilities.formatDate(new Date(), TZ, 'yyyyMMdd');
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var ini = Utilities.formatDate(desde, TZ, 'dd/MM/yyyy'), m = {};
+  for (var i = 0; i < 3; i++) {
+    try {
+      httpJson_('https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados?formato=json&dataInicial=' + ini)
+        .forEach(function (x) { m[x.data.substr(6, 4) + '-' + x.data.substr(3, 2)] = parseFloat(x.valor); });
+      break;
+    } catch (err) { Utilities.sleep(1500 * (i + 1)); }
+  }
+  if (Object.keys(m).length) { try { cache.put(key, JSON.stringify(m), 6 * 3600); } catch (err) {} }
+  return m;
+}
+
+// ------------------------------------------------------------------ regras
+/**
+ * "Aporte Total" é acumulado: só pode subir. Na aba Rentabilidade há dias em que a fórmula devolve o
+ * aporte ATUAL (2.196.800) em vez do aporte da data (ex.: set/2023, fim de jun/2024, virada 2024/25,
+ * 21–24/05/2026) e logo depois volta ao patamar anterior; por isso set/2023 e jun/2024 apareciam com
+ * 2.196.800 no painel feito à mão.
+ * Regra: um ponto é OUTLIER quando é maior que algum valor posterior (acumulado não pode cair).
+ * Ele é trocado pelo último valor válido ANTERIOR; se não há anterior (início da série, set/2023),
+ * usa-se o menor valor posterior (o primeiro patamar válido). O último ponto é aceito como está.
+ */
+function limparAportes_(vals) {
+  var n = vals.length, suf = new Array(n), m = null, i;
+  for (i = n - 1; i >= 0; i--) {
+    suf[i] = m;
+    if (vals[i] !== null) m = (m === null) ? vals[i] : Math.min(m, vals[i]);
+  }
+  var out = [], anterior = null, cont = 0;
+  for (i = 0; i < n; i++) {
+    var v = vals[i];
+    if (v === null) { out.push(null); continue; }
+    if (suf[i] !== null && v > suf[i] + 0.01) { cont++; v = (anterior !== null) ? anterior : suf[i]; }
+    else anterior = v;
+    out.push(v);
+  }
+  return { vals: out, outliers: cont };
+}
+
+function sum_(arr, f) { return arr.reduce(function (s, x) { return s + f(x); }, 0); }
+
+// ------------------------------------------------------------------ principal
+function getPainelDados() {
+  var ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  var sw = tabela_(ss.getSheetByName('Swing'), 78);
+  var rt = tabela_(ss.getSheetByName('Rentabilidade'), 67);
+  var refSheet = ss.getSheetByName('Referência Portfólio');
+  var refV = refSheet.getRange(1, 1, Math.min(refSheet.getLastRow(), 60), 6).getValues();
+  var mv = tabela_(ss.getSheetByName('Movimentações'), 16);
+
+  // ---------- Swing: posições abertas por Ativo
+  var pos = {}, ordemPos = [];
+  sw.rows.forEach(function (r) {
+    if (String(sw.col(r, 'Status')).trim() !== 'Aberto') return;
+    var ativo = String(sw.col(r, 'Ativo')).trim();
+    if (!ativo) return;
+    var p = pos[ativo];
+    if (!p) {
+      var mercado = String(sw.col(r, 'Mercado')).trim();
+      if (ATIVOS_RV_FORCADOS.indexOf(nomeAtivo_(ativo).toUpperCase()) >= 0) mercado = 'Renda Variável';
+      p = pos[ativo] = { ativo: ativo, v: 0, c: 0, l: 0, dia: 0, m: mercado,
+        t: String(sw.col(r, 'Tipo de Ativo')).trim(), o: String(sw.col(r, 'Objetivo Alocação')).trim(),
+        cor: String(sw.col(r, 'Corretora')).trim(), reg: String(sw.col(r, 'Região')).trim(),
+        moeda: String(sw.col(r, 'Moeda de Compra')).trim() };
+      ordemPos.push(ativo);
+    }
+    p.v += num_(sw.col(r, 'Valor Atual'));
+    p.c += num_(sw.col(r, 'Valor de Entrada'));
+    p.l += num_(sw.col(r, 'Lucro Consolidado'));
+    p.dia += num_(sw.col(r, 'Resultado do Dia'));
+  });
+  var posL = ordemPos.map(function (k) { return pos[k]; }).sort(function (a, b) { return b.v - a.v; });
+  var patrimonio = sum_(posL, function (p) { return p.v; });
+  if (!(patrimonio > 0)) throw new Error('Swing sem posições abertas com valor');
+  function classe(p) { return CLASSE_DE_MERCADO[p.m] || p.m; }
+
+  // ---------- Referência Portfólio
+  var alvoClasse = {}, ordemClasse = [], alvoSub = {}, ordemSub = [];
+  refV.slice(1).forEach(function (r) {
+    var merc = String(r[0]).trim();
+    if (!merc) return;
+    var cl = CLASSE_DE_MERCADO[merc] || merc;
+    var p1 = num_(r[1]);
+    if (!(cl in alvoClasse)) { alvoClasse[cl] = p1; ordemClasse.push(cl); }
+    var obj = String(r[2] || '').trim(), p2 = num_(r[3]);
+    if ((cl === 'Renda Fixa' || cl === 'Renda Variável') && obj) {
+      var k = cl + '|' + obj;
+      if (!(k in alvoSub)) ordemSub.push(k);
+      alvoSub[k] = p1 * p2;
+    }
+  });
+
+  // ---------- Rentabilidade (diária)
+  var dias = [];
+  rt.rows.forEach(function (r) {
+    var d = toDate_(rt.col(r, 'Data')), cota = rt.col(r, 'Valor da Cota'), tot = rt.col(r, 'Total');
+    if (!d || !isNum_(cota) || !isNum_(tot) || cota <= 0 || tot <= 0) return;
+    var ib = rt.col(r, 'Preço iBOV'), ap = rt.col(r, 'Aporte Total');
+    dias.push({ d: d, cota: cota, total: tot, ibov: (isNum_(ib) && ib > 0) ? ib : null,
+      aporte: (isNum_(ap) && ap > 0) ? ap : null });
+  });
+  dias.sort(function (a, b) { return a.d - b.d; });
+  var limpo = limparAportes_(dias.map(function (x) { return x.aporte; }));
+  dias.forEach(function (x, i) { x.aporteOk = limpo.vals[i]; });
+  var ibAnt = null;
+  dias.forEach(function (x) { if (x.ibov === null) x.ibov = ibAnt; ibAnt = x.ibov; });
+  var ultimo = dias[dias.length - 1], asof = ultimo.d;
+
+  var mes = {}, meses = [];
+  dias.forEach(function (x) { var k = ym_(x.d); if (!(k in mes)) meses.push(k); mes[k] = x; });
+  var m0 = meses[0], c0 = mes[m0].cota, i0 = mes[m0].ibov;
+
+  var cdiObj = cdiMensal_(new Date(dias[0].d.getFullYear(), dias[0].d.getMonth(), 1));
+  var cdi = cdiObj.cdi;
+
+  var ipca = {};
+  try { ipca = ipcaMensal_(new Date(dias[0].d.getFullYear(), dias[0].d.getMonth(), 1)); } catch (e) { ipca = {}; }
+  var curva = [], retM = [], fcdi = 1, fipca = 1;
+  meses.forEach(function (k, ki) {
+    var x = mes[k];
+    if (ki > 0) {
+      var cm = (k in cdi) ? cdi[k] : 0;
+      fcdi *= 1 + cm / 100;
+      var im = (k in ipca) ? ipca[k] : null;
+      if (im !== null) fipca *= 1 + im / 100;
+      retM.push({ mes: k, carteira: r2_((x.cota / mes[meses[ki - 1]].cota - 1) * 100), cdi: r2_(cm),
+        ipca: im === null ? null : r2_(im) });
+    }
+    var temIpca = ki === 0 || (k in ipca);
+    curva.push({ mes: k, carteira: r1_(x.cota / c0 * 100), cdi: ki === 0 ? 100 : r1_(fcdi * 100),
+      ipca: temIpca ? (ki === 0 ? 100 : r1_(fipca * 100)) : null,
+      ibov: (x.ibov && i0) ? r1_(x.ibov / i0 * 100) : null });
+  });
+
+  // retorno anual: fim do ano anterior (ou mês-base) → fim do ano (ou última data)
+  var anos = [];
+  meses.forEach(function (k) { var a = k.substr(0, 4); if (anos.indexOf(a) < 0) anos.push(a); });
+  var asofYmd = ymd_(asof);
+  var retA = anos.map(function (ano) {
+    var ks = meses.filter(function (k) { return k.substr(0, 4) === ano; });
+    var prev = meses.filter(function (k) { return k.substr(0, 4) < ano; });
+    var b = mes[prev.length ? prev[prev.length - 1] : m0], fim = mes[ks[ks.length - 1]];
+    var f = 1;
+    ks.forEach(function (k) { if (k !== m0) f *= 1 + ((k in cdi) ? cdi[k] : 0) / 100; });
+    var label;
+    if (!prev.length) label = m0.substr(5, 2) !== '01' ? ano + '*' : ano;
+    else if (ano === anos[anos.length - 1] && asofYmd !== ano + '-12-31')
+      label = ano + ' até ' + Utilities.formatDate(asof, TZ, 'dd/MM');
+    else label = ano;
+    return { ano: label, carteira: r1_((fim.cota / b.cota - 1) * 100),
+      ibov: r1_((fim.ibov / b.ibov - 1) * 100), cdi: r1_((f - 1) * 100) };
+  });
+  var anoAtual = retA[retA.length - 1];
+
+  var pico = 0, mdd = 0;
+  dias.forEach(function (x) { pico = Math.max(pico, x.cota); mdd = Math.min(mdd, x.cota / pico - 1); });
+
+  var pva = meses.filter(function (k) { return mes[k].aporteOk !== null; })
+    .map(function (k) { return { mes: k, patrimonio: r0_(mes[k].total), aportes: r0_(mes[k].aporteOk) }; });
+
+  var aportes = ultimo.aporteOk || 0;
+  var kpis = {
+    patrimonio: r0_(patrimonio), aportes: r0_(aportes), ganho_vs_aportes: r0_(patrimonio - aportes),
+    lucro_consolidado: r0_(sum_(posL, function (p) { return p.l; })), cota: r2_(ultimo.cota),
+    rent_2026: anoAtual.carteira, cdi_2026: anoAtual.cdi, ibov_2026: anoAtual.ibov,
+    resultado_dia: r0_(sum_(posL, function (p) { return p.dia; })), max_drawdown: r1_(mdd * 100)
+  };
+
+  // ---------- alocação por classe
+  var valClasse = {};
+  posL.forEach(function (p) { var cl = classe(p); valClasse[cl] = (valClasse[cl] || 0) + p.v; });
+  var classes = ordemClasse.slice();
+  Object.keys(valClasse).forEach(function (cl) { if (classes.indexOf(cl) < 0) classes.push(cl); });
+  var aloc = classes.map(function (cl) {
+    var v = valClasse[cl] || 0, a = alvoClasse[cl] || 0;
+    return { classe: cl, atual: r1_(v / patrimonio * 100), alvo: pctAlvo_(a), valor: r0_(v),
+      ajuste_rs: r0_(a * patrimonio - v) };
+  }).sort(function (x, y) { return (y.atual - x.atual) || (y.alvo - x.alvo); });
+
+  // ---------- subclasses (RF e RV; RV exclui Previdência)
+  var valSub = {}, membros = {}, objsPrev = {};
+  posL.forEach(function (p) {
+    var cl = classe(p);
+    if (cl === 'Renda Fixa' || cl === 'Renda Variável') {
+      var k = cl + '|' + p.o;
+      valSub[k] = (valSub[k] || 0) + p.v;
+      (membros[k] = membros[k] || {})[nomeAtivo_(p.ativo).toUpperCase()] = true;
+      if (ordemSub.indexOf(k) < 0) ordemSub.push(k);
+    } else if (cl === 'Previdência') objsPrev[p.o] = true;
+  });
+  var subs = { 'Renda Fixa': [], 'Renda Variável': [] };
+  ordemSub.forEach(function (k) {
+    var cl = k.split('|')[0], obj = k.split('|').slice(1).join('|');
+    var v = valSub[k] || 0, a = alvoSub[k] || 0;
+    if (v <= 0 && a <= 0) return;
+    var nome;
+    if (cl === 'Renda Fixa') nome = obj.toUpperCase().indexOf('RF') === 0 ? obj : 'RF ' + obj;
+    else {
+      nome = 'RV ' + obj;
+      var extras = [];
+      var forc = ATIVOS_RV_FORCADOS.filter(function (t) { return membros[k] && membros[k][t]; }).sort();
+      if (forc.length) extras.push('inclui ' + forc.join(', '));
+      if (objsPrev[obj]) extras.push('sem previdência');
+      if (extras.length) nome += ' (' + extras.join('; ') + ')';
+    }
+    subs[cl].push({ sub: nome, atual: v ? r1_(v / patrimonio * 100) : 0, alvo: pctAlvo_(a) });
+  });
+  var ordSub = function (x, y) { return (y.atual - x.atual) || (y.alvo - x.alvo); };
+  var subclasses = subs['Renda Fixa'].sort(ordSub).concat(subs['Renda Variável'].sort(ordSub));
+
+  // ---------- posições
+  var posicoes = [];
+  posL.forEach(function (p) {
+    var peso = p.v / patrimonio * 100;
+    if (peso < PESO_MIN_POSICAO) return;
+    posicoes.push({ ativo: nomeAtivo_(p.ativo), valor: r0_(p.v), peso: r1_(peso), lucro: r0_(p.l),
+      lucro_pct: p.c ? r1_(p.l / p.c * 100) : 0, classe: p.m, tipo: p.t, corretora: p.cor,
+      regiao: p.reg, moeda: p.moeda, objetivo: p.o });
+  });
+
+  // ---------- concentração (sem caixa)
+  var inv = posL.filter(function (p) { return classe(p) !== 'Caixa' && p.v / patrimonio * 100 >= PESO_MIN_POSICAO; });
+  var concentracao = {
+    top5: r1_(sum_(inv.slice(0, 5), function (p) { return p.v; }) / patrimonio * 100),
+    top10: r1_(sum_(inv.slice(0, 10), function (p) { return p.v; }) / patrimonio * 100),
+    n_ativos: inv.length
+  };
+
+  function dist(campo, mapa) {
+    var acc = {};
+    posL.forEach(function (p) { var k = mapa[p[campo]] || p[campo] || '—'; acc[k] = (acc[k] || 0) + p.v; });
+    return Object.keys(acc).sort(function (a, b) { return acc[b] - acc[a]; })
+      .map(function (k) { return [k, r1_(acc[k] / patrimonio * 100)]; });
+  }
+
+  // ---------- Movimentações
+  var ordens = [];
+  mv.rows.forEach(function (r, idx) {
+    var d = toDate_(mv.col(r, 'Data'));
+    if (!d) return;
+    ordens.push({ idx: idx, d: d, ativo: String(mv.col(r, 'Ativo')).trim(), op: String(mv.col(r, 'Operação')).trim(),
+      qtd: num_(mv.col(r, 'Quantidade')), preco: num_(mv.col(r, 'Preço')),
+      liq: num_(mv.col(r, 'Valor Líquido R$')), cor: String(mv.col(r, 'Corretora')).trim() });
+  });
+  var y = Number(Utilities.formatDate(asof, TZ, 'yyyy')), m = Number(Utilities.formatDate(asof, TZ, 'MM'));
+  var mesesFluxo = [];
+  for (var j = 0; j < FLUXO_MESES; j++) {
+    mesesFluxo.unshift(y + '-' + (m < 10 ? '0' : '') + m);
+    m--; if (m === 0) { y--; m = 12; }
+  }
+  var fl = {};
+  mesesFluxo.forEach(function (k) { fl[k] = { mes: k, compras: 0, vendas: 0, ordens: 0 }; });
+  ordens.forEach(function (o) {
+    var k = ym_(o.d);
+    if (!(k in fl)) return;
+    if (o.op === 'Compra') fl[k].compras += Math.abs(o.liq);
+    else if (o.op === 'Venda') fl[k].vendas += Math.abs(o.liq);
+    fl[k].ordens++;
+  });
+  var fluxo = mesesFluxo.map(function (k) {
+    return { mes: k, compras: r0_(fl[k].compras), vendas: r0_(fl[k].vendas), ordens: fl[k].ordens };
+  });
+  var ultimas = ordens.slice().sort(function (a, b) { return (b.d - a.d) || (b.idx - a.idx); })
+    .slice(0, N_ULTIMAS_ORDENS).map(function (o) {
+      return { data: dmy_(o.d), ativo: nomeAtivo_(o.ativo), operacao: o.op,
+        qtd: (o.qtd === Math.round(o.qtd)) ? o.qtd : rnd_(o.qtd, 6), preco: rnd_(o.preco, 4),
+        liquido_rs: r2_(o.liq), corretora: o.cor };
+    });
+
+  return {
+    asof: dmy_(asof),
+    kpis: kpis,
+    curva_base100: curva,
+    retorno_mensal: retM,
+    retorno_anual: retA,
+    patrimonio_vs_aportes: pva,
+    alocacao_classe: aloc,
+    subclasses: subclasses,
+    nota_subclasses: NOTA_SUBCLASSES,
+    posicoes: posicoes,
+    concentracao: concentracao,
+    corretora: dist('cor', NOME_CORRETORA),
+    moeda: dist('moeda', NOME_MOEDA),
+    regiao: dist('reg', {}),
+    tipo: dist('t', NOME_TIPO),
+    fluxo_mensal: fluxo,
+    ultimas_ordens: ultimas
+  };
+}
+
+/** Para testar no editor: Executar > testePainel e ver o log. */
+function testePainel() {
+  var t0 = Date.now();
+  var d = getPainelDados();
+  Logger.log('asof %s | patrimônio %s | cota %s | %s ms', d.asof, d.kpis.patrimonio, d.kpis.cota, Date.now() - t0);
+  Logger.log(JSON.stringify(d.kpis));
+}
+
+    return { getPainelDados: getPainelDados, limparAportes_: limparAportes_ };
+  }
+
+  /* ================= funções puras (sem DOM) ================= */
+
+  function num(x) {
+    if (typeof x === "number" && isFinite(x)) return x;
+    if (typeof x === "string" && x.trim()) {
+      var v = parseFloat(x.replace(/\./g, "").replace(",", "."));
+      return isFinite(v) ? v : 0;
+    }
+    return 0;
+  }
+  function txt(x) { return String(x == null ? "" : x).trim(); }
+  function nomeAtivo(a) {
+    a = txt(a).replace(/^@@/, "");
+    return a.indexOf(":") >= 0 ? a.split(":").pop() : a;
+  }
+  function indice(cab, nome) {
+    for (var i = 0; i < cab.length; i++) if (txt(cab[i]) === nome) return i;
+    return -1;
+  }
+  function serialData(s) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(s) * 86400000 + 12 * 3600000);
+  }
+  function isoDeSerial(s) {
+    return new Date(Date.UTC(1899, 11, 30) + Math.round(s) * 86400000)
+      .toISOString().slice(0, 10);
+  }
+  function addMes(m, n) {
+    var p = String(m).split("-"), t = +p[0] * 12 + (+p[1] - 1) + n;
+    var mo = (t % 12) + 1;
+    return Math.floor(t / 12) + "-" + (mo < 10 ? "0" : "") + mo;
+  }
+
+  /* Retorno composto de uma série mensal [{mes, carteira, cdi, ipca}]. */
+  function comporRetornos(rows, chave) {
+    if (!rows || !rows.length) return null;
+    return (rows.reduce(function (p, d) {
+      return p * (1 + d[chave] / 100);
+    }, 1) - 1) * 100;
+  }
+
+  /* Resumo de período igual ao da tela: carteira/CDI compostos de
+   * retorno_mensal, Ibov pela razão da curva (fim do mês anterior ao
+   * início), IPCA e ganho real só nos meses com IPCA publicado. */
+  function periodoResumo(D, de, ate) {
+    var rm = (D.retorno_mensal || []).filter(function (d) {
+      return d.mes >= de && d.mes <= ate;
+    });
+    var cb = D.curva_base100 || [];
+    var pts = cb.filter(function (d) {
+      return d.mes >= addMes(de, -1) && d.mes <= ate;
+    });
+    var ibov = pts.length >= 2 && pts[0].ibov
+      ? (pts[pts.length - 1].ibov / pts[0].ibov - 1) * 100 : null;
+    var comIpca = rm.filter(function (d) { return d.ipca != null; });
+    var ipca = comporRetornos(comIpca, "ipca");
+    var real = function (v) {
+      return (v == null || ipca == null)
+        ? null : ((1 + v / 100) / (1 + ipca / 100) - 1) * 100;
+    };
+    return {
+      de: de, ate: ate, meses: rm.length,
+      carteira: comporRetornos(rm, "carteira"),
+      cdi: comporRetornos(rm, "cdi"),
+      ibov: ibov, ipca: ipca,
+      ipcaAte: comIpca.length ? comIpca[comIpca.length - 1].mes : null,
+      ganhoReal: real(comporRetornos(comIpca, "carteira")),
+      ganhoRealCdi: real(comporRetornos(comIpca, "cdi"))
+    };
+  }
+
+  /* Bloco Dia: hoje por ativo/objetivo (Swing aberto) + histórico diário
+   * da Rentabilidade (R$ = Total do dia anterior x variação da cota). */
+  function diarioResumo(abas) {
+    var sv = abas["Swing"] || [[]], sh = sv[0] || [];
+    var sA = indice(sh, "Ativo"), sS = indice(sh, "Status"),
+        sK = indice(sh, "Objetivo Alocação"), sV = indice(sh, "Valor Atual"),
+        sR = indice(sh, "Resultado do Dia");
+    if (sR < 0) throw new Error('coluna "Resultado do Dia" não encontrada na Swing');
+    var pos = {}, ordem = [];
+    sv.slice(1).forEach(function (r) {
+      if (txt(r[sS]) !== "Aberto") return;
+      var a = nomeAtivo(r[sA]); if (!a) return;
+      if (!pos[a]) {
+        pos[a] = { ativo: a, valor: 0, resultado: 0,
+          objetivo: txt(r[sK]) || "—" };
+        ordem.push(a);
+      }
+      pos[a].valor += num(r[sV]); pos[a].resultado += num(r[sR]);
+    });
+    var P = ordem.map(function (k) { return pos[k]; })
+      .filter(function (p) { return Math.abs(p.valor) > 0.5 || Math.abs(p.resultado) > 0.5; });
+    var totV = P.reduce(function (s, p) { return s + p.valor; }, 0);
+    var totR = P.reduce(function (s, p) { return s + p.resultado; }, 0);
+    var porObj = {};
+    P.forEach(function (p) { porObj[p.objetivo] = (porObj[p.objetivo] || 0) + p.resultado; });
+    var objetivos = Object.keys(porObj)
+      .sort(function (a, b) { return porObj[b] - porObj[a]; })
+      .map(function (o) { return { objetivo: o, resultado: porObj[o] }; });
+    var tabela = P.slice().sort(function (a, b) { return b.resultado - a.resultado; })
+      .map(function (p) {
+        var base = p.valor - p.resultado;
+        return { ativo: p.ativo, valor: p.valor, resultado: p.resultado,
+          objetivo: p.objetivo, pct: base ? p.resultado / base * 100 : 0 };
+      });
+
+    var rv = abas["Rentabilidade"] || [[]], rh = rv[0] || [];
+    var rD = indice(rh, "Data"), rC = indice(rh, "Valor da Cota"),
+        rT = indice(rh, "Total");
+    var dias = rv.slice(1)
+      .filter(function (r) {
+        return typeof r[rD] === "number" && num(r[rC]) > 0 && num(r[rT]) > 0;
+      })
+      .map(function (r) {
+        return { serial: Math.round(r[rD]), cota: num(r[rC]), total: num(r[rT]) };
+      })
+      .sort(function (a, b) { return a.serial - b.serial; });
+    var hist = [];
+    for (var i = 1; i < dias.length; i++) {
+      if (dias[i].serial === dias[i - 1].serial) continue;
+      var p = dias[i].cota / dias[i - 1].cota - 1;
+      hist.push({ data: isoDeSerial(dias[i].serial), serial: dias[i].serial,
+        pct: p * 100, rs: dias[i - 1].total * p });
+    }
+    var ultimo = hist[hist.length - 1] || null;
+    var mes = { rs: 0, pct: 0, ate: null };
+    if (ultimo) {
+      var chaveMes = ultimo.data.slice(0, 7);
+      var doMes = hist.filter(function (x) { return x.data.slice(0, 7) === chaveMes; });
+      mes.rs = doMes.reduce(function (s, x) { return s + x.rs; }, 0);
+      mes.pct = (doMes.reduce(function (f, x) {
+        return f * (1 + x.pct / 100);
+      }, 1) - 1) * 100;
+      mes.ate = ultimo.data;
+    }
+    function extremo(fn) {
+      return hist.length ? hist.reduce(fn, hist[0]) : null;
+    }
+    return {
+      hoje: { resultado: totR, valor: totV,
+        pct: totV - totR ? totR / (totV - totR) * 100 : 0 },
+      objetivos: objetivos, tabela: tabela, mes: mes, historico: hist,
+      melhor: extremo(function (m, x) { return x.rs > m.rs ? x : m; }),
+      pior: extremo(function (m, x) { return x.rs < m.rs ? x : m; }),
+      positivos: hist.filter(function (x) { return x.rs > 0; }).length,
+      ultimoFechamento: ultimo ? ultimo.data : null
+    };
+  }
+
+  /* Crescimento: cota própria, capital investido, posições do objetivo,
+   * fluxos. cdiDiario: {'AAAAMMDD': fração do dia} (BCB série 12). */
+  function crescimentoResumo(abas, cdiDiario) {
+    var cv = abas["Cota Crescimento"] || [[]], ch = cv[0] || [];
+    var iD = indice(ch, "Data"), iP = indice(ch, "Patrimônio Crescimento (R$)"),
+        iA = indice(ch, "Aporte/resgate na classe (R$)"),
+        iC = indice(ch, "Valor da cota (R$)");
+    var dias = cv.slice(1)
+      .filter(function (r) { return typeof r[iD] === "number" && num(r[iC]) > 0; })
+      .map(function (r) {
+        return { serial: r[iD], data: isoDeSerial(r[iD]),
+          patrimonio: num(r[iP]), fluxo: num(r[iA]), cota: num(r[iC]) };
+      });
+    if (!dias.length) return null;
+    var cap = 0;
+    dias.forEach(function (x, i) {
+      cap = i === 0 ? x.patrimonio : cap + x.fluxo;
+      x.capital = cap;
+    });
+    var rv = abas["Rentabilidade"] || [[]], rh = rv[0] || [];
+    var rD = indice(rh, "Data"), rI = indice(rh, "Preço iBOV"), ib = {};
+    rv.slice(1).forEach(function (r) {
+      if (typeof r[rD] === "number" && num(r[rI]) > 0) ib[Math.round(r[rD])] = num(r[rI]);
+    });
+    var ibUlt = null;
+    dias.forEach(function (x) {
+      var v = ib[Math.round(x.serial)];
+      if (v) ibUlt = v;
+      x.ibov = ibUlt;
+    });
+    var cdiF = cdiDiario || {};
+    var ks = Object.keys(cdiF).sort(), temCdi = ks.length > 0;
+    function chave(dataISO) { return dataISO.replace(/-/g, ""); }
+    dias.forEach(function (x) {
+      var f = 1, k0 = chave(dias[0].data), k1 = chave(x.data);
+      ks.forEach(function (k) { if (k > k0 && k <= k1) f *= 1 + cdiF[k]; });
+      x.cdiFator = f;
+    });
+    var b = dias[0], u = dias[dias.length - 1];
+
+    var sv = abas["Swing"] || [[]], sh = sv[0] || [];
+    var sA = indice(sh, "Ativo"), sS = indice(sh, "Status"),
+        sK = indice(sh, "Objetivo Alocação"), sV = indice(sh, "Valor Atual"),
+        sL = indice(sh, "Lucro Consolidado"), sR = indice(sh, "Resultado do Dia");
+    var pos = {}, ordem = [];
+    sv.slice(1).forEach(function (r) {
+      if (txt(r[sS]) !== "Aberto" || txt(r[sK]) !== "Crescimento") return;
+      var a = nomeAtivo(r[sA]);
+      if (!pos[a]) { pos[a] = { ativo: a, valor: 0, lucro: 0, resultado: 0 }; ordem.push(a); }
+      pos[a].valor += num(r[sV]); pos[a].lucro += num(r[sL]);
+      pos[a].resultado += num(r[sR]);
+    });
+    var posicoes = ordem.map(function (k) { return pos[k]; })
+      .filter(function (p) { return Math.abs(p.valor) > 0.5; })
+      .sort(function (x, y) { return y.valor - x.valor; });
+    var total = posicoes.reduce(function (s, p) { return s + p.valor; }, 0);
+    var dia = posicoes.reduce(function (s, p) { return s + p.resultado; }, 0);
+
+    var fv = abas["Fluxos Crescimento"] || [[]], fh = fv[0] || [];
+    var fD = indice(fh, "Data"), fV = indice(fh, "Fluxo Crescimento (R$)"),
+        fT = indice(fh, "Tipo"), fO = indice(fh, "Observações");
+    var fluxos = fv.slice(1)
+      .filter(function (r) { return typeof r[fD] === "number" && num(r[fV]) !== 0; })
+      .map(function (r) {
+        return { data: isoDeSerial(r[fD]), serial: r[fD], valor: num(r[fV]),
+          tipo: txt(r[fT]), observacoes: fO >= 0 ? txt(r[fO]) : "" };
+      })
+      .sort(function (x, y) { return y.serial - x.serial; });
+
+    return {
+      dias: dias, base: b, ultimo: u, posicoes: posicoes, total: total,
+      resultadoDia: dia,
+      retorno: (u.cota / b.cota - 1) * 100,
+      cdi: temCdi ? (u.cdiFator - 1) * 100 : null,
+      ibov: (b.ibov && u.ibov) ? (u.ibov / b.ibov - 1) * 100 : null,
+      fluxos: fluxos,
+      fluxoLiquido: fluxos.reduce(function (s, f) { return s + f.valor; }, 0)
+    };
+  }
+
+  /* Simulador de aporte: distribui um aporte novo só comprando, para
+   * aproximar cada classe do alvo já considerando o patrimônio maior.
+   * Quem está acima do alvo não recebe; se sobrar (tudo no alvo), o resto
+   * segue a proporção dos alvos. Ordens por classe e por subclasse. */
+  function simularAporte(D, aporte) {
+    var patr = (D.kpis || {}).patrimonio || 0;
+    aporte = Math.max(0, num(aporte));
+    function distribuir(itens) {
+      var novo = patr + aporte;
+      var necessidades = itens.map(function (it) {
+        return Math.max(0, it.alvo / 100 * novo - it.valor);
+      });
+      var somaNec = necessidades.reduce(function (s, x) { return s + x; }, 0);
+      var ordens = itens.map(function (it, i) {
+        var compra = 0;
+        if (aporte > 0) {
+          if (somaNec >= aporte && somaNec > 0) compra = aporte * necessidades[i] / somaNec;
+          else if (somaNec > 0) {
+            var resto = aporte - somaNec;
+            var somaAlvo = itens.reduce(function (s, x) { return s + x.alvo; }, 0) || 1;
+            compra = necessidades[i] + resto * it.alvo / somaAlvo;
+          } else {
+            var somaAlvo2 = itens.reduce(function (s, x) { return s + x.alvo; }, 0) || 1;
+            compra = aporte * it.alvo / somaAlvo2;
+          }
+        }
+        return { nome: it.nome, atual: it.atual, alvo: it.alvo, valor: it.valor,
+          comprar: Math.round(compra),
+          pctDepois: novo ? (it.valor + compra) / novo * 100 : 0 };
+      });
+      // acerta o arredondamento na maior ordem para fechar o aporte
+      var soma = ordens.reduce(function (s, o) { return s + o.comprar; }, 0);
+      if (ordens.length && soma !== Math.round(aporte)) {
+        var maior = ordens.reduce(function (m, o) {
+          return o.comprar > m.comprar ? o : m;
+        }, ordens[0]);
+        maior.comprar += Math.round(aporte) - soma;
+        maior.pctDepois = novo ? (maior.valor + maior.comprar) / novo * 100 : 0;
+      }
+      return ordens.filter(function (o) { return o.comprar > 0; })
+        .sort(function (a, b) { return b.comprar - a.comprar; });
+    }
+    var classes = (D.alocacao_classe || []).map(function (d) {
+      return { nome: d.classe, atual: d.atual, alvo: d.alvo, valor: d.valor };
+    });
+    var subs = (D.subclasses || []).map(function (d) {
+      return { nome: d.sub, atual: d.atual, alvo: d.alvo,
+        valor: patr * d.atual / 100 };
+    });
+    return { aporte: Math.round(aporte), patrimonio: patr,
+      patrimonioDepois: patr + Math.round(aporte),
+      ordensClasse: distribuir(classes), ordensSubclasse: distribuir(subs) };
+  }
+
+  /* Swing: lotes abertos com idade e resultado realizado (FIFO) a partir
+   * das Movimentações dos ativos cujo objetivo é Swing (abertos e fechados).
+   * Realizado mensal alimenta a estimativa de DARF da Fase 4. */
+  function swingResumo(modelo, hojeISO) {
+    var hoje = hojeISO ? new Date(hojeISO + "T12:00:00Z") : new Date();
+    var tickers = {};
+    (modelo.lotes || []).forEach(function (l) {
+      if (l.objetivo === "Swing") tickers[l.ativo] = true;
+    });
+    var abertos = (modelo.lotes || [])
+      .filter(function (l) { return l.aberto && l.objetivo === "Swing"; })
+      .map(function (l) {
+        var idade = l.dataEntrada
+          ? Math.round((hoje - new Date(l.dataEntrada + "T12:00:00Z")) / 86400000)
+          : null;
+        return { ativo: l.ativo, valor: l.valor, entrada: l.entrada,
+          lucro: l.lucro, lucroPct: l.entrada ? l.lucro / l.entrada * 100 : 0,
+          quantidade: l.quantidade, precoMedio: l.precoMedio,
+          dataEntrada: l.dataEntrada, idadeDias: idade };
+      })
+      .sort(function (a, b) { return b.valor - a.valor; });
+
+    var filas = {}, realizado = [], porMes = {};
+    (modelo.movimentacoes || []).forEach(function (m) {
+      if (!tickers[m.ativo]) return;
+      var fila = filas[m.ativo] || (filas[m.ativo] = []);
+      if (m.operacao === "Compra" && m.quantidade > 0) {
+        fila.push({ qtd: m.quantidade, custoUnit: Math.abs(m.liquido) / m.quantidade });
+      } else if (m.operacao === "Venda" && m.quantidade > 0) {
+        var resta = m.quantidade, custo = 0;
+        while (resta > 0 && fila.length) {
+          var lote = fila[0], usa = Math.min(resta, lote.qtd);
+          custo += usa * lote.custoUnit;
+          lote.qtd -= usa; resta -= usa;
+          if (lote.qtd <= 1e-9) fila.shift();
+        }
+        var lucro = m.liquido - custo;
+        realizado.push({ data: m.data, ativo: m.ativo, quantidade: m.quantidade,
+          liquido: m.liquido, custo: custo, lucro: lucro,
+          semCusto: resta > 0 });
+        var mes = m.data.slice(0, 7);
+        porMes[mes] = (porMes[mes] || 0) + lucro;
+      }
+    });
+    return { abertos: abertos, realizado: realizado,
+      realizadoPorMes: Object.keys(porMes).sort().map(function (mes) {
+        return { mes: mes, lucro: porMes[mes] };
+      }),
+      realizadoTotal: realizado.reduce(function (s, r) { return s + r.lucro; }, 0) };
+  }
+
+  /* Caixa parado: valor em Caixa e custo de oportunidade de um mês ao CDI
+   * informado (supõe caixa rendendo zero; Div/JCP a receber conta como
+   * caixa no painel, então é teto, não número exato). */
+  function caixaParado(D, cdiMesPct) {
+    var caixa = (D.alocacao_classe || []).filter(function (d) {
+      return d.classe === "Caixa";
+    })[0] || { valor: 0, atual: 0, alvo: 0 };
+    var patr = (D.kpis || {}).patrimonio || 0;
+    var excesso = Math.max(0, caixa.valor - caixa.alvo / 100 * patr);
+    return { valor: caixa.valor, pct: caixa.atual, alvo: caixa.alvo,
+      excesso: Math.round(excesso),
+      custoOportunidadeMes: cdiMesPct == null ? null
+        : Math.round(excesso * cdiMesPct / 100) };
+  }
+
+  var api = { criar: criar, comporRetornos: comporRetornos,
+    periodoResumo: periodoResumo, diarioResumo: diarioResumo,
+    crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
+    swingResumo: swingResumo, caixaParado: caixaParado };
+  raiz.CarteiraCalculo = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

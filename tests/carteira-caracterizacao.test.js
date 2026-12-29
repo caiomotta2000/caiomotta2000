@@ -3,7 +3,7 @@
  * Congela os números que o cálculo ATUAL do painel produz sobre uma fixture
  * 100% fictícia (tests/fixtures/carteira-fixture.json), para as fases seguintes
  * provarem paridade. Não reescreve o cálculo: extrai de carteira/index.html o
- * bloco real de getPainelDados(), o trecho do loader que descarta linhas
+ * cálculo real (carteira/js/calculo.js desde a Fase 2), o trecho do loader que descarta linhas
  * futuras (com relógio fixo em 16/03/2026, bolsas abertas) e os renderizadores
  * do bloco Dia e do Crescimento (DOM falso, Chart falso, BCB falso).
  *
@@ -89,12 +89,13 @@ abas = new Function("abas", "window", "Date", trechoLoader + ";return abas;")(
 const SpreadsheetApp = {
   openById: () => ({ getSheetByName: (n) => fakeSheet(abas[n] || [[]]) })
 };
-const iCalc = html.indexOf("var SPREADSHEET_ID");
-const blocoCalculo = html.slice(iCalc, html.indexOf("</script>", iCalc));
-const getPainelDados = new Function(
-  "SpreadsheetApp", "Utilities", "CacheService", "UrlFetchApp", "Logger",
-  blocoCalculo + ";return getPainelDados;")(
-  SpreadsheetApp, Utilities, CacheService, UrlFetchApp, { log: () => {} });
+// Fase 2: o cálculo mora em carteira/js/calculo.js (movido verbatim do
+// index.html); as dependências falsas são injetadas na fábrica.
+const CarteiraCalculo = require(path.join(__dirname, "..", "carteira", "js", "calculo.js"));
+const getPainelDados = CarteiraCalculo.criar({
+  SpreadsheetApp, Utilities, CacheService, UrlFetchApp,
+  Logger: { log: () => {} }
+}).getPainelDados;
 const D = getPainelDados();
 
 // Renderizadores Dia/Crescimento com DOM falso capturando textos e gráficos.
@@ -122,7 +123,7 @@ function renderizar(nome) {
     send() { this.status = 200; this.responseText = JSON.stringify(fixture.bcb.cdiDiario12); }
   }
   const Hark = { labels: { values: false, ends: false } };
-  const window = { Hark, matchMedia: () => ({ matches: false }) };
+  const window = { Hark, CarteiraCalculo, matchMedia: () => ({ matches: false }) };
   new Function("window", "document", "Chart", "getComputedStyle", "matchMedia",
     "XMLHttpRequest", "Hark", src + ";return window." + nome + ";")(
     window, document, Chart, () => ({ getPropertyValue: () => " " }),
