@@ -150,3 +150,17 @@ abas são lidas à parte, somente-leitura e tolerantes a falha: se
 faltarem ou mudarem de layout, a seção some com aviso sem derrubar o
 painel. Ficou de fora: o detalhe por classe/ativo do cenário
 selecionado na planilha (depende da seleção feita lá dentro).
+
+Separação Alocação x Cenários (29/12/2026, pedido do Caio): a aba
+Portfólio foi dividida em duas — **Alocação** (posição atual:
+atual x meta editável x meta oficial com ajuste em R$, alocação por
+classe, desvio vs. alvo, concentração, subclasses, posições e ficha)
+e **Cenários** (projeção futura: leitura de risco, retorno real e
+patrimônio final por cenário x horizonte, premissas do cenário
+escolhido, rótulo de simulação/não-previsão). Sem conteúdo duplicado;
+Hoje linka para as duas. Barra com 7 itens (Hoje, Alocação, Cenários,
+Perf., Upside, Decisões, Histórico) com rolagem horizontal suave,
+botões de no mínimo 60px e indicador deslizante que segue o botão
+real e rola a barra até a aba ativa. Nenhum número, leitura ou módulo
+mudou (`?v=` mantido). Testes em
+`tests/carteira-separacao.test.js`.

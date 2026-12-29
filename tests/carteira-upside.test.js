@@ -156,12 +156,13 @@ test("upsideResumo sobre a fixture: potencial total conferido à mão", () => {
   assert.ok(U.semAlvo.some((p) => p.ativo === "ETFINT FICT"));
 });
 
-test("aba Upside na barra de 6 itens, leitura e privacidade intactas", () => {
+test("aba Upside na barra de 7 itens, leitura e privacidade intactas", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["carteira", "Portfólio"], ["performance", "Perf."],
+    ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
+    ["performance", "Perf."],
     ["upside", "Upside"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
@@ -224,7 +225,7 @@ test("cenariosResumo: leitura de risco/retorno por horizonte", () => {
   assert.ok(html.includes("não é previsão"));
   assert.ok(html.includes("'Preço Alvo'!A1:M200"));
   assert.ok(html.includes("'Cenários'!A1:M210"));
-  assert.ok(html.includes(">Portfólio</button>"));
+  assert.ok(html.includes(">Cenários</button>"));
 });
 
 console.log("\n" + passed + " testes da aba Upside passaram");

@@ -84,8 +84,8 @@ test("paridade detecta divergência plantada", () => {
   assert.strictEqual(div[0].nome, "Patrimônio");
 });
 
-test("v2 oficial tem 6 abas, mesmo login, módulos e link da v1 congelada", () => {
-  ["tab-hoje", "tab-carteira", "tab-performance", "tab-upside", "tab-decisoes", "tab-historico"].forEach((id) => {
+test("v2 oficial tem 7 abas, mesmo login, módulos e link da v1 congelada", () => {
+  ["tab-hoje", "tab-alocacao", "tab-cenarios", "tab-performance", "tab-upside", "tab-decisoes", "tab-historico"].forEach((id) => {
     assert.ok(v2.includes('id="' + id + '"'), id);
   });
   assert.ok(v2.includes("accounts.google.com/gsi/client"));
