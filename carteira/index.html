@@ -147,11 +147,16 @@
   button:focus-visible,tr[data-ativo]:focus-visible,input:focus-visible,
   td[data-pop]:focus-visible,div[data-pop]:focus-visible{
     outline:2px solid var(--s-carteira);outline-offset:2px}
-  .seg{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;padding:4px;
-    background:var(--glass);border:1px solid var(--line);border-radius:99px;
+  /* Filtros/seletores: botão dimensionado pelo texto (flex-basis auto),
+   * nunca largura igual forçada — rótulo longo ("Risco/retorno", nome de
+   * cenário) quebra para a linha seguinte em vez de estourar as bordas.
+   * Raio moderado: com várias linhas, 99px comia os cantos. */
+  .seg{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 14px;padding:5px;
+    background:var(--glass);border:1px solid var(--line);border-radius:20px;
     -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-  .seg button{flex:1;min-width:48px;border:0;background:transparent;
-    color:var(--mut);font:inherit;font-size:13px;font-weight:600;padding:8px 4px;
+  .seg button{flex:1 1 auto;min-width:48px;max-width:100%;border:0;
+    background:transparent;color:var(--mut);font:inherit;font-size:13px;
+    font-weight:600;line-height:1.2;padding:9px 13px;
     border-radius:99px;cursor:pointer;
     transition:transform .35s var(--spring),background .25s,color .25s}
   .seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg)}
