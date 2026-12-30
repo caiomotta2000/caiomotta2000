@@ -393,3 +393,15 @@ Dia das posições abertas do modelo — nenhum número novo. Cálculo puro
 mais de 12 grupos, posição com resultado zero fica fora e é contada
 no (i). Toque na barra abre pop-up de vidro; no nome do ativo, a
 ficha existente. Testes em `tests/carteira-dia-origem.test.js`.
+
+## Correção do aviso de atualização (30/12/2026, v2.4.1)
+
+Caio reportou o botão Recarregar aparecendo na v2.3.1 sem versão
+nova publicada. Causa raiz: `#nova-versao{display:flex}` vencia o
+`[hidden]` do navegador (especificidade), então o aviso nascia
+visível com os botões desde o primeiro paint, embora a checagem
+nunca o tivesse exibido — parser, comparação e dispensa estavam
+corretos. Correção: regra global `[hidden]{display:none!important}`
+no `carteira/index.html` (vale também para nav/gate/pop/toast),
+com regressão travada em `tests/carteira-versao.test.js`. Versão
+2.4.1, `?v=20261230-6` nos dois index; nenhum número mudou.

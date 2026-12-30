@@ -137,7 +137,10 @@
   @media (max-width:420px){nav{left:8px;right:8px}nav button{font-size:11px}}
   nav button[aria-selected="true"]{color:var(--bg);font-weight:750}
   nav button:active{transform:scale(.94)}
-  section[hidden]{display:none}
+  /* hidden vence qualquer display de componente (ex.: #nova-versao
+   * é display:flex; sem isto o aviso nascia visível com os botões
+   * Recarregar/Agora não mesmo sem versão nova — bug 30/12/2026). */
+  [hidden]{display:none!important}
   section{animation:in .45s var(--ease) both}
   .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;
     position:sticky;top:10px;z-index:40;padding:10px 14px;margin:0 0 14px;
@@ -509,10 +512,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-5"></script>
-<script src="js/contrato.js?v=20261230-5"></script>
-<script src="js/modelo.js?v=20261230-5"></script>
-<script src="js/calculo.js?v=20261230-5"></script>
+<script src="js/versao.js?v=20261230-6"></script>
+<script src="js/contrato.js?v=20261230-6"></script>
+<script src="js/modelo.js?v=20261230-6"></script>
+<script src="js/calculo.js?v=20261230-6"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {

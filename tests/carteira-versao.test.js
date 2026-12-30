@@ -64,6 +64,13 @@ test("versão na tela: rodapé da Hoje, fora do cabeçalho, login e diálogo", (
   assert.ok(html.includes("Histórico de versões"));
   assert.ok(html.includes('<div id="nova-versao" hidden>'),
     "aviso de atualização nasce oculto: só aparece com versão maior");
+  /* Regressão 30/12/2026: #nova-versao é display:flex e isso vencia
+   * o [hidden] do navegador — botões Recarregar/Agora não visíveis
+   * desde o primeiro paint mesmo com versão igual à publicada. */
+  assert.ok(/#nova-versao\{[^}]*display:flex/.test(html),
+    "aviso usa display:flex quando visível (premissa da regressão)");
+  assert.ok(html.includes("[hidden]{display:none!important}"),
+    "hidden vence display de componente: aviso oculto até haver versão maior");
 });
 
 test("aviso de nova versão: abertura + voltar ao app, throttle, dispensa, reload sem cache", () => {
