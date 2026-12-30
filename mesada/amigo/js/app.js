@@ -241,7 +241,10 @@
   }
 
   // ---------------- navegação ----------------
+  const TAB_ORDER = ['kidHome', 'bank', 'goals', 'missions', 'kidHistory'];
   function go(screen, params) {
+    const from = TAB_ORDER.indexOf(ui.screen), to = TAB_ORDER.indexOf(screen);
+    ui.navDir = (from >= 0 && to >= 0 && to !== from) ? (to > from ? 'fwd' : 'back') : 'fade';
     Object.assign(ui, params || {});
     ui.screen = screen;
     render();
@@ -311,8 +314,8 @@
         <div class="who"><span class="avatar sm">${esc(c.avatar)}</span><b>${esc(c.name)}</b>${cloudIcon()}</div>
         <button class="pill" data-act="kidLang">🌐 ${T('switchLang')}</button>
       </header>
-      <main class="kid-main">${content}</main>
-      <nav class="tabbar">${tabs.map(([s, i, k]) => `<button class="tab ${active === s ? 'on' : ''}" data-act="nav" data-to="${s}"><span class="tab-i">${i}</span><span class="tab-l">${T(k)}</span></button>`).join('')}</nav>`;
+      <main class="kid-main" data-dir="${ui.navDir || 'fade'}">${content}</main>
+      <nav class="tabbar" style="--tab-n:${tabs.length};--tab-i:${Math.max(0, tabs.findIndex(([s]) => s === active))}"><span class="tab-thumb" aria-hidden="true"></span>${tabs.map(([s, i, k]) => `<button class="tab ${active === s ? 'on' : ''}" data-act="nav" data-to="${s}" ${active === s ? 'aria-current="page"' : ''}><span class="tab-i">${i}</span><span class="tab-l">${T(k)}</span></button>`).join('')}</nav>`;
   }
 
   function pickLiliMsg(c) {
@@ -347,11 +350,32 @@
       ${kidChallengesHTML(c)}
       <h2 class="section-title">${T('myPots')}</h2>
       <section class="pot-grid pots-${pots.length}">${cards}</section>
+      ${potsDonutCard(c)}
       ${simpleTreeCard(c)}
       ${kidChoresCard(c)}
       <button class="card promo-card" data-act="nav" data-to="market"><span class="promo-emoji">🛒</span><span><b>${T('marketTitle')}</b><small>${T('marketPromo')}</small></span><span class="promo-go">▶</span></button>
       ${footer()}`, 'kidHome');
   };
+
+  // Donut dos potes (BoardUI/Bencho): desenho de onde o dinheiro está guardado
+  function potsDonutCard(c) {
+    const pots = L.POTS[c.type];
+    const vals = pots.map(k => ({ k, v: k === 'invest' ? L.bankTotal(c) : k === 'goals' ? c.pots.goals + c.goals.filter(x => !x.purchasedAt).reduce((s, x) => s + x.saved, 0) : c.pots[k] }));
+    const total = vals.reduce((s, x) => s + Math.max(0, x.v), 0);
+    if (!(total > 0)) return '';
+    let acc = 0; const stops = [], legend = [];
+    for (const { k, v } of vals) {
+      if (!(v > 0)) continue;
+      const pct = v / total * 100, from = acc; acc += pct;
+      stops.push(`${POT_META[k].color} ${from.toFixed(2)}% ${acc.toFixed(2)}%`);
+      legend.push(`<span class="donut-leg"><i style="--c:${POT_META[k].color}"></i>${POT_META[k].icon} ${T('pot_' + k)} <b>${Math.round(pct)}%</b></span>`);
+    }
+    return `
+      <section class="card donut-card">
+        <div class="donut" role="img" aria-label="${T('potsDonutTitle')}: ${M(total)}" style="background:conic-gradient(${stops.join(',')})"><span class="donut-center">${M(total)}</span></div>
+        <div class="donut-side"><h3>🍩 ${T('potsDonutTitle')}</h3><div class="donut-legend">${legend.join('')}</div></div>
+      </section>`;
+  }
 
   // v1.2: a criança vê (só leitura) o andamento das tarefas — quem marca é o pai
   function kidChoresCard(c) {
@@ -384,7 +408,7 @@
           return `<li class="kchore extra">
             <div class="chore-name"><b>${esc(x.name)}</b> <span class="chip-extra"><b>+${M(x.value)}</b></span>
               ${pend ? `<small class="waiting">⏳ ${T('waitingDad', { n: pend })}</small>` : ''}</div>
-            <button class="btn did-btn" data-act="kidDid" data-kind="extra" data-id="${x.id}" ${pend ? 'disabled' : ''}>${pend ? '⏳' : '🙋 ' + T('iDidIt')}</button>
+            <button class="btn did-btn ${pend ? 'swap-in' : ''}" data-act="kidDid" data-kind="extra" data-id="${x.id}" ${pend ? 'disabled' : ''}>${pend ? '⏳' : '🙋 ' + T('iDidIt')}</button>
           </li>`;
         }).join('')}</ul>` : '';
     return `
