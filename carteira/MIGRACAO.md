@@ -345,3 +345,34 @@ patch para correção/ajuste visual — **e adiciona uma entrada no topo do
 changelog** em `js/versao.js`, junto do cache-busting `?v=` dos dois
 index. `tests/carteira-versao.test.js` trava formato da versão, ordem do
 changelog, presença na tela e a comparação de versões.
+
+## Rentabilidade na Hoje + checagem de atualização (30/12/2026, v2.3.0)
+
+A pedido do Caio, a Hoje ganhou o bloco **Rentabilidade** logo
+depois do hero: Dia, Mês, Trimestre (calendário corrente) e Ano
+(calendário até o último fechamento), cada um com ganho % e total
+em R$, em small multiples de barras divergentes contra CDI,
+Ibovespa e IPCA no mesmo período (paleta fixa, pop-up de vidro,
+metodologia atrás do (i)). Cálculo puro novo
+`CarteiraCalculo.rentabilidadeResumo` reaproveitando
+`periodoResumo` (retorno mensal composto; Ibov pela curva) e o
+resultado do dia já calculado; `diarioResumo` passou a expor o
+Ibovespa do último fechamento (razão dos dois últimos preços da
+Rentabilidade). CDI/IPCA do dia não são lidos: aparecem como —,
+nunca estimados. Mês corrente é parcial até o último fechamento,
+declarado na tela; período que a série não cobre inteiro vem com
+`série parcial`. Ganho total em R$ dos períodos mensais é
+aproximação sem fluxos (patrimônio atual × retorno/(1+retorno)),
+declarada no (i); o R$ do dia é o resultado calculado.
+
+A checagem de atualização, que já rodava na abertura, ficou no
+nível da mesada: também ao voltar para o app
+(`visibilitychange`/`focus`), no máximo 1x a cada 30 min
+(throttle e dispensa por versão em
+`PainelVersao.criarChecador`, testados), aviso dispensado não
+repete na sessão, offline/erro/formato inválido continua em
+silêncio e o Recarregar fura o cache do HTML com query nova (o
+login fica no localStorage). Versão 2.3.0, `?v=` em
+`20261230-3` nos dois index; nenhum número existente mudou.
+Testes em `tests/carteira-rentabilidade.test.js` e
+`tests/carteira-versao.test.js`.

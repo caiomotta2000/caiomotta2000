@@ -118,8 +118,8 @@ test("modelo: rentabilidade, alvos, movimentações e Crescimento", () => {
 });
 
 test("painel carrega contrato/modelo e delega a validação", () => {
-  assert.ok(html.includes('<script src="../js/contrato.js?v=20261230-2"></script>'));
-  assert.ok(html.includes('<script src="../js/modelo.js?v=20261230-2"></script>'));
+  assert.ok(html.includes('<script src="../js/contrato.js?v=20261230-3"></script>'));
+  assert.ok(html.includes('<script src="../js/modelo.js?v=20261230-3"></script>'));
   assert.ok(html.includes("window.CarteiraModelo.preparar(abas"));
   assert.ok(html.includes("CarteiraContrato.validarAbas(abas)"));
 });

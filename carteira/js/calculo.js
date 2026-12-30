@@ -557,13 +557,14 @@ function testePainel() {
 
     var rv = abas["Rentabilidade"] || [[]], rh = rv[0] || [];
     var rD = indice(rh, "Data"), rC = indice(rh, "Valor da Cota"),
-        rT = indice(rh, "Total");
+        rT = indice(rh, "Total"), rI = indice(rh, "Preço iBOV");
     var dias = rv.slice(1)
       .filter(function (r) {
         return typeof r[rD] === "number" && num(r[rC]) > 0 && num(r[rT]) > 0;
       })
       .map(function (r) {
-        return { serial: Math.round(r[rD]), cota: num(r[rC]), total: num(r[rT]) };
+        return { serial: Math.round(r[rD]), cota: num(r[rC]), total: num(r[rT]),
+          ibov: rI >= 0 ? num(r[rI]) : 0 };
       })
       .sort(function (a, b) { return a.serial - b.serial; });
     var hist = [];
@@ -584,6 +585,17 @@ function testePainel() {
       }, 1) - 1) * 100;
       mes.ate = ultimo.data;
     }
+    /* Ibovespa do último fechamento: razão dos dois últimos preços
+     * válidos da Rentabilidade; sem dois preços, null (nunca estimado). */
+    var comIbov = dias.filter(function (x) { return x.ibov > 0; });
+    var ibovHoje = null, ibovData = null;
+    for (var j = comIbov.length - 1; j > 0; j--) {
+      if (comIbov[j].serial !== comIbov[j - 1].serial) {
+        ibovHoje = (comIbov[j].ibov / comIbov[j - 1].ibov - 1) * 100;
+        ibovData = isoDeSerial(comIbov[j].serial);
+        break;
+      }
+    }
     function extremo(fn) {
       return hist.length ? hist.reduce(fn, hist[0]) : null;
     }
@@ -593,6 +605,7 @@ function testePainel() {
       objetivos: objetivos, tabela: tabela, mes: mes, historico: hist,
       melhor: extremo(function (m, x) { return x.rs > m.rs ? x : m; }),
       pior: extremo(function (m, x) { return x.rs < m.rs ? x : m; }),
+      ibovHoje: ibovHoje, ibovData: ibovData,
       positivos: hist.filter(function (x) { return x.rs > 0; }).length,
       ultimoFechamento: ultimo ? ultimo.data : null
     };
@@ -600,6 +613,66 @@ function testePainel() {
 
   /* Crescimento: cota própria, capital investido, posições do objetivo,
    * fluxos. cdiDiario: {'AAAAMMDD': fração do dia} (BCB série 12). */
+  /* Rentabilidade da Hoje: Dia/Mês/Trimestre/Ano, ganho % e total em
+   * R$ contra CDI/Ibovespa/IPCA no mesmo período.
+   * - Dia: resultado já calculado (Swing) sobre o patrimônio de ontem;
+   *   Ibovespa do último fechamento da Rentabilidade; CDI/IPCA do dia
+   *   não são lidos pelo painel -> null (— na tela, nunca estimado).
+   * - Mês/Trimestre/Ano: retorno mensal composto da cota
+   *   (periodoResumo); o mês de referência é o último da série, ou
+   *   seja, até o último fechamento — parcial declarado, não fechado.
+   * - Ganho total em R$ dos períodos mensais: aproximação sem fluxos,
+   *   patrimônio atual x retorno/(1+retorno); aportes/resgates do
+   *   período não entram (declarado no (i) da tela). O R$ do dia é o
+   *   resultado do dia calculado, sem aproximação.
+   * - Período que a série não cobre inteiro: meses < mesesEsperados e
+   *   completo=false; benchmark sem dado fica null. */
+  function rentabilidadeResumo(D, diario) {
+    D = D || {};
+    var rm = (D.retorno_mensal || []).filter(function (r) {
+      return r && r.mes;
+    });
+    var patrimonio = (D.kpis || {}).patrimonio || 0;
+    function ganhoRs(pctRet) {
+      if (pctRet == null || !patrimonio) return null;
+      var f = pctRet / 100;
+      return patrimonio * f / (1 + f);
+    }
+    function periodo(id, rotulo, de, ate, esperados) {
+      var r = periodoResumo(D, de, ate);
+      return { id: id, rotulo: rotulo, de: de, ate: ate,
+        meses: r.meses, mesesEsperados: esperados,
+        completo: r.meses >= esperados,
+        carteira: r.carteira, cdi: r.cdi, ibov: r.ibov, ipca: r.ipca,
+        ipcaAte: r.ipcaAte, ganhoRs: ganhoRs(r.carteira) };
+    }
+    var hoje = diario && diario.hoje ? diario.hoje : null;
+    var periodos = [{
+      id: "dia", rotulo: "Dia", de: null,
+      ate: diario ? diario.ultimoFechamento : null,
+      meses: null, mesesEsperados: null, completo: true,
+      carteira: hoje ? hoje.pct : null,
+      ganhoRs: hoje ? hoje.resultado : null,
+      cdi: null,
+      ibov: diario && diario.ibovHoje != null ? diario.ibovHoje : null,
+      ipca: null, ipcaAte: null
+    }];
+    var ref = rm.length ? rm[rm.length - 1].mes : null;
+    if (ref) {
+      var ano = ref.slice(0, 4), mesNum = +ref.slice(5, 7);
+      var triMes = Math.floor((mesNum - 1) / 3) * 3 + 1;
+      var triDe = ano + "-" + (triMes < 10 ? "0" : "") + triMes;
+      periodos.push(periodo("mes", "Mês", ref, ref, 1));
+      periodos.push(periodo("trimestre", "Trimestre", triDe, ref,
+        mesNum - triMes + 1));
+      periodos.push(periodo("ano", "Ano (" + ano + ")", ano + "-01", ref,
+        mesNum));
+    }
+    return { referencia: ref,
+      ultimoFechamento: diario ? diario.ultimoFechamento : null,
+      patrimonio: patrimonio, periodos: periodos };
+  }
+
   function crescimentoResumo(abas, cdiDiario) {
     var cv = abas["Cota Crescimento"] || [[]], ch = cv[0] || [];
     var iD = indice(ch, "Data"), iP = indice(ch, "Patrimônio Crescimento (R$)"),
@@ -1964,7 +2037,8 @@ function testePainel() {
     performanceResumo: performanceResumo, upsideResumo: upsideResumo,
     cenariosResumo: cenariosResumo,
     alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,
-    riscoPortfolio: riscoPortfolio };
+    riscoPortfolio: riscoPortfolio,
+    rentabilidadeResumo: rentabilidadeResumo };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

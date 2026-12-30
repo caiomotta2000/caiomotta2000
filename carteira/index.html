@@ -283,6 +283,32 @@
   .donut-leg div:active{background:var(--card2)}
   .donut-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;
     margin-right:8px}
+  /* Rentabilidade da Hoje: small multiples por período, barras
+   * divergentes carteira x CDI x Ibov x IPCA (paleta fixa). */
+  .rent-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:10px}
+  .rent-per{background:var(--card2);border:1px solid var(--line);
+    border-radius:var(--r-kpi);padding:12px;min-width:0}
+  .rent-per h3{margin:0;font-size:11px;font-weight:650;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--mut);white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .rent-sub{color:var(--mut);font-size:11.5px;margin:2px 0 6px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rent-big{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;
+    animation:pop-in .32s var(--spring) both}
+  .rent-rs{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;
+    margin:0 0 10px}
+  .rent-barras{display:grid;gap:5px}
+  .rent-linha{display:grid;grid-template-columns:48px 1fr 50px;gap:7px;
+    align-items:center;font-size:11.5px;font-variant-numeric:tabular-nums}
+  .rent-linha span:first-child{color:var(--mut);font-weight:600;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rent-linha b{text-align:right;font-weight:650;white-space:nowrap}
+  .rent-trilho{position:relative;height:10px;background:var(--card);
+    border:1px solid var(--line);border-radius:5px}
+  .rent-trilho::before{content:"";position:absolute;left:50%;top:-2px;
+    bottom:-2px;width:1px;background:var(--line)}
+  .rent-fill{position:absolute;top:1px;bottom:1px;border-radius:4px;
+    transition:width .45s var(--spring),left .45s var(--spring)}
   .diverg{display:grid;gap:8px}
   .diverg .linha{display:grid;grid-template-columns:110px 1fr 64px;gap:10px;
     align-items:center;font-size:13.5px}
@@ -406,12 +432,12 @@
   .card.assentando{transition:transform .32s var(--spring)}
   @media (prefers-reduced-motion:reduce){
     .card,section,section.entra-dir,section.entra-esq,dialog[open],
-    .kpi b,.alerta,.selo,#simulacao,.seg button[aria-pressed="true"],
+    .kpi b,.alerta,.selo,#simulacao,.rent-big,.seg button[aria-pressed="true"],
     .vazio::after,.trocando .troca,dialog::backdrop{animation:none}
     .card.assentando,tr[data-ativo] td:first-child,.arrasta{transition:none}
     nav .nav-ind,nav button,.seg button,.btn,.olho,.versao,#pop,#info-pop,
     .info-btn,#toast,.bar i,
-    .diverg .fill,.conc .fill,.donut-leg div,.donut-wrap circle[data-pop],
+    .diverg .fill,.conc .fill,.rent-fill,.donut-leg div,.donut-wrap circle[data-pop],
     .aloc-item{transition:none}
     nav{scroll-behavior:auto}
     svg .draw{animation:none;stroke-dashoffset:0}
@@ -434,7 +460,7 @@
     <button class="olho" id="olho" type="button" aria-pressed="false"><span class="troca">Ocultar valores</span></button>
   </div>
 </header>
-<div id="nova-versao" hidden><span id="nova-versao-txt"></span><button class="btn" id="nova-versao-btn" type="button">Recarregar</button></div>
+<div id="nova-versao" hidden><span id="nova-versao-txt"></span><button class="btn" id="nova-versao-btn" type="button">Recarregar</button><button class="btn" id="nova-versao-x" type="button">Agora não</button></div>
 <div id="demo" class="demo" hidden>Pré-visualização com dados 100% fictícios — nenhum número real.</div>
 <main id="app" hidden>
   <section id="tab-hoje" aria-label="Hoje"></section>
@@ -468,10 +494,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-2"></script>
-<script src="js/contrato.js?v=20261230-2"></script>
-<script src="js/modelo.js?v=20261230-2"></script>
-<script src="js/calculo.js?v=20261230-2"></script>
+<script src="js/versao.js?v=20261230-3"></script>
+<script src="js/contrato.js?v=20261230-3"></script>
+<script src="js/modelo.js?v=20261230-3"></script>
+<script src="js/calculo.js?v=20261230-3"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -565,21 +591,44 @@
       var d = $("versoes");
       if (d.showModal) d.showModal(); else d.setAttribute("open", "");
     });
-    $("nova-versao-btn").addEventListener("click", function () { location.reload(); });
-    if (!DEMO && /^https?:$/.test(location.protocol) && window.fetch) {
-      setTimeout(function () {
-        fetch("js/versao.js?check=" + Date.now(), { cache: "no-store" })
-          .then(function (r) { return r.ok ? r.text() : ""; })
-          .then(function (txt) {
-            var m = txt.match(/PAINEL_VERSAO\s*=\s*"(\d+\.\d+\.\d+)"/);
-            if (m && PV.comparar(m[1], PV.versao) > 0) {
-              $("nova-versao-txt").textContent =
-                "Nova versão v" + m[1] + " disponível (você está na v" + PV.versao + ").";
-              $("nova-versao").hidden = false;
-            }
-          }).catch(function () { /* offline: sem aviso */ });
-      }, 4000);
+    /* Checagem de atualização como a da mesada, adaptada ao painel
+     * estático: na abertura e ao voltar para o app (visibilitychange/
+     * focus), no máximo 1x a cada 30 min; offline/erro/formato
+     * inválido = silêncio; aviso dispensado não repete na sessão
+     * (versão ainda mais nova volta a avisar). Recarregar fura o
+     * cache do HTML com query nova — o login fica no localStorage. */
+    var checador = PV.criarChecador(30 * 60 * 1000);
+    var versaoAvisada = null;
+    $("nova-versao-btn").addEventListener("click", function () {
+      location.replace(location.pathname + "?v=" +
+        encodeURIComponent(versaoAvisada || PV.versao) + "-" + Date.now() +
+        location.hash);
+    });
+    $("nova-versao-x").addEventListener("click", function () {
+      checador.dispensar(versaoAvisada);
+      $("nova-versao").hidden = true;
+    });
+    function checarAtualizacao() {
+      if (DEMO || !/^https?:$/.test(location.protocol) || !window.fetch) return;
+      if (!checador.deveChecar(Date.now())) return;
+      checador.registrar(Date.now());
+      fetch("js/versao.js?check=" + Date.now(), { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (txt) {
+          var m = txt.match(/PAINEL_VERSAO\s*=\s*"(\d+\.\d+\.\d+)"/);
+          if (m && checador.deveAvisar(m[1], PV.versao)) {
+            versaoAvisada = m[1];
+            $("nova-versao-txt").textContent =
+              "Nova versão v" + m[1] + " disponível (você está na v" + PV.versao + ").";
+            $("nova-versao").hidden = false;
+          }
+        }).catch(function () { /* offline: sem aviso */ });
     }
+    setTimeout(checarAtualizacao, 4000);
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") checarAtualizacao();
+    });
+    window.addEventListener("focus", checarAtualizacao);
   })();
 
   if (DEMO) {
@@ -650,6 +699,92 @@
       " <span class='mut'>(inclui aportes/resgates)</span></p>";
   }
 
+  /* Rentabilidade da Hoje (dia/mês/trimestre/ano): small multiples
+   * com barras divergentes carteira x CDI x Ibovespa x IPCA, ganho
+   * % e total em R$; metodologia integral atrás do (i). */
+  function rentabilidadeHtml() {
+    if (!window.CarteiraCalculo.rentabilidadeResumo) return "";
+    var R = window.CarteiraCalculo.rentabilidadeResumo(D, DIARIO);
+    if (!R.periodos.length) return "";
+    var SERIES = [
+      { chave: "carteira", nome: "Carteira", cor: "#3b82c4" },
+      { chave: "cdi", nome: "CDI", cor: "#8a94a6" },
+      { chave: "ibov", nome: "Ibovespa", cor: "#c08a3e" },
+      { chave: "ipca", nome: "IPCA", cor: "#9b7ec8" }
+    ];
+    function subPeriodo(per) {
+      if (per.id === "dia")
+        return per.ate ? "últ. fechamento " + dm(per.ate).slice(0, 5) : "";
+      var faixa = per.de === per.ate ? mesRotulo(per.ate)
+        : mesRotulo(per.de) + "–" + mesRotulo(per.ate);
+      if (!per.completo) faixa += " · série parcial";
+      if (per.id === "mes" && R.ultimoFechamento &&
+          R.ultimoFechamento.slice(0, 7) === per.ate)
+        faixa += " · até " + dm(R.ultimoFechamento).slice(0, 5);
+      return faixa;
+    }
+    var blocos = R.periodos.map(function (per) {
+      var max = Math.max.apply(null, SERIES.map(function (sr) {
+        return per[sr.chave] == null ? 0 : Math.abs(per[sr.chave]);
+      }).concat([0.01]));
+      var barras = SERIES.map(function (sr) {
+        var v = per[sr.chave];
+        var w = v == null ? 0 : Math.abs(v) / max * 50;
+        var esquerda = v != null && v < 0 ? 50 - w : 50;
+        return '<div class="rent-linha"><span>' + esc(sr.nome) +
+          '</span><span class="rent-trilho"><span class="rent-fill" style="left:' +
+          esquerda.toFixed(1) + "%;width:" + w.toFixed(1) +
+          "%;background:" + sr.cor + '"></span></span><b class="' +
+          (v == null ? "mut" : cls(v)) + '">' +
+          (v == null ? "—" : pct(v, 2)) + "</b></div>";
+      }).join("");
+      var pop = popHtml(per.rotulo + " · " + subPeriodo(per),
+        SERIES.map(function (sr) {
+          var v = per[sr.chave];
+          return linhaPop(sr.cor, sr.nome, v == null ? "—" : pct(v, 2));
+        }).concat([
+          per.ganhoRs == null ? "" : linhaPop("#4da167", "Ganho total",
+            sMoney(per.ganhoRs)),
+          per.carteira != null && per.cdi != null
+            ? linhaPop(per.carteira >= per.cdi ? "#4da167" : "#b23a2e",
+                "Excesso vs. CDI", pct(per.carteira - per.cdi, 2) + " p.p.")
+            : "",
+          per.ipcaAte && per.ate && per.ipcaAte < per.ate
+            ? linhaPop("#9b7ec8", "IPCA até", mesRotulo(per.ipcaAte)) : ""
+        ]));
+      return '<div class="rent-per" tabindex="0" data-pop="' + regPop(pop) +
+        '"><h3>' + esc(per.rotulo) + '</h3><p class="rent-sub">' +
+        esc(subPeriodo(per)) + '</p><div class="rent-big ' +
+        cls(per.carteira || 0) + '">' +
+        (per.carteira == null ? "—" : pct(per.carteira, 2)) +
+        '</div><p class="rent-rs ' + cls(per.ganhoRs || 0) + '">' +
+        (per.ganhoRs == null ? "—" : sMoney(per.ganhoRs)) +
+        '</p><div class="rent-barras">' + barras + "</div></div>";
+    }).join("");
+    return '<div class="card" data-card="rentabilidade"><h2>Rentabilidade' +
+      infoBtn("Rentabilidade",
+        "<p><b>Dia</b>: resultado do dia das posições abertas sobre o " +
+        "patrimônio de ontem; Ibovespa do último fechamento da " +
+        "planilha. CDI e IPCA do dia não são lidos pelo painel, por " +
+        "isso aparecem como —.</p>" +
+        "<p><b>Mês, trimestre e ano</b>: retorno da cota composto " +
+        "mês a mês, até o último fechamento da série (mês corrente " +
+        "parcial, declarado na tela). Trimestre e ano são os do " +
+        "calendário corrente. CDI e IPCA compostos dos mesmos meses " +
+        "(IPCA só até o último mês publicado); Ibovespa pela razão " +
+        "do índice no mesmo intervalo.</p>" +
+        "<p><b>Ganho total em R$</b>: no dia é o resultado calculado; " +
+        "nos demais períodos é aproximação sem fluxos — patrimônio " +
+        "atual × retorno/(1+retorno). Aportes e resgates do período " +
+        "não entram nessa conta. Benchmark é só em %; sem dado no " +
+        "período, aparece —, nunca estimado.</p>") +
+      '</h2><div class="rent-grid">' + blocos + "</div>" +
+      '<p class="legenda">' + SERIES.map(function (sr) {
+        return "<span><i style='background:" + sr.cor + "'></i>" +
+          esc(sr.nome) + "</span>";
+      }).join("") + "</p></div>";
+  }
+
   function renderHoje() {
     var K = D.kpis, rm = D.retorno_mensal || [];
     var ultimoMes = rm[rm.length - 1];
@@ -681,6 +816,7 @@
       '<p class="sub">Dia <b class="' + cls(K.resultado_dia) + '">' + sMoney(K.resultado_dia) +
       "</b> · cota R$ " + num(K.cota, 2) + " · ano " + pct(K.rent_2026) +
       " contra CDI " + pct(K.cdi_2026) + " e Ibov " + pct(K.ibov_2026) + "</p>" +
+      rentabilidadeHtml() +
       (spark ? '<div class="card" data-card="spark"><h2>Patrimônio x aportado' +
         infoBtn("Patrimônio x aportado",
           "<p>Toque num ponto do gráfico para ver os valores do mês.</p>") +
