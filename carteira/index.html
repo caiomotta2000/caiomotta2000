@@ -218,6 +218,15 @@
     bottom:-2px;width:1px;background:var(--mut)}
   .diverg .fill{position:absolute;top:2px;bottom:2px;border-radius:5px;
     transition:all .7s var(--ease)}
+  .selo{display:inline-block;background:color-mix(in srgb,var(--bad) 12%,var(--card));
+    color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));
+    border-radius:99px;padding:2px 9px;font-size:12px;font-weight:650;
+    line-height:1.35;vertical-align:1px}
+  .aloc-item{padding:10px 0 2px;border-bottom:1px solid var(--line)}
+  .aloc-item:last-child{border-bottom:0}
+  .aloc-cab{display:flex;justify-content:space-between;gap:8px 14px;
+    flex-wrap:wrap;align-items:baseline}
+  .aloc-det{color:var(--mut);font-size:13.5px;font-variant-numeric:tabular-nums}
   .conc{display:grid;gap:8px}
   .conc .linha{display:grid;grid-template-columns:104px 1fr 58px;gap:10px;
     align-items:center;font-size:13.5px}
@@ -275,9 +284,9 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261229-4"></script>
-<script src="js/modelo.js?v=20261229-4"></script>
-<script src="js/calculo.js?v=20261229-4"></script>
+<script src="js/contrato.js?v=20261229-5"></script>
+<script src="js/modelo.js?v=20261229-5"></script>
+<script src="js/calculo.js?v=20261229-5"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -291,7 +300,7 @@
     "Cota Crescimento", "Fluxos Crescimento"];
   /* Abas opcionais, lidas à parte: se faltarem ou mudarem de nome, a
    * seção correspondente some com aviso, sem derrubar o painel. */
-  var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:M210"];
+  var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:AZ400"];
   var NOMES_OPC = ["Preço Alvo", "Cenários"];
   var KEY = "carteira_token";
   var gate = document.getElementById("gate"), msg = document.getElementById("gate-msg"),
@@ -375,7 +384,8 @@
     (D.alocacao_classe || []).forEach(function (d) {
       var desvio = d.atual - d.alvo;
       if (Math.abs(desvio) >= 3) out.push(d.classe + " " + num(Math.abs(desvio), 1) +
-        " p.p. " + (desvio > 0 ? "acima" : "abaixo") + " do alvo · " +
+        " p.p. " + (desvio > 0 ? "acima" : "abaixo") +
+        " da meta oficial · " +
         (d.ajuste_rs >= 0 ? "comprar " : "vender ") + brl(Math.abs(d.ajuste_rs)));
     });
     (D.posicoes || []).forEach(function (p) {
@@ -427,7 +437,7 @@
         pop: popHtml(d.classe, [
           linhaPop("#3b82c4", "Valor", money(d.valor)),
           linhaPop("#8a94a6", "Atual", num(d.atual, 1) + "%"),
-          linhaPop("#b23a2e", "Alvo", num(d.alvo, 1) + "%"),
+          linhaPop("#b23a2e", "Meta oficial", num(d.alvo, 1) + "%"),
           linhaPop(d.atual >= d.alvo ? "#b23a2e" : "#4da167", "Desvio",
             pct(d.atual - d.alvo) + " p.p.")
         ]) };
@@ -440,23 +450,27 @@
       (spark ? '<div class="card"><h2>Patrimônio x aportado</h2>' + spark +
         '<p class="mut">Toque num ponto para ver os valores do mês.</p></div>' : "") +
       (donutHtml ? '<div class="card"><h2>Alocação por classe</h2>' +
-        donutHtml + "</div>" : "") +
+        donutHtml + '<p class="mut">Desvio contra a meta oficial ' +
+        "(Referência Portfólio). Na aba Alocação dá para trocar a " +
+        "base para a meta do simulador.</p></div>" : "") +
       '<div class="card"><h2>Desde sua última visita</h2>' + ultimaVisita() + "</div>" +
       '<div class="card"><h2>Alertas</h2>' +
       (al.length ? al.map(function (a) {
         return '<div class="alerta">' + esc(a) + "</div>";
-      }).join("") : '<p class="ok">Tudo dentro do alvo.</p>') + "</div>" +
+      }).join("") : '<p class="ok">Tudo dentro da meta oficial.</p>') + "</div>" +
       '<div class="card"><h2>Próxima decisão</h2><p>' +
       (maiorDesvio ? esc(maiorDesvio.classe) + " está " +
         num(Math.abs(maiorDesvio.atual - maiorDesvio.alvo), 1) + " p.p. " +
         (maiorDesvio.atual > maiorDesvio.alvo ? "acima" : "abaixo") +
-        " do alvo (" + num(maiorDesvio.atual, 1) + "% contra " +
-        num(maiorDesvio.alvo, 1) + "%). Ajuste: <b>" +
+        " da meta oficial (" + num(maiorDesvio.atual, 1) + "% contra " +
+        num(maiorDesvio.alvo, 1) + "%). Ajuste pela meta oficial: <b>" +
         (maiorDesvio.ajuste_rs >= 0 ? "comprar " : "vender ") +
         money(Math.abs(maiorDesvio.ajuste_rs)) + "</b>." : "Sem desvio relevante.") +
       '</p><p><button class="btn" type="button" data-ir="alocacao">Ver alocação</button> ' +
       '<button class="btn" type="button" data-ir="cenarios">Ver cenários</button></p>' +
-      '<p class="mut">Simulador de aporte na aba Decisões.</p></div>' +
+      '<p class="mut">Alertas e próxima decisão usam a meta oficial. ' +
+      "Simulador de aporte (também pela meta oficial) na aba " +
+      "Decisões.</p></div>" +
       '<div class="card"><h2>Resumo</h2><div class="grid">' +
       '<div class="kpi"><b class="' + cls(K.lucro_consolidado) + '">' + sMoney(K.lucro_consolidado) + "</b><span>Lucro consolidado</span></div>" +
       '<div class="kpi"><b>' + money(K.aportes) + "</b><span>Total aportado</span></div>" +
@@ -471,42 +485,6 @@
     ligarPops($("tab-hoje"));
   }
 
-  function barrasAlocacao() {
-    return (D.alocacao_classe || []).map(function (d, i) {
-      var max = Math.max(d.atual, d.alvo, 1);
-      var pop = popHtml(d.classe, [
-        linhaPop(PALETA[i % PALETA.length], "Valor", money(d.valor)),
-        linhaPop("#3b82c4", "Atual", num(d.atual, 1) + "%"),
-        linhaPop("#b23a2e", "Alvo", num(d.alvo, 1) + "%"),
-        linhaPop("#8a94a6", "Ajuste",
-          (d.ajuste_rs >= 0 ? "comprar " : "vender ") +
-          money(Math.abs(d.ajuste_rs)))
-      ]);
-      return '<div tabindex="0" data-pop="' + regPop(pop) + '"><b>' +
-        esc(d.classe) + "</b> · " + num(d.atual, 1) +
-        "% (alvo " + num(d.alvo, 1) + "%) · " + money(d.valor) +
-        '<div class="bar"><i style="width:' + (d.atual / max * 100) +
-        "%;background:linear-gradient(90deg," + PALETA[i % PALETA.length] +
-        "," + PALETA[i % PALETA.length] + 'aa)"></i>' +
-        '<em style="left:' + (d.alvo / max * 100) + '%"></em></div></div>';
-    }).join("");
-  }
-  function desvioDivergente() {
-    var itens = (D.alocacao_classe || []).map(function (d) {
-      return { nome: d.classe, valor: d.atual - d.alvo,
-        pop: popHtml(d.classe, [
-          linhaPop("#3b82c4", "Atual", num(d.atual, 1) + "%"),
-          linhaPop("#b23a2e", "Alvo", num(d.alvo, 1) + "%"),
-          linhaPop("#8a94a6", "Desvio", pct(d.atual - d.alvo) + " p.p."),
-          linhaPop("#4da167", "Ajuste",
-            (d.ajuste_rs >= 0 ? "comprar " : "vender ") +
-            money(Math.abs(d.ajuste_rs)))
-        ]) };
-    });
-    return itens.length ? barrasDivergentes(itens) +
-      '<p class="mut">Desvio em pontos percentuais; vermelho a partir de ' +
-      "3 p.p. Toque numa barra para os números.</p>" : "";
-  }
   function concentracaoBarras() {
     var top = (D.posicoes || []).slice(0, 8);
     if (!top.length) return "";
@@ -556,26 +534,36 @@
           '" aria-pressed="' + (l.nome === CEN_CENARIO ? "true" : "false") +
           '">' + esc(l.nome) + "</button>";
       }).join("") + "</div>";
-    var premChave = ["CDI médio no período", "IPCA médio no período",
+    var premConhecidas = ["CDI médio no período", "IPCA médio no período",
       "Ibovespa: choque inicial", "Ibovespa: retorno anual depois",
-      "S&P 500: retorno anual depois", "Dólar (R$/US$): choque inicial"]
+      "S&P 500: retorno anual depois", "Dólar (R$/US$): choque inicial"];
+    var premOrdem = premConhecidas.filter(function (n) {
+      return S.premissasNomes.indexOf(n) >= 0;
+    }).concat(S.premissasNomes.filter(function (n) {
+      return premConhecidas.indexOf(n) < 0;
+    }));
+    var premChave = premOrdem
       .filter(function (n) { return sel.premissas[n] != null; })
       .map(function (n) {
+        var unidade = (S.premissasUnidades || {})[n] || "";
+        var valor = unidade.indexOf("%") >= 0 || !unidade
+          ? pct(sel.premissas[n])
+          : num(sel.premissas[n] / 100, 2) + " " + esc(unidade);
         return '<div class="kpi"><b class="' + cls(sel.premissas[n]) + '">' +
-          pct(sel.premissas[n]) + "</b><span>" + esc(n) + "</span></div>";
+          valor + "</b><span>" + esc(n) + "</span></div>";
       }).join("");
     var barrasRet = graficoBarras(S.linhas.map(function (l) {
       return { rotulo: l.nome.split(" ")[0], valor: l.retornoRealAtual,
         pop: popHtml(l.nome, [
           linhaPop("#3b82c4", "Retorno real (atual)",
             pct(l.retornoRealAtual, 1) + " a.a."),
-          linhaPop("#4da167", "Retorno real (na meta)",
+          linhaPop("#4da167", "Retorno real (meta do simulador)",
             pct(l.retornoRealMeta, 1) + " a.a."),
           linhaPop("#8a94a6", "Patrimônio final (atual)",
             money(l.patrimonioAtual)),
           linhaPop("#c08a3e", "Tudo no CDI", money(l.patrimonioCdi)),
           linhaPop(l.metaAdicionaRs >= 0 ? "#4da167" : "#b23a2e",
-            "Meta adiciona", sMoney(l.metaAdicionaRs))
+            "Meta do simulador adiciona", sMoney(l.metaAdicionaRs))
         ]) };
     }), "Retorno real ao ano por cenário",
       function (v) { return pct(v, 0); }, { nome: "Retorno real" });
@@ -584,10 +572,10 @@
         cor: "#3b82c4",
         pop: popHtml(l.nome, [
           linhaPop("#3b82c4", "Carteira atual", money(l.patrimonioAtual)),
-          linhaPop("#4da167", "Na meta", money(l.patrimonioMeta)),
+          linhaPop("#4da167", "Na meta do simulador", money(l.patrimonioMeta)),
           linhaPop("#8a94a6", "Tudo no CDI", money(l.patrimonioCdi)),
           linhaPop(l.metaAdicionaRs >= 0 ? "#4da167" : "#b23a2e",
-            "Meta adiciona", sMoney(l.metaAdicionaRs))
+            "Meta do simulador adiciona", sMoney(l.metaAdicionaRs))
         ]) };
     }), "Patrimônio final por cenário",
       function (v) { return "R$ " + num(v / 1e6, 1) + " mi"; },
@@ -606,7 +594,9 @@
     return '<div class="card"><h2>Cenários e retorno esperado</h2>' +
       '<p class="mut">Simulação com as premissas editáveis da aba ' +
       '"Cenários" da planilha — não é previsão. Como a própria aba ' +
-      "declara: sem impostos e sem aportes/resgates.</p>" + segH +
+      "declara: sem impostos e sem aportes/resgates. Aqui, " +
+      "<b>meta é a meta do simulador</b> (editável na planilha), " +
+      "não a meta oficial da Referência Portfólio.</p>" + segH +
       '<div class="grid">' +
       '<div class="kpi"><b class="pos">' +
       pct(S.melhor.retornoRealAtual, 1) + " a.a.</b><span>Melhor cenário (" +
@@ -620,66 +610,155 @@
       '<div class="kpi"><b>' + S.bateCdi + " de " + S.totalCenarios +
       "</b><span>cenários em que a carteira atual bate tudo no CDI</span></div>" +
       '<div class="kpi"><b>' + S.metaPositiva + " de " + S.totalCenarios +
-      "</b><span>cenários em que ir para a meta adiciona patrimônio</span></div>" +
+      "</b><span>cenários em que ir para a meta do simulador adiciona patrimônio</span></div>" +
       "</div>" +
       "<h3>Retorno real ao ano por cenário (" + CEN_HORIZONTE +
       " meses)</h3>" + barrasRet +
-      '<p class="mut">Carteira atual; toque numa barra para a meta, o ' +
+      '<p class="mut">Carteira atual; toque numa barra para a meta ' +
+      "do simulador, o " +
       "patrimônio final e o comparativo com o CDI.</p>" +
       "<h3>Patrimônio final por cenário</h3>" +
       '<div class="money">' + barrasPat + "</div>" +
       '<div class="scrollx"><table><caption>Retorno real ao ano acima ' +
       "do IPCA e patrimônio final em " + CEN_HORIZONTE +
       " meses.</caption><thead><tr><th>Cenário</th><th>Real atual</th>" +
-      "<th>Real na meta</th><th>Final atual</th><th>Final na meta</th>" +
-      "<th>Tudo no CDI</th><th>Meta adiciona</th></tr></thead><tbody>" +
+      "<th>Real na meta (simulador)</th><th>Final atual</th>" +
+      "<th>Final na meta (simulador)</th><th>Tudo no CDI</th>" +
+      "<th>Meta do simulador adiciona</th></tr></thead><tbody>" +
       tabelaCen + "</tbody></table></div>" +
       "<h3>Premissas do cenário escolhido</h3>" + segC +
       (sel.descricao ? '<p class="mut">' + esc(sel.descricao) + "</p>" : "") +
       '<div class="grid">' + premChave + "</div></div>";
   }
 
-  /* Alocação atual x meta editável x meta oficial (bloco da aba
-   * Cenários da planilha, mas é posição atual: fica na aba Alocação). */
-  function alocacaoMetaHtml() {
-    var S = window.CarteiraCalculo.cenariosResumo(
-      MODELO.cenarios, CEN_HORIZONTE);
-    if (!S || !S.classes || !S.classes.length) {
-      return '<div class="card"><h2>Alocação atual x meta x oficial</h2>' +
-        '<p class="mut">A aba "Cenários" da planilha não foi encontrada ' +
-        "ou mudou de formato — a meta editável fica fora até o layout " +
-        "voltar ao reconhecido. A alocação abaixo não é afetada.</p></div>";
-    }
-    var desvioMeta = barrasDivergentes(S.classes.map(function (c) {
-      return { nome: c.classe, valor: c.meta - c.pctAtual,
-        pop: popHtml(c.classe, [
-          linhaPop("#3b82c4", "Atual", num(c.pctAtual, 1) + "% · " +
-            money(c.valor)),
-          linhaPop("#4da167", "Meta (editável)", num(c.meta, 1) + "%"),
-          linhaPop("#8a94a6", "Meta oficial", num(c.metaOficial, 1) + "%"),
-          linhaPop(c.ajuste >= 0 ? "#4da167" : "#b23a2e", "Ajuste",
-            (c.ajuste >= 0 ? "comprar " : "vender ") +
-            money(Math.abs(c.ajuste)))
-        ]) };
-    }), { corPorSinal: true });
-    var tabelaClasses = S.classes.map(function (c) {
-      return "<tr><td><b>" + esc(c.classe) + '</b><br><small class="mut">' +
-        esc(c.mercado) + "</small></td><td>" + money(c.valor) + "</td><td>" +
-        num(c.pctAtual, 1) + "%</td><td>" + num(c.meta, 1) + "%</td><td>" +
-        num(c.metaOficial, 1) + '</td><td class="' + cls(c.ajuste) + '">' +
-        sMoney(c.ajuste) + "</td></tr>";
-    }).join("");
-    return '<div class="card"><h2>Alocação atual x meta x oficial</h2>' +
-      desvioMeta +
-      '<p class="mut">Barra = meta editável − atual, em pontos ' +
-      "percentuais. Toque para valor, meta oficial e ajuste em R$. " +
-      "Projeção futura fica na aba Cenários.</p>" +
-      '<div class="scrollx"><table><thead><tr><th>Classe</th><th>Valor</th>' +
-      "<th>Atual</th><th>Meta</th><th>Oficial</th><th>Ajuste</th></tr>" +
-      "</thead><tbody>" + tabelaClasses + "</tbody></table></div></div>";
+  /* Alocação top-down, com UMA base de meta por vez (seletor no
+   * topo): meta oficial (Referência Portfólio, padrão) ou meta do
+   * simulador (editável na aba Cenários da planilha). Todos os
+   * sinais comprar/vender da página seguem a base escolhida; a
+   * outra meta só aparece rotulada e no selo de conflito. Níveis:
+   * 1 grandes classes, 2 subclasses/objetivos sob a classe-mãe,
+   * 3 posições. Cálculo em CarteiraCalculo.alocacaoTopDown. */
+  var BASE_META = "oficial";
+  try {
+    if (localStorage.getItem("carteira-base-meta") === "simulador")
+      BASE_META = "simulador";
+  } catch (e) {}
+  function verboSinal(sinal) {
+    return sinal === "comprar" ? "compra"
+      : sinal === "vender" ? "vende" : "no alvo";
   }
-
+  function seloConflito(it) {
+    if (!it.conflito) return "";
+    return ' <span class="selo">metas divergem: oficial ' +
+      verboSinal(it.sinalOficial) + " · simulador " +
+      verboSinal(it.sinalSimulador) + "</span>";
+  }
+  function ajusteTexto(it) {
+    if (it.ajuste == null)
+      return '<span class="mut">sem meta no simulador</span>';
+    if (it.ajuste === 0) return '<span class="ok">no alvo</span>';
+    return '<b class="' + cls(it.ajuste) + '">' +
+      (it.ajuste > 0 ? "comprar " : "vender ") +
+      money(Math.abs(it.ajuste)) + "</b>";
+  }
+  function alocItemHtml(it, cor, rotuloMeta) {
+    var max = Math.max(it.atual, it.meta || 0, 1);
+    var linhas = [
+      linhaPop(cor, "Valor", money(it.valor)),
+      linhaPop("#3b82c4", "Atual", num(it.atual, 1) + "%"),
+      linhaPop("#b23a2e", rotuloMeta,
+        it.meta == null ? "—" : num(it.meta, 1) + "%"),
+      linhaPop("#8a94a6", "Desvio",
+        it.desvio == null ? "—" : pct(it.desvio) + " p.p."),
+      linhaPop("#4da167", "Ajuste (" + rotuloMeta.toLowerCase() + ")",
+        ajusteTexto(it)),
+      linhaPop("#8a94a6", "Meta oficial (referência)",
+        num(it.metaOficial, 1) + "% · " +
+        (it.ajusteOficial == null ? "—"
+          : verboSinal(it.sinalOficial) + " " +
+            money(Math.abs(it.ajusteOficial))))
+    ];
+    if (it.metaSimulador != null)
+      linhas.push(linhaPop("#c08a3e",
+        "Meta do simulador (referência)",
+        num(it.metaSimulador, 1) + "% · " +
+        verboSinal(it.sinalSimulador) + " " +
+        money(Math.abs(it.ajusteSimulador))));
+    var pop = popHtml(it.nome, linhas);
+    return '<div class="aloc-item" tabindex="0" data-pop="' +
+      regPop(pop) + '"><div class="aloc-cab"><span><b>' +
+      esc(it.nome) + "</b>" + seloConflito(it) + "</span>" +
+      "<span>" + ajusteTexto(it) + "</span></div>" +
+      '<div class="aloc-det">' + num(it.atual, 1) + "% · " +
+      money(it.valor) + " · meta " +
+      (it.meta == null ? "—" : num(it.meta, 1) + "%") +
+      " · desvio " +
+      (it.desvio == null ? "—" : pct(it.desvio) + " p.p.") +
+      '</div><div class="bar"><i style="width:' +
+      (it.atual / max * 100).toFixed(1) +
+      "%;background:linear-gradient(90deg," + cor + "," + cor +
+      'aa)"></i>' +
+      (it.meta == null ? "" : '<em style="left:' +
+        (it.meta / max * 100).toFixed(1) + '%"></em>') +
+      "</div></div>";
+  }
   function renderAlocacao() {
+    var A = window.CarteiraCalculo.alocacaoTopDown(D, MODELO, BASE_META);
+    var rotuloMeta = A.base === "simulador"
+      ? "Meta do simulador" : "Meta oficial";
+    var seletor = A.temSimulador
+      ? '<div class="seg" role="group" aria-label="Base de meta">' +
+        [["oficial", "Meta oficial"], ["simulador", "Meta do simulador"]]
+          .map(function (o) {
+            return '<button type="button" data-base-meta="' + o[0] +
+              '" aria-pressed="' +
+              (A.base === o[0] ? "true" : "false") + '">' + o[1] +
+              "</button>";
+          }).join("") + "</div>"
+      : '<p class="mut">A aba "Cenários" da planilha não foi ' +
+        "encontrada ou mudou de formato — a Alocação segue só com a " +
+        "meta oficial, sem seletor.</p>";
+    var md = A.resumo.maiorDesvio;
+    var conflitos = A.resumo.conflitosNivel2;
+    var topo = '<div class="card"><h2>Base de meta</h2>' + seletor +
+      '<p class="mut"><b>Meta oficial</b> = Referência Portfólio ' +
+      "(alertas, próxima decisão, simulador de aporte e caixa " +
+      "parado usam esta). <b>Meta do simulador</b> = meta editável " +
+      'da aba "Cenários" da planilha (a projeção da aba Cenários ' +
+      "usa esta). Todos os sinais comprar/vender abaixo seguem a " +
+      "base escolhida; onde as duas metas mandam o oposto, o selo " +
+      "avisa.</p>" +
+      '<div class="grid">' +
+      '<div class="kpi"><b>' + (md ? esc(md.nome) + " " +
+        pct(md.desvio) + " p.p." : "—") +
+      "</b><span>maior desvio das grandes classes (" +
+      rotuloMeta.toLowerCase() + ")</span></div>" +
+      '<div class="kpi"><b>' + money(A.resumo.totalRealocar) +
+      "</b><span>total a realocar = soma das compras das grandes " +
+      "classes na base escolhida</span></div>" +
+      '<div class="kpi"><b>' + conflitos.length +
+      "</b><span>subclasse(s) em que as metas divergem de sinal" +
+      (conflitos.length ? ": " + conflitos.map(function (c) {
+        return esc(c.nome); }).join(", ") : "") +
+      "</span></div></div></div>";
+    var nivel1 = '<div class="card"><h2>Nível 1 · Grandes classes — ' +
+      rotuloMeta.toLowerCase() + "</h2>" +
+      A.nivel1.map(function (d, i) {
+        return alocItemHtml(d, PALETA[i % PALETA.length], rotuloMeta);
+      }).join("") +
+      '<p class="mut">Barra = atual; traço vermelho = meta da base ' +
+      "escolhida. Toque numa classe para as duas metas rotuladas." +
+      "</p></div>";
+    var nivel2 = '<div class="card"><h2>Nível 2 · Subclasses e ' +
+      "objetivos — " + rotuloMeta.toLowerCase() + "</h2>" +
+      A.nivel1.map(function (d, i) {
+        var folhas = A.nivel2.filter(function (f) {
+          return f.classe === d.classe; });
+        if (!folhas.length) return "";
+        return "<h3>" + esc(d.classe) + "</h3>" + folhas.map(function (f) {
+          return alocItemHtml(f, PALETA[i % PALETA.length], rotuloMeta);
+        }).join("");
+      }).join("") + "</div>";
     var linhas = (D.posicoes || []).map(function (p) {
       return '<tr data-ativo="' + esc(p.ativo) + '" tabindex="0"><td><b>' +
         esc(p.ativo) + '</b><br><small class="mut">' + esc(p.objetivo) + " · " +
@@ -687,29 +766,27 @@
         num(p.peso, 1) + '%</td><td class="' + cls(p.lucro) + '">' +
         sMoney(p.lucro) + "<br><small>" + pct(p.lucro_pct) + "</small></td></tr>";
     }).join("");
-    var subs = (D.subclasses || []).map(function (s) {
-      return "<tr><td>" + esc(s.sub) + "</td><td>" + num(s.atual, 1) +
-        "%</td><td>" + num(s.alvo, 1) + '%</td><td class="' +
-        cls(s.alvo - s.atual) + '">' + pct(s.atual - s.alvo) + "</td></tr>";
-    }).join("");
-    $("tab-alocacao").innerHTML = alocacaoMetaHtml() +
-      '<div class="card"><h2>Alocação por classe</h2>' + barrasAlocacao() +
-      '<p class="mut">Traço vermelho = alvo. Toque numa classe para os ' +
-      "números.</p></div>" +
-      '<div class="card"><h2>Desvio vs. alvo</h2>' + desvioDivergente() +
-      "</div>" +
-      '<div class="card"><h2>Concentração — maiores posições</h2>' +
-      concentracaoBarras() + "</div>" +
-      '<div class="card"><h2>Subclasses</h2><table><thead><tr><th>Subclasse</th>' +
-      "<th>Atual</th><th>Alvo</th><th>Desvio</th></tr></thead><tbody>" + subs +
-      "</tbody></table></div>" +
-      '<div class="card"><h2>Posições · top5 ' + num(D.concentracao.top5, 1) +
-      "% · top10 " + num(D.concentracao.top10, 1) + "% · " +
+    var nivel3 = '<div class="card"><h2>Nível 3 · Concentração — ' +
+      "maiores posições</h2>" + concentracaoBarras() + "</div>" +
+      '<div class="card"><h2>Nível 3 · Posições · top5 ' +
+      num(D.concentracao.top5, 1) + "% · top10 " +
+      num(D.concentracao.top10, 1) + "% · " +
       D.concentracao.n_ativos + ' ativos</h2><table><thead><tr><th>Ativo</th>' +
       "<th>Valor</th><th>Peso</th><th>Lucro</th></tr></thead><tbody>" + linhas +
       '</tbody></table><p class="mut">Toque numa posição para ver os lotes.</p></div>';
+    $("tab-alocacao").innerHTML = topo + nivel1 + nivel2 + nivel3;
     Array.prototype.forEach.call(
-      document.querySelectorAll("tr[data-ativo]"), function (tr) {
+      $("tab-alocacao").querySelectorAll("button[data-base-meta]"),
+      function (b) {
+        b.addEventListener("click", function () {
+          BASE_META = b.dataset.baseMeta;
+          try { localStorage.setItem("carteira-base-meta", BASE_META); }
+          catch (e) {}
+          esconderPop(); renderAlocacao();
+        });
+      });
+    Array.prototype.forEach.call(
+      $("tab-alocacao").querySelectorAll("tr[data-ativo]"), function (tr) {
         tr.addEventListener("click", function () { ficha(tr.dataset.ativo); });
         tr.addEventListener("keydown", function (e) {
           if (e.key === "Enter" || e.key === " ") ficha(tr.dataset.ativo);
@@ -781,8 +858,13 @@
         money(Math.abs(d.ajuste_rs)) + "</td></tr>";
     }).join("");
     $("tab-decisoes").innerHTML =
-      '<div class="card"><h2>Desvio por classe</h2><table><thead><tr><th>Classe</th>' +
-      "<th>Atual</th><th>Alvo</th><th>Desvio</th><th>Ajuste</th></tr></thead>" +
+      '<div class="card"><h2>Desvio por classe — meta oficial</h2>' +
+      '<p class="mut">Base desta aba: meta oficial (Referência ' +
+      "Portfólio), no desvio, no simulador de aporte e no caixa " +
+      "parado. A meta do simulador só governa a Alocação quando " +
+      "escolhida lá e a projeção da aba Cenários.</p>" +
+      "<table><thead><tr><th>Classe</th>" +
+      "<th>Atual</th><th>Meta oficial</th><th>Desvio</th><th>Ajuste</th></tr></thead>" +
       "<tbody>" + desvios + "</tbody></table></div>" +
       '<div id="decisoes-extra"></div>';
     if (window.__v2Decisoes) window.__v2Decisoes();
@@ -2097,20 +2179,20 @@
     alvo.innerHTML =
       '<div class="card"><h2>Simulador de aporte</h2>' +
       '<p class="mut">Quanto você vai aportar? A lista só compra, ' +
-      "aproximando cada classe/subclasse do alvo.</p>" +
+      "aproximando cada classe/subclasse da meta oficial.</p>" +
       '<label>Aporte (R$) <input type="number" id="aporte" min="0" step="100" ' +
       'inputmode="decimal" placeholder="10000"></label> ' +
       '<button class="btn" type="button" id="simular">Simular</button>' +
       '<div id="simulacao"></div></div>' +
       '<div class="card"><h2>Caixa parado</h2><p>Caixa de ' + s.money(caixa.valor) +
-      " (" + s.num(caixa.pct, 1) + "% do patrimônio, alvo " +
+      " (" + s.num(caixa.pct, 1) + "% do patrimônio, meta oficial " +
       s.num(caixa.alvo, 1) + "%). " +
       (caixa.excesso > 0
-        ? "Excesso de <b>" + s.money(caixa.excesso) + "</b> sobre o alvo; " +
+        ? "Excesso de <b>" + s.money(caixa.excesso) + "</b> sobre a meta oficial; " +
           "ao CDI do último mês (" + s.pct(cdiMes, 2) + "), o custo de " +
           "oportunidade é de até <b>" + s.money(caixa.custoOportunidadeMes) +
           "</b> por mês."
-        : "Sem excesso sobre o alvo.") +
+        : "Sem excesso sobre a meta oficial.") +
       '</p><p class="mut">Teto estimado: supõe caixa rendendo zero e ' +
       "Div/JCP a receber conta como caixa no painel.</p></div>" +
       '<div class="card"><h2>Swing — lotes abertos</h2>' + scatter +
@@ -2141,7 +2223,7 @@
           "<th>Valor</th><th>Depois</th></tr></thead><tbody>" +
           ordens.map(function (o) {
             return "<tr><td>" + s.esc(o.nome) + "</td><td>" + s.money(o.comprar) +
-              "</td><td>" + s.num(o.pctDepois, 1) + "% (alvo " +
+              "</td><td>" + s.num(o.pctDepois, 1) + "% (meta oficial " +
               s.num(o.alvo, 1) + "%)</td></tr>";
           }).join("") + "</tbody></table>";
       }
@@ -2150,19 +2232,19 @@
           pop: s.popHtml(o.nome, [
             s.linhaPop("#8a94a6", "Antes", s.num(o.atual, 1) + "%"),
             s.linhaPop("#3b82c4", "Depois", s.num(o.pctDepois, 1) + "%"),
-            s.linhaPop("#b23a2e", "Alvo", s.num(o.alvo, 1) + "%"),
+            s.linhaPop("#b23a2e", "Meta oficial", s.num(o.alvo, 1) + "%"),
             s.linhaPop("#4da167", "Comprar", s.money(o.comprar))
           ]) };
       }));
       destino.innerHTML =
         '<p>Patrimônio depois do aporte: <b class="money" ' +
         'id="sim-patrimonio">' + s.money(sim.patrimonioDepois) + "</b></p>" +
-        "<h3>Desvio depois do aporte (p.p. vs. alvo)</h3>" + antesDepois +
+        "<h3>Desvio depois do aporte (p.p. vs. meta oficial)</h3>" + antesDepois +
         tabela("Por classe", sim.ordensClasse) +
         tabela("Por subclasse", sim.ordensSubclasse) +
         '<p><button class="btn" type="button" id="copiar-ordens">' +
         "Copiar lista de ordens</button></p>" +
-        '<p class="mut">Só compras: quem está acima do alvo não recebe ' +
+        '<p class="mut">Só compras: quem está acima da meta oficial não recebe ' +
         "aporte até o restante alcançar.</p>";
       s.ligarPops(destino);
       var elPat = document.getElementById("sim-patrimonio");
@@ -2173,7 +2255,8 @@
         });
       }
       document.getElementById("copiar-ordens").addEventListener("click", function () {
-        var texto = "Ordens de aporte — " + aporte.toLocaleString("pt-BR") +
+        var texto = "Ordens de aporte (meta oficial) — " +
+          aporte.toLocaleString("pt-BR") +
           "\n" + sim.ordensSubclasse.map(function (o) {
             return "Comprar " + o.nome + ": R$ " +
               o.comprar.toLocaleString("pt-BR");

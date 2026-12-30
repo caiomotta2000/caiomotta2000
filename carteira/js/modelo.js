@@ -316,24 +316,39 @@
       }
       return -1;
     }
+    /* Blocos podem se mover e até encostar (sem linha em branco):
+     * cada leitura para no rótulo do bloco seguinte. */
+    function ehRotuloBloco(nome) {
+      return nome === "Premissas" || nome === "Classe" ||
+        nome.indexOf("Patrimônio final") === 0 ||
+        nome.indexOf("Retorno real") === 0 ||
+        nome.indexOf("Patrimônio hoje") === 0;
+    }
     var iPrem = achaRotulo("Premissas");
     if (iPrem < 0) return null;
-    var nomes = [];
+    /* Nome e número de cenários são dinâmicos: cada coluna a partir
+     * da C com nome no cabeçalho "Premissas" é um cenário, na sua
+     * coluna real — coluna vazia no meio (cenário removido) não
+     * desloca os valores dos seguintes. */
+    var nomes = [], colunas = [];
     for (var c = 2; c < (rows[iPrem] || []).length; c++) {
-      if (txt(cel(iPrem, c))) nomes.push(txt(cel(iPrem, c)));
+      if (txt(cel(iPrem, c))) {
+        nomes.push(txt(cel(iPrem, c))); colunas.push(c);
+      }
     }
     if (!nomes.length) return null;
     var premissas = [], descricoes = nomes.map(function () { return ""; });
     for (var r = iPrem + 1; r < rows.length; r++) {
       var nome = txt(cel(r, 0));
-      if (!nome) break;
+      if (!nome || ehRotuloBloco(nome)) break;
       if (nome === "O que é") {
-        descricoes = nomes.map(function (_, i) { return txt(cel(r, 2 + i)); });
+        descricoes = colunas.map(function (col) {
+          return txt(cel(r, col)); });
         continue;
       }
       premissas.push({ nome: nome, unidade: txt(cel(r, 1)),
-        valores: nomes.map(function (_, i) {
-          var v = cel(r, 2 + i);
+        valores: colunas.map(function (col) {
+          var v = cel(r, col);
           return typeof v === "number" ? v : null;
         }) });
     }
@@ -341,7 +356,7 @@
     if (iCl >= 0) {
       for (r = iCl + 1; r < rows.length; r++) {
         nome = txt(cel(r, 0));
-        if (!nome || nome === "Total") break;
+        if (!nome || nome === "Total" || ehRotuloBloco(nome)) break;
         classes.push({ classe: nome, mercado: txt(cel(r, 1)),
           valor: num(cel(r, 2)), pctAtual: num(cel(r, 3)) * 100,
           meta: num(cel(r, 4)) * 100, metaOficial: num(cel(r, 5)) * 100,
@@ -357,10 +372,11 @@
         if (m) horizontes.push({ meses: +m[1], col: c });
       }
       if (!horizontes.length) return null;
-      var porCenario = {};
+      var porCenario = {}, ordemCenarios = [];
       for (var r = i + 2; r < rows.length; r++) {
         var nomeC = txt(cel(r, 0));
-        if (!nomeC) break;
+        if (!nomeC || ehRotuloBloco(nomeC)) break;
+        ordemCenarios.push(nomeC);
         porCenario[nomeC] = horizontes.map(function (h) {
           var vals = [];
           for (var k = 0; k < colunasPorHorizonte; k++) {
@@ -371,7 +387,7 @@
         });
       }
       return { horizontes: horizontes.map(function (h) { return h.meses; }),
-        porCenario: porCenario };
+        porCenario: porCenario, ordemCenarios: ordemCenarios };
     }
     var patrimonioFinal = blocoHorizontes("Patrimônio final", 3);
     var retornoReal = blocoHorizontes("Retorno real", 2);

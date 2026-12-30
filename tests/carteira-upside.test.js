@@ -173,7 +173,7 @@ test("aba Upside na barra de 7 itens, leitura e privacidade intactas", () => {
   assert.ok(html.includes("Melhores risco/retorno"));
   assert.ok(html.includes('"Swing!A1:BZ"'), "mesmo intervalo lido");
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261229-4"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261229-5"'),
     "cache-busting subiu junto com os módulos");
 });
 
@@ -224,7 +224,7 @@ test("cenariosResumo: leitura de risco/retorno por horizonte", () => {
   assert.ok(html.includes("Cenários e retorno esperado"));
   assert.ok(html.includes("não é previsão"));
   assert.ok(html.includes("'Preço Alvo'!A1:M200"));
-  assert.ok(html.includes("'Cenários'!A1:M210"));
+  assert.ok(html.includes("'Cenários'!A1:AZ400"));
   assert.ok(html.includes(">Cenários</button>"));
 });
 

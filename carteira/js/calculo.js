@@ -1384,6 +1384,201 @@ function testePainel() {
   }
 
 
+
+  /* Alocação top-down com UMA base de meta por vez.
+   *
+   * A planilha tem duas metas que podem mandar o oposto:
+   *  - oficial: aba "Referência Portfólio" (D.alocacao_classe /
+   *    D.subclasses; é a base de alertas, próxima decisão, simulador
+   *    de aporte e caixa parado);
+   *  - simulador: meta editável da aba "Cenários"
+   *    (modelo.cenarios.classes[].meta, com metaOficial ao lado).
+   * Esta função monta os níveis 1 (grandes classes) e 2
+   * (subclasses/objetivos sob a classe-mãe) e resolve meta, desvio,
+   * ajuste e sinal comprar/vender SEMPRE pela base escolhida
+   * ("oficial" é o padrão). A outra meta só aparece como referência
+   * rotulada e no selo de conflito, quando os sinais divergem —
+   * nunca como um segundo sinal solto na mesma tela.
+   *
+   * Nenhum número existente muda: nível 1 oficial reaproveita
+   * atual/valor/alvo/ajuste_rs de D; folha do simulador reaproveita
+   * valor/pctAtual/meta/metaOficial/ajuste da aba Cenários. Ajuste
+   * da outra base é derivado (meta% x patrimônio − valor).
+   * Classe sem folha no simulador (ex.: Caixa, fora da meta
+   * editável) entra como complemento com metaSimulador null —
+   * rotulada "sem meta no simulador", sem sinal inventado.
+   * Se a aba Cenários faltar ou mudar de formato (somas fora de
+   * 90–110%), temSimulador=false e a base efetiva cai para a
+   * oficial: nenhum seletor quebrado. */
+  function alocacaoTopDown(D, modelo, base) {
+    var patr = (D && D.kpis && D.kpis.patrimonio) || 0;
+    var ORDEM = ["Renda Variável", "Renda Fixa", "Multimercado",
+      "Previdência", "Caixa"];
+    var CLASSE_DE = { "Previdênciário": "Previdência",
+      "Previdenciário": "Previdência", "Caixa BRL": "Caixa",
+      "Caixa USD": "Caixa" };
+    function classeMae(m) { m = txt(m); return CLASSE_DE[m] || m; }
+    function sinalDe(ajuste) {
+      if (ajuste == null) return null;
+      return ajuste > 0 ? "comprar" : ajuste < 0 ? "vender" : "no alvo";
+    }
+    function ajusteDe(meta, valor) {
+      return meta == null ? null : Math.round(meta / 100 * patr - valor);
+    }
+    function enriquecer(it, baseEfetiva) {
+      it.ajusteOficial = it.ajusteOficial != null ? it.ajusteOficial
+        : ajusteDe(it.metaOficial, it.valor);
+      it.ajusteSimulador = it.ajusteSimulador != null ? it.ajusteSimulador
+        : ajusteDe(it.metaSimulador, it.valor);
+      it.sinalOficial = sinalDe(it.ajusteOficial);
+      it.sinalSimulador = sinalDe(it.ajusteSimulador);
+      it.conflito = (it.sinalOficial === "comprar" &&
+          it.sinalSimulador === "vender") ||
+        (it.sinalOficial === "vender" &&
+          it.sinalSimulador === "comprar");
+      it.meta = baseEfetiva === "simulador"
+        ? it.metaSimulador : it.metaOficial;
+      it.ajuste = baseEfetiva === "simulador"
+        ? it.ajusteSimulador : it.ajusteOficial;
+      it.desvio = it.meta == null ? null : it.atual - it.meta;
+      it.sinal = sinalDe(it.ajuste);
+      return it;
+    }
+    function ordemClasse(a, b) {
+      var ia = ORDEM.indexOf(a), ib = ORDEM.indexOf(b);
+      if (ia < 0) ia = ORDEM.length;
+      if (ib < 0) ib = ORDEM.length;
+      return ia - ib;
+    }
+
+    var folhasCen = (modelo && modelo.cenarios &&
+      modelo.cenarios.classes) || [];
+    var somaMetaSim = folhasCen.reduce(function (s, c) {
+      return s + num(c.meta); }, 0);
+    var somaMetaOfi = folhasCen.reduce(function (s, c) {
+      return s + num(c.metaOficial); }, 0);
+    var temSimulador = folhasCen.length >= 2 &&
+      somaMetaSim >= 90 && somaMetaSim <= 110 &&
+      somaMetaOfi >= 90 && somaMetaOfi <= 110 &&
+      folhasCen.every(function (c) {
+        return txt(c.classe) && txt(c.mercado) &&
+          isFinite(num(c.meta)) && isFinite(num(c.metaOficial)) &&
+          isFinite(num(c.pctAtual)) && isFinite(num(c.valor));
+      });
+    var baseEfetiva = (base === "simulador" && temSimulador)
+      ? "simulador" : "oficial";
+
+    /* Nível 2 — folhas (subclasses/objetivos). */
+    var nivel2 = [];
+    if (temSimulador) {
+      nivel2 = folhasCen.map(function (c) {
+        return { nome: txt(c.classe), classe: classeMae(c.mercado),
+          atual: num(c.pctAtual), valor: num(c.valor),
+          metaOficial: num(c.metaOficial),
+          metaSimulador: num(c.meta),
+          ajusteSimulador: Math.round(num(c.ajuste)) };
+      });
+    } else {
+      nivel2 = (D.subclasses || []).map(function (s) {
+        var nome = txt(s.sub);
+        var mae = nome.indexOf("RF ") === 0 ? "Renda Fixa"
+          : nome.indexOf("RV ") === 0 ? "Renda Variável" : "";
+        return { nome: nome, classe: mae, atual: num(s.atual),
+          valor: Math.round(patr * num(s.atual) / 100),
+          metaOficial: num(s.alvo), metaSimulador: null };
+      }).filter(function (f) { return f.classe; });
+    }
+    /* Complemento: grande classe sem folha vira a própria folha do
+     * nível 2 (Multimercado/Previdência/Caixa quando não detalhadas),
+     * para os dois níveis fecharem em 100% do atual. */
+    var maesComFolha = {};
+    nivel2.forEach(function (f) { maesComFolha[f.classe] = true; });
+    (D.alocacao_classe || []).forEach(function (d) {
+      var cl = classeMae(d.classe);
+      if (maesComFolha[cl]) return;
+      nivel2.push({ nome: cl, classe: cl, atual: num(d.atual),
+        valor: num(d.valor), metaOficial: num(d.alvo),
+        metaSimulador: null, ajusteOficial: num(d.ajuste_rs),
+        complemento: true });
+    });
+    nivel2.forEach(function (f) { enriquecer(f, baseEfetiva); });
+    nivel2.sort(function (a, b) {
+      return ordemClasse(a.classe, b.classe) ||
+        (b.atual - a.atual) || (a.nome < b.nome ? -1 : 1);
+    });
+
+    /* Nível 1 — grandes classes: atual/valor/meta oficial de D;
+     * meta do simulador = soma das folhas da classe-mãe. Classe só
+     * presente nas folhas entra agregada delas. */
+    var porClasse = {};
+    nivel2.forEach(function (f) {
+      var g = porClasse[f.classe] || (porClasse[f.classe] =
+        { folhas: 0, metaSimulador: 0 });
+      if (!f.complemento) {
+        g.folhas++; g.metaSimulador += f.metaSimulador || 0;
+      }
+    });
+    var nivel1 = (D.alocacao_classe || []).map(function (d) {
+      var cl = classeMae(d.classe), g = porClasse[cl];
+      return { nome: cl, classe: cl, atual: num(d.atual),
+        valor: num(d.valor), metaOficial: num(d.alvo),
+        metaSimulador: (temSimulador && g && g.folhas)
+          ? Math.round(g.metaSimulador * 100) / 100 : null,
+        ajusteOficial: num(d.ajuste_rs) };
+    });
+    var vistas = {};
+    nivel1.forEach(function (d) { vistas[d.classe] = true; });
+    Object.keys(porClasse).forEach(function (cl) {
+      if (vistas[cl]) return;
+      var folhas = nivel2.filter(function (f) {
+        return f.classe === cl; });
+      nivel1.push({ nome: cl, classe: cl,
+        atual: folhas.reduce(function (s, f) { return s + f.atual; }, 0),
+        valor: folhas.reduce(function (s, f) { return s + f.valor; }, 0),
+        metaOficial: folhas.reduce(function (s, f) {
+          return s + (f.metaOficial || 0); }, 0),
+        metaSimulador: temSimulador ? folhas.reduce(function (s, f) {
+          return s + (f.metaSimulador || 0); }, 0) : null });
+    });
+    nivel1.forEach(function (d) { enriquecer(d, baseEfetiva); });
+    nivel1.sort(function (a, b) {
+      return ordemClasse(a.classe, b.classe) || (b.atual - a.atual);
+    });
+
+    var comDesvio = nivel1.filter(function (d) {
+      return d.desvio != null; });
+    var maiorDesvio = comDesvio.slice().sort(function (a, b) {
+      return Math.abs(b.desvio) - Math.abs(a.desvio); })[0] || null;
+    function soma(itens, campo) {
+      return itens.reduce(function (s, i) {
+        return s + (i[campo] == null ? 0 : i[campo]); }, 0);
+    }
+    return {
+      base: baseEfetiva, basePedida: base === "simulador"
+        ? "simulador" : "oficial",
+      temSimulador: temSimulador, patrimonio: patr,
+      nivel1: nivel1, nivel2: nivel2,
+      resumo: {
+        maiorDesvio: maiorDesvio,
+        /* Total a realocar = soma dos ajustes positivos (compras)
+         * das grandes classes na base escolhida; quando as metas
+         * somam 100%, é metade da soma dos módulos dos ajustes. */
+        totalRealocar: nivel1.reduce(function (s, d) {
+          return s + Math.max(d.ajuste || 0, 0); }, 0),
+        totalVender: nivel1.reduce(function (s, d) {
+          return s + Math.abs(Math.min(d.ajuste || 0, 0)); }, 0),
+        conflitosNivel1: nivel1.filter(function (d) {
+          return d.conflito; }),
+        conflitosNivel2: nivel2.filter(function (f) {
+          return f.conflito; }),
+        somaAtualNivel1: soma(nivel1, "atual"),
+        somaMetaNivel1: soma(nivel1, "meta"),
+        somaAtualNivel2: soma(nivel2, "atual"),
+        somaMetaNivel2: soma(nivel2, "meta")
+      }
+    };
+  }
+
   /* Cenários (aba "Cenários" da planilha, já normalizada pelo modelo):
    * leitura de risco/retorno para o horizonte escolhido — melhor e
    * pior cenário pelo retorno real da carteira atual, dispersão, em
@@ -1397,10 +1592,20 @@ function testePainel() {
     var horizontes = cenarios.patrimonioFinal.horizontes;
     var hi = horizontes.indexOf(horizonteMeses);
     if (hi < 0) hi = 0;
+    /* Casa pelo nome; se o cenário foi renomeado só no cabeçalho
+     * "Premissas" e os blocos de horizonte mantiveram o nome antigo,
+     * casa pela ordem das linhas (mesma posição), sem inventar. */
+    function doBloco(bloco, nome, i) {
+      var porNome = bloco.porCenario[nome];
+      if (porNome) return porNome;
+      var ordem = bloco.ordemCenarios ||
+        Object.keys(bloco.porCenario);
+      return bloco.porCenario[ordem[i]] || null;
+    }
     var linhas = cenarios.cenarios.map(function (c, i) {
-      var pf = (cenarios.patrimonioFinal.porCenario[c.nome] || [])[hi] ||
+      var pf = (doBloco(cenarios.patrimonioFinal, c.nome, i) || [])[hi] ||
         [null, null, null];
-      var rr = (cenarios.retornoReal.porCenario[c.nome] || [])[hi] ||
+      var rr = (doBloco(cenarios.retornoReal, c.nome, i) || [])[hi] ||
         [null, null];
       var prem = {};
       cenarios.premissas.forEach(function (p) {
@@ -1425,6 +1630,8 @@ function testePainel() {
       horizontes: horizontes, horizonte: horizontes[hi],
       linhas: linhas, classes: cenarios.classes,
       premissasNomes: cenarios.premissas.map(function (p) { return p.nome; }),
+      premissasUnidades: cenarios.premissas.reduce(function (m, p) {
+        m[p.nome] = p.unidade || ""; return m; }, {}),
       patrimonioHoje: cenarios.patrimonioHoje, nota: cenarios.nota,
       melhor: ordenadas[0] || null,
       pior: ordenadas[ordenadas.length - 1] || null,
@@ -1446,7 +1653,8 @@ function testePainel() {
     periodosPerformance: periodosPerformance, riscoSerie: riscoSerie,
     crescimentoPerformance: crescimentoPerformance,
     performanceResumo: performanceResumo, upsideResumo: upsideResumo,
-    cenariosResumo: cenariosResumo };
+    cenariosResumo: cenariosResumo,
+    alocacaoTopDown: alocacaoTopDown };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

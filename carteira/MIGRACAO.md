@@ -164,3 +164,39 @@ botões de no mínimo 60px e indicador deslizante que segue o botão
 real e rola a barra até a aba ativa. Nenhum número, leitura ou módulo
 mudou (`?v=` mantido). Testes em
 `tests/carteira-separacao.test.js`.
+
+## Alocação top-down e base de meta única (29/12/2026)
+
+A planilha tem duas metas que podem mandar o oposto: a **oficial**
+(Referência Portfólio) e a **do simulador** (meta editável da aba
+"Cenários"). Antes, o bloco do topo da Alocação destacava o ajuste
+pela meta do simulador enquanto alertas, próxima decisão, simulador
+de aporte e caixa parado usavam a oficial — sinais invertidos sem
+rótulo em Crescimento, RF Inflação e Previdência.
+
+A aba Alocação foi reconstruída top-down com seletor de base no
+topo ("Meta oficial", padrão, x "Meta do simulador", escolha
+persistida no aparelho) governando todos os sinais comprar/vender
+da página: nível 1 grandes classes, nível 2 subclasses/objetivos
+sob a classe-mãe (com selo "metas divergem: oficial vende ·
+simulador compra" onde os sinais invertem) e nível 3 posições.
+Cálculo puro em `alocacaoTopDown` (`js/calculo.js`), reaproveitando
+os números existentes das duas fontes; classe sem meta no simulador
+(ex.: Caixa) fica rotulada sem sinal inventado. Se a aba "Cenários"
+faltar ou mudar de formato, a Alocação segue só com a meta oficial,
+sem seletor. Auditoria de rótulos: Hoje (alertas/próxima decisão),
+Decisões (desvio, simulador de aporte, caixa parado) dizem "meta
+oficial"; a aba Cenários diz "meta do simulador" em gráficos,
+tabela e KPIs. Nenhum número, leitura ou login mudou; `?v=` subiu
+para `20261229-5` nos dois index. Testes em
+`tests/carteira-alocacao.test.js`.
+
+Parser de Cenários dinâmico quanto a nome e número de cenários
+(colunas reais a partir da C no cabeçalho "Premissas", lacuna não
+desloca valores, renomear só o cabeçalho casa pela ordem das
+linhas, blocos podem se mover/encostar, premissa nova aparece com
+a unidade dela, leitura em `A1:AZ400`). Continuam estruturais os
+rótulos de bloco ("Premissas", "Classe", "Patrimônio final",
+"Retorno real") e o layout interno de cada bloco; renomear rótulo
+faz a seção de Cenários sumir com aviso e a Alocação cair para a
+meta oficial, sem derrubar o painel.
