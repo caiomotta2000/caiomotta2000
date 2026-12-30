@@ -249,3 +249,26 @@ HorizonX e galerias de landing page; nada de React/Tailwind.
 valor em R$ (privacidade intacta). Módulos `js/*.js` intocados, `?v=`
 mantido em `20261229-6`; nenhum número, leitura ou login mudou.
 Testes em `tests/carteira-transicoes.test.js`.
+
+## Limpeza (i) — textos explicativos em popover (30/12/2026)
+
+A pedido do Caio ("Algumas tabelas tem texto demais explicando.
+Coloque esses textos como um popup de um (i) de informação em
+algum lugar e deixe mais clean"), os parágrafos de metodologia,
+definição, ressalva e "como ler" das 8 abas saíram da superfície
+e foram para um botão (i) no cabeçalho do card/seção, abrindo
+popover de vidro com o texto integral — nada se perde. Conceitos
+das referências salvas, reimplementados em vanilla: **Liquid
+Glass** no popover (mesmo vidro dos pop-ups de gráfico), spring
+de entrada **Motion/Bézier** a partir do botão, microinteração
+elástica no (i) (**Magic UI/Animate UI**), hierarquia
+tipográfica limpa (**BoardUI**) e transições suaves de layout.
+Ficam visíveis: rótulos de base de meta, selo "metas divergem",
+rótulo de estimativa do IR, notional de put vendida, data da
+última consulta do Fernando, avisos de erro/ausência e todos os
+números. Toque fora/Esc/scroll fecham, clamp nas bordas, foco
+volta ao botão no Esc, `prefers-reduced-motion` desliga as
+animações novas e a privacidade borra R$ também no popover.
+Módulos `js/*.js` intocados, `?v=` mantido em `20261229-6`;
+nenhum número, leitura ou login mudou. Testes em
+`tests/carteira-info.test.js`.

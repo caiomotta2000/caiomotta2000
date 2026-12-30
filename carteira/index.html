@@ -12,7 +12,11 @@
    * (números que rolam), Magic UI/Animate UI (microinterações).
    * Pacote 30/12/2026 (post @neropursue): transitions.dev (pop-in de
    * número, badge de alerta, text-states swap, card resize) e padrões
-   * BoardUI/Bencho (hierarquia de KPI, toast, donut) em vanilla. */
+   * BoardUI/Bencho (hierarquia de KPI, toast, donut) em vanilla.
+   * Limpeza 30/12/2026: textos explicativos saem da superfície e
+   * vão para popover (i) em vidro (Liquid Glass) com spring de
+   * entrada (Motion/Bézier), microinteração no botão (Magic UI/
+   * Animate UI) e hierarquia tipográfica limpa (BoardUI). */
   :root{--bg:#f4f3ef;--card:#fff;--card2:#faf9f6;--ink:#171713;--mut:#6d6a61;
     --line:#e4e1d8;--good:#2f7d4f;--bad:#b23a2e;--acc:#171713;
     --s-carteira:#3b82c4;--s-cdi:#8a94a6;--s-ibov:#c08a3e;--s-ipca:#9b7ec8;
@@ -104,7 +108,7 @@
       inset 0 1px 0 rgb(255 255 255/.28);z-index:50}
   @supports not ((backdrop-filter:blur(1px)) or
       (-webkit-backdrop-filter:blur(1px))){
-    nav,#pop,#toast,.seg,dialog,.olho{background:var(--card)}}
+    nav,#pop,#info-pop,#toast,.seg,dialog,.olho{background:var(--card)}}
   nav .nav-ind{position:absolute;top:6px;bottom:6px;left:6px;border-radius:99px;
     background:var(--acc);transition:transform .45s var(--spring);z-index:0}
   nav::-webkit-scrollbar{display:none}
@@ -291,10 +295,48 @@
     font-weight:600;text-align:center;
     transition:opacity .25s var(--ease),transform .45s var(--spring)}
   #toast.on{opacity:1;transform:translate(-50%,0)}
+  /* Botão (i): explicação fora da superfície, um toque de distância.
+   * Área de toque de 36px com círculo visual discreto; microinteração
+   * elástica (Magic UI/Animate UI) e estado aberto preenchido. */
+  .info-btn{margin-left:auto;flex:none;width:36px;height:36px;padding:0;
+    border:1px solid var(--line);border-radius:99px;cursor:pointer;
+    background:var(--glass);color:var(--mut);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    font:italic 700 15px Georgia,serif;line-height:1;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:transform .35s var(--spring),background .25s,color .25s,
+      border-color .25s}
+  .info-btn:hover{color:var(--ink);transform:scale(1.08)}
+  .info-btn:active{transform:scale(.9)}
+  .info-btn[aria-expanded="true"]{background:var(--acc);color:var(--bg);
+    border-color:var(--acc)}
+  .card h3.cab-info{display:flex;align-items:center;gap:8px}
+  .card p{margin:8px 0;line-height:1.45}
+  .chart-leitura:empty{display:none}
+  /* Popover do (i): mesmo vidro dos pop-ups de gráfico (Liquid
+   * Glass), entrada com spring (Motion/Bézier) a partir do botão. */
+  #info-pop{position:fixed;z-index:85;width:min(340px,90vw);
+    max-height:min(60vh,480px);overflow-y:auto;
+    background:color-mix(in srgb,var(--card) 92%,transparent);
+    border:1px solid color-mix(in srgb,var(--line) 65%,#fff 18%);
+    -webkit-backdrop-filter:blur(20px) saturate(1.7);
+    backdrop-filter:blur(20px) saturate(1.7);
+    border-radius:16px;box-shadow:0 16px 40px rgb(0 0 0/.28),
+    inset 0 1px 0 rgb(255 255 255/.3);padding:14px 16px;
+    font-size:13.5px;line-height:1.5;color:var(--ink);
+    opacity:0;transform:translateY(-5px) scale(.96);
+    transform-origin:top right;pointer-events:none;
+    transition:opacity .2s var(--ease),transform .4s var(--spring)}
+  #info-pop.on{opacity:1;transform:none;pointer-events:auto}
+  #info-pop .pop-t{font-weight:700;margin:0 0 6px;font-size:12px;
+    color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+  #info-pop p{margin:0 0 8px}
+  #info-pop p:last-child{margin-bottom:0}
   @media (prefers-reduced-motion:reduce){
     .card,section,dialog[open],.kpi b,.alerta,.selo,#simulacao,
     .trocando .troca,dialog::backdrop{animation:none}
-    nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#toast,.bar i,
+    nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#info-pop,
+    .info-btn,#toast,.bar i,
     .diverg .fill,.conc .fill,.donut-leg div,.donut-wrap circle[data-pop],
     .aloc-item{transition:none}
     nav{scroll-behavior:auto}
@@ -338,6 +380,7 @@
   <button type="button" data-tab="historico" aria-selected="false" aria-label="Histórico e IR">Histórico</button>
 </nav>
 <div id="pop" role="tooltip" hidden></div>
+<div id="info-pop" role="dialog" aria-label="Informações" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="ficha"><div id="ficha-corpo"></div>
   <form method="dialog"><button class="btn" type="submit">Fechar</button></form>
@@ -381,6 +424,18 @@
     return v < 0 ? "−" + s : (v > 0 ? "+" : "") + s; }
   function cls(v) { return v > 0 ? "pos" : v < 0 ? "neg" : ""; }
   function dm(iso) { var p = String(iso).split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+
+  /* Botão (i) de informação: o texto explicativo integral sai da
+   * superfície do card e fica a um toque, no popover de vidro.
+   * Registro por id, como os pop-ups de gráfico (POPS). */
+  var INFOS = {}, infoSeq = 0;
+  function infoBtn(titulo, corpoHtml) {
+    var id = "info" + (++infoSeq);
+    INFOS[id] = { titulo: titulo, corpo: corpoHtml };
+    return '<button type="button" class="info-btn" data-info="' + id +
+      '" aria-haspopup="dialog" aria-expanded="false" aria-label="' +
+      esc("Informações: " + titulo) + '">i</button>';
+  }
 
   /* ---------- shims do Apps Script (mesmos da v1) ---------- */
   function fakeSheet(v) {
@@ -509,18 +564,26 @@
       '<p class="sub">Dia <b class="' + cls(K.resultado_dia) + '">' + sMoney(K.resultado_dia) +
       "</b> · cota R$ " + num(K.cota, 2) + " · ano " + pct(K.rent_2026) +
       " contra CDI " + pct(K.cdi_2026) + " e Ibov " + pct(K.ibov_2026) + "</p>" +
-      (spark ? '<div class="card"><h2>Patrimônio x aportado</h2>' + spark +
-        '<p class="mut">Toque num ponto para ver os valores do mês.</p></div>' : "") +
-      (donutHtml ? '<div class="card"><h2>Alocação por classe</h2>' +
-        donutHtml + '<p class="mut">Desvio contra a meta oficial ' +
-        "(Referência Portfólio). Na aba Alocação dá para trocar a " +
-        "base para a meta do simulador.</p></div>" : "") +
+      (spark ? '<div class="card"><h2>Patrimônio x aportado' +
+        infoBtn("Patrimônio x aportado",
+          "<p>Toque num ponto do gráfico para ver os valores do mês.</p>") +
+        "</h2>" + spark + "</div>" : "") +
+      (donutHtml ? '<div class="card"><h2>Alocação por classe — meta oficial' +
+        infoBtn("Alocação por classe",
+          "<p>Desvio contra a <b>meta oficial</b> (Referência " +
+          "Portfólio). Na aba Alocação dá para trocar a base para a " +
+          "meta do simulador.</p>") +
+        "</h2>" + donutHtml + "</div>" : "") +
       '<div class="card"><h2>Desde sua última visita</h2>' + ultimaVisita() + "</div>" +
       '<div class="card"><h2>Alertas</h2>' +
       (al.length ? al.map(function (a) {
         return '<div class="alerta">' + esc(a) + "</div>";
       }).join("") : '<p class="ok">Tudo dentro da meta oficial.</p>') + "</div>" +
-      '<div class="card"><h2>Próxima decisão</h2><p>' +
+      '<div class="card"><h2>Próxima decisão' +
+      infoBtn("Próxima decisão",
+        "<p>Alertas e próxima decisão usam a <b>meta oficial</b>. " +
+        "Simulador de aporte (também pela meta oficial) na aba " +
+        "Decisões.</p>") + "</h2><p>" +
       (maiorDesvio ? esc(maiorDesvio.classe) + " está " +
         num(Math.abs(maiorDesvio.atual - maiorDesvio.alvo), 1) + " p.p. " +
         (maiorDesvio.atual > maiorDesvio.alvo ? "acima" : "abaixo") +
@@ -529,10 +592,7 @@
         (maiorDesvio.ajuste_rs >= 0 ? "comprar " : "vender ") +
         money(Math.abs(maiorDesvio.ajuste_rs)) + "</b>." : "Sem desvio relevante.") +
       '</p><p><button class="btn" type="button" data-ir="alocacao">Ver alocação</button> ' +
-      '<button class="btn" type="button" data-ir="cenarios">Ver cenários</button></p>' +
-      '<p class="mut">Alertas e próxima decisão usam a meta oficial. ' +
-      "Simulador de aporte (também pela meta oficial) na aba " +
-      "Decisões.</p></div>" +
+      '<button class="btn" type="button" data-ir="cenarios">Ver cenários</button></p></div>' +
       '<div class="card"><h2>Resumo</h2><div class="grid">' +
       '<div class="kpi"><b class="' + cls(K.lucro_consolidado) + '">' + sMoney(K.lucro_consolidado) + "</b><span>Lucro consolidado</span></div>" +
       '<div class="kpi"><b>' + money(K.aportes) + "</b><span>Total aportado</span></div>" +
@@ -653,12 +713,16 @@
         cls(l.metaAdicionaRs) + '">' + sMoney(l.metaAdicionaRs) +
         "</td></tr>";
     }).join("");
-    return '<div class="card"><h2>Cenários e retorno esperado</h2>' +
-      '<p class="mut">Simulação com as premissas editáveis da aba ' +
-      '"Cenários" da planilha — não é previsão. Como a própria aba ' +
-      "declara: sem impostos e sem aportes/resgates. Aqui, " +
-      "<b>meta é a meta do simulador</b> (editável na planilha), " +
-      "não a meta oficial da Referência Portfólio.</p>" + segH +
+    return '<div class="card"><h2>Cenários e retorno esperado' +
+      infoBtn("Cenários e retorno esperado",
+        '<p>Simulação com as premissas editáveis da aba "Cenários" ' +
+        "da planilha — não é previsão. Como a própria aba declara: " +
+        "sem impostos e sem aportes/resgates.</p>" +
+        "<p>Aqui, <b>meta é a meta do simulador</b> (editável na " +
+        "planilha), não a meta oficial da Referência Portfólio.</p>") +
+      "</h2>" +
+      '<p class="mut">Meta do simulador · simulação, não previsão</p>' +
+      segH +
       '<div class="grid">' +
       '<div class="kpi"><b class="pos">' +
       pct(S.melhor.retornoRealAtual, 1) + " a.a.</b><span>Melhor cenário (" +
@@ -674,22 +738,26 @@
       '<div class="kpi"><b>' + S.metaPositiva + " de " + S.totalCenarios +
       "</b><span>cenários em que ir para a meta do simulador adiciona patrimônio</span></div>" +
       "</div>" +
-      "<h3>Retorno real ao ano por cenário (" + CEN_HORIZONTE +
-      " meses)</h3>" + barrasRet +
-      '<p class="mut">Carteira atual; toque numa barra para a meta ' +
-      "do simulador, o " +
-      "patrimônio final e o comparativo com o CDI.</p>" +
+      '<h3 class="cab-info">Retorno real ao ano por cenário (' +
+      CEN_HORIZONTE + " meses)" +
+      infoBtn("Retorno real por cenário",
+        "<p>Carteira atual; toque numa barra para a meta do " +
+        "simulador, o patrimônio final e o comparativo com o CDI.</p>") +
+      "</h3>" + barrasRet +
       "<h3>Patrimônio final por cenário</h3>" +
       '<div class="money">' + barrasPat + "</div>" +
-      '<div class="scrollx"><table><caption>Retorno real ao ano acima ' +
-      "do IPCA e patrimônio final em " + CEN_HORIZONTE +
-      " meses.</caption><thead><tr><th>Cenário</th><th>Real atual</th>" +
+      '<h3 class="cab-info">Tabela por cenário' +
+      infoBtn("Tabela por cenário",
+        "<p>Retorno real ao ano acima do IPCA e patrimônio final em " +
+        CEN_HORIZONTE + " meses.</p>") + "</h3>" +
+      '<div class="scrollx"><table><thead><tr><th>Cenário</th><th>Real atual</th>' +
       "<th>Real na meta (simulador)</th><th>Final atual</th>" +
       "<th>Final na meta (simulador)</th><th>Tudo no CDI</th>" +
       "<th>Meta do simulador adiciona</th></tr></thead><tbody>" +
       tabelaCen + "</tbody></table></div>" +
-      "<h3>Premissas do cenário escolhido</h3>" + segC +
-      (sel.descricao ? '<p class="mut">' + esc(sel.descricao) + "</p>" : "") +
+      '<h3 class="cab-info">Premissas do cenário escolhido' +
+      (sel.descricao ? infoBtn("Premissas — " + sel.nome,
+        "<p>" + esc(sel.descricao) + "</p>") : "") + "</h3>" + segC +
       '<div class="grid">' + premChave + "</div></div>";
   }
 
@@ -782,14 +850,16 @@
         "meta oficial, sem seletor.</p>";
     var md = A.resumo.maiorDesvio;
     var conflitos = A.resumo.conflitosNivel2;
-    var topo = '<div class="card"><h2>Base de meta</h2>' + seletor +
-      '<p class="mut"><b>Meta oficial</b> = Referência Portfólio ' +
-      "(alertas, próxima decisão, simulador de aporte e caixa " +
-      "parado usam esta). <b>Meta do simulador</b> = meta editável " +
-      'da aba "Cenários" da planilha (a projeção da aba Cenários ' +
-      "usa esta). Todos os sinais comprar/vender abaixo seguem a " +
-      "base escolhida; onde as duas metas mandam o oposto, o selo " +
-      "avisa.</p>" +
+    var topo = '<div class="card"><h2>Base de meta' +
+      infoBtn("Base de meta",
+        "<p><b>Meta oficial</b> = Referência Portfólio (alertas, " +
+        "próxima decisão, simulador de aporte e caixa parado usam " +
+        "esta).</p><p><b>Meta do simulador</b> = meta editável da " +
+        'aba "Cenários" da planilha (a projeção da aba Cenários usa ' +
+        "esta).</p><p>Todos os sinais comprar/vender abaixo seguem " +
+        "a base escolhida; onde as duas metas mandam o oposto, o " +
+        "selo avisa.</p>") +
+      "</h2>" + seletor +
       '<div class="grid">' +
       '<div class="kpi"><b>' + (md ? esc(md.nome) + " " +
         pct(md.desvio) + " p.p." : "—") +
@@ -804,13 +874,14 @@
         return esc(c.nome); }).join(", ") : "") +
       "</span></div></div></div>";
     var nivel1 = '<div class="card"><h2>Nível 1 · Grandes classes — ' +
-      rotuloMeta.toLowerCase() + "</h2>" +
+      rotuloMeta.toLowerCase() +
+      infoBtn("Grandes classes",
+        "<p>Barra = atual; traço vermelho = meta da base escolhida " +
+        "(" + rotuloMeta.toLowerCase() + "). Toque numa classe " +
+        "para as duas metas rotuladas.</p>") + "</h2>" +
       A.nivel1.map(function (d, i) {
         return alocItemHtml(d, PALETA[i % PALETA.length], rotuloMeta);
-      }).join("") +
-      '<p class="mut">Barra = atual; traço vermelho = meta da base ' +
-      "escolhida. Toque numa classe para as duas metas rotuladas." +
-      "</p></div>";
+      }).join("") + "</div>";
     var nivel2 = '<div class="card"><h2>Nível 2 · Subclasses e ' +
       "objetivos — " + rotuloMeta.toLowerCase() + "</h2>" +
       A.nivel1.map(function (d, i) {
@@ -833,9 +904,12 @@
       '<div class="card"><h2>Nível 3 · Posições · top5 ' +
       num(D.concentracao.top5, 1) + "% · top10 " +
       num(D.concentracao.top10, 1) + "% · " +
-      D.concentracao.n_ativos + ' ativos</h2><table><thead><tr><th>Ativo</th>' +
+      D.concentracao.n_ativos + " ativos" +
+      infoBtn("Posições",
+        "<p>Toque numa posição para ver os lotes.</p>") +
+      '</h2><table><thead><tr><th>Ativo</th>' +
       "<th>Valor</th><th>Peso</th><th>Lucro</th></tr></thead><tbody>" + linhas +
-      '</tbody></table><p class="mut">Toque numa posição para ver os lotes.</p></div>';
+      "</tbody></table></div>";
     $("tab-alocacao").innerHTML = topo + nivel1 + nivel2 + nivel3;
     Array.prototype.forEach.call(
       $("tab-alocacao").querySelectorAll("button[data-base-meta]"),
@@ -923,11 +997,13 @@
         money(Math.abs(d.ajuste_rs)) + "</td></tr>";
     }).join("");
     $("tab-decisoes").innerHTML =
-      '<div class="card"><h2>Desvio por classe — meta oficial</h2>' +
-      '<p class="mut">Base desta aba: meta oficial (Referência ' +
-      "Portfólio), no desvio, no simulador de aporte e no caixa " +
-      "parado. A meta do simulador só governa a Alocação quando " +
-      "escolhida lá e a projeção da aba Cenários.</p>" +
+      '<div class="card"><h2>Desvio por classe — meta oficial' +
+      infoBtn("Desvio por classe",
+        "<p>Base desta aba: <b>meta oficial</b> (Referência " +
+        "Portfólio), no desvio, no simulador de aporte e no caixa " +
+        "parado.</p><p>A meta do simulador só governa a Alocação " +
+        "quando escolhida lá e a projeção da aba Cenários.</p>") +
+      "</h2>" +
       "<table><thead><tr><th>Classe</th>" +
       "<th>Atual</th><th>Meta oficial</th><th>Desvio</th><th>Ajuste</th></tr></thead>" +
       "<tbody>" + desvios + "</tbody></table></div>" +
@@ -1013,9 +1089,53 @@
   }
   document.addEventListener("click", esconderPop);
   document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") esconderPop();
+    if (e.key === "Escape") { esconderPop(); esconderInfo(true); }
   });
-  window.addEventListener("scroll", esconderPop, { passive: true });
+  window.addEventListener("scroll", function () {
+    esconderPop(); esconderInfo();
+  }, { passive: true });
+  window.addEventListener("resize", function () { esconderInfo(); });
+
+  /* Popover do (i): toque abre/fecha, toque fora e Esc fecham,
+   * clamp nas bordas da tela, foco volta ao botão no Esc. Um só
+   * popover para o painel inteiro, como o #pop dos gráficos. */
+  var infoAberto = null;
+  function esconderInfo(devolverFoco) {
+    var pop = $("info-pop");
+    if (pop) { pop.classList.remove("on"); pop.hidden = true; }
+    if (infoAberto) {
+      infoAberto.setAttribute("aria-expanded", "false");
+      if (devolverFoco && infoAberto.focus) infoAberto.focus();
+    }
+    infoAberto = null;
+  }
+  function mostrarInfo(btn) {
+    var dado = INFOS[btn.getAttribute("data-info")];
+    if (!dado) return;
+    if (infoAberto === btn) { esconderInfo(); return; }
+    esconderInfo(); esconderPop();
+    var pop = $("info-pop");
+    pop.innerHTML = '<p class="pop-t">' + esc(dado.titulo) + "</p>" +
+      dado.corpo;
+    pop.setAttribute("aria-label", "Informações: " + dado.titulo);
+    pop.hidden = false;
+    var r = btn.getBoundingClientRect();
+    var pw = pop.offsetWidth, ph = pop.offsetHeight;
+    var x = Math.min(Math.max(r.right - pw, 8), window.innerWidth - pw - 8);
+    var y = r.bottom + 10;
+    if (y + ph > window.innerHeight - 8)
+      y = Math.max(r.top - ph - 10, 8);
+    pop.style.left = x + "px"; pop.style.top = y + "px";
+    requestAnimationFrame(function () { pop.classList.add("on"); });
+    btn.setAttribute("aria-expanded", "true");
+    infoAberto = btn;
+  }
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest ? e.target.closest(".info-btn") : null;
+    if (btn) { e.stopPropagation(); mostrarInfo(btn); return; }
+    if (e.target.closest && e.target.closest("#info-pop")) return;
+    esconderInfo();
+  });
 
   /* Toast de confirmação (padrão Bencho): um por vez, some sozinho. */
   var toastTimer = null;
@@ -1173,7 +1293,7 @@
       '<line class="cross" x1="0" x2="0" y1="' + PT + '" y2="' + (H - PB) +
       '"/>' + marcadores + alvos + "</svg>" + legenda +
       (opts.mini ? "" : '<p class="chart-leitura" id="' + leituraId +
-        '" aria-live="polite">Toque num ponto do gráfico para ver os valores.</p>');
+        '" aria-live="polite"></p>');
   }
   function ligarLeitura(raiz) { ligarPops(raiz); }
 
@@ -1324,9 +1444,7 @@
         "<td class='ano " + (va == null ? "" : cls(va)) + "'>" +
         (va == null ? "—" : pct(va)) + "</td></tr>";
     }).join("");
-    return '<div class="scrollx"><table class="heat">' +
-      "<caption>Retorno mensal da carteira; coluna Ano = retorno do ano " +
-      "(parcial no ano corrente).</caption><thead>" + cab +
+    return '<div class="scrollx"><table class="heat"><thead>' + cab +
       "</thead><tbody>" + linhas + "</tbody></table></div>";
   }
 
@@ -1351,10 +1469,14 @@
         '<div class="kpi"><b class="neg">' + pct(risco.piorMes.valor, 2) +
         "</b><span>Pior mês · " + mesRotulo(risco.piorMes.mes) + "</span></div>";
     }
-    return '<div class="grid">' + itens + "</div>" +
-      '<p class="mut">Volatilidade: desvio-padrão dos retornos mensais × ' +
-      "√12 (" + risco.mesesVol + " meses no período); retorno/vol usa o " +
-      "retorno composto anualizado do período.</p>";
+    return '<div class="grid">' + itens + "</div>";
+  }
+  function riscoInfo(risco) {
+    if (!risco || risco.volatilidadeAnualizada == null) return "";
+    return infoBtn("Risco — metodologia",
+      "<p>Volatilidade: desvio-padrão dos retornos mensais × √12 (" +
+      risco.mesesVol + " meses no período); retorno/vol usa o " +
+      "retorno composto anualizado do período.</p>");
   }
 
   function renderPerformance() {
@@ -1388,8 +1510,8 @@
     }).join("");
     var ipcaNota = P.total.tabela.some(function (l) {
       return l.ipcaAte && l.ipcaAte < l.ate;
-    }) ? '<p class="mut">IPCA e ganho real só até o último mês publicado ' +
-      "pelo IBGE; meses sem IPCA ficam fora dessas duas colunas.</p>" : "";
+    }) ? "<p>IPCA e ganho real só até o último mês publicado pelo " +
+      "IBGE; meses sem IPCA ficam fora dessas duas colunas.</p>" : "";
 
     var crescHtml = "";
     if (P.crescimento) {
@@ -1429,7 +1551,8 @@
         ], "leitura-cresc-cap", function (v) { return brl(v); },
           "Patrimônio do Crescimento contra capital investido",
           { dinheiro: true, compacto: true, delta: true }) + "</div>" +
-        "<h3>Risco do Crescimento</h3>" + riscoHtml(C.risco, sel.label) +
+        '<h3 class="cab-info">Risco do Crescimento' +
+        riscoInfo(C.risco) + "</h3>" + riscoHtml(C.risco, sel.label) +
         "<h3>Fluxos no período</h3><p>Aportes " + money(C.fluxos.aportes) +
         " · resgates " + money(C.fluxos.resgates) + " · líquido <b class='" +
         cls(C.fluxos.liquido) + "'>" + sMoney(C.fluxos.liquido) + "</b></p>" +
@@ -1459,13 +1582,14 @@
         ? (d.carteira / pico - 1) * 100 : null };
     });
     var ddHtml = ddSerie.length >= 2
-      ? '<div class="card"><h2>Drawdown da cota no período</h2>' +
+      ? '<div class="card"><h2>Drawdown da cota no período' +
+        infoBtn("Drawdown da cota",
+          "<p>Queda desde o pico anterior, em fechamentos mensais " +
+          "do período selecionado. O drawdown máximo diário fica " +
+          "no card de risco.</p>") + "</h2>" +
         graficoSvg(ddSerie, [{ chave: "drawdown", nome: "Drawdown" }],
           "leitura-dd", function (v) { return pct(v, 1); },
-          "Drawdown mensal da cota", { zero: true }) +
-        '<p class="mut">Queda desde o pico anterior, em fechamentos ' +
-        "mensais do período selecionado. O drawdown máximo diário fica " +
-        "no card de risco.</p></div>"
+          "Drawdown mensal da cota", { zero: true }) + "</div>"
       : "";
     var anualBarras = graficoBarras((P.total.anual || []).map(function (a) {
       return { rotulo: String(a.ano).slice(0, 4), valor: a.carteira,
@@ -1488,43 +1612,53 @@
       { nome: "Carteira" });
 
     el.innerHTML = seg +
-      '<div class="card"><h2>Carteira total — curva da cota (base 100)</h2>' +
+      '<div class="card"><h2>Carteira total — curva da cota (base 100)' +
+      infoBtn("Curva da cota",
+        "<p>Fechamentos mensais, renormalizado para 100 no início " +
+        "do período selecionado (" + mesRotulo(sel.de) + "–" +
+        mesRotulo(sel.ate) + ").</p>") + "</h2>" +
       graficoSvg(P.total.curva, [
         { chave: "carteira", nome: "Carteira" }, { chave: "cdi", nome: "CDI" },
         { chave: "ibov", nome: "Ibov" }, { chave: "ipca", nome: "IPCA" }
       ], "leitura-total", fmtBase100, "Curva da cota da carteira base 100",
-        { delta: true }) +
-      '<p class="mut">Fechamentos mensais, renormalizado para 100 no início ' +
-      "do período selecionado (" + mesRotulo(sel.de) + "–" +
-      mesRotulo(sel.ate) + ").</p></div>" +
-      '<div class="card"><h2>Retornos por período</h2><div class="scrollx">' +
-      "<table><caption>Carteira contra CDI, Ibovespa e IPCA; excesso em " +
-      "pontos percentuais.</caption><thead><tr><th scope='col'>Período</th>" +
+        { delta: true }) + "</div>" +
+      '<div class="card"><h2>Retornos por período' +
+      infoBtn("Retornos por período",
+        "<p>Carteira contra CDI, Ibovespa e IPCA; excesso em " +
+        "pontos percentuais.</p>" + ipcaNota) +
+      '</h2><div class="scrollx"><table><thead><tr><th scope=\'col\'>Período</th>' +
       "<th scope='col'>Carteira</th><th scope='col'>CDI</th>" +
       "<th scope='col'>Ibov</th><th scope='col'>IPCA</th>" +
       "<th scope='col'>Ganho real</th><th scope='col'>Excesso vs. CDI</th>" +
-      "</tr></thead><tbody>" + tabela + "</tbody></table></div>" +
-      ipcaNota + "</div>" +
-      '<div class="card"><h2>Risco — carteira total</h2>' +
+      "</tr></thead><tbody>" + tabela + "</tbody></table></div></div>" +
+      '<div class="card"><h2>Risco — carteira total' +
+      riscoInfo(P.total.risco) + "</h2>" +
       riscoHtml(P.total.risco, sel.label) + "</div>" + ddHtml +
-      (anualBarras ? '<div class="card"><h2>Retorno anual</h2>' +
-        anualBarras + '<p class="mut">Toque numa barra para CDI, Ibov e ' +
-        "IPCA do ano.</p></div>" : "") +
+      (anualBarras ? '<div class="card"><h2>Retorno anual' +
+        infoBtn("Retorno anual",
+          "<p>Toque numa barra para CDI, Ibov e IPCA do ano.</p>") +
+        "</h2>" + anualBarras + "</div>" : "") +
       (mensalBarras ? '<div class="card"><h2>Últimos 12 meses</h2>' +
         mensalBarras + "</div>" : "") +
-      '<div class="card"><h2>Retorno mensal</h2>' +
-      heatmapMensal(P.total.mensal, P.total.anual) +
-      '<p class="mut">Toque num mês para carteira, CDI e IPCA.</p></div>' +
+      '<div class="card"><h2>Retorno mensal' +
+      infoBtn("Retorno mensal",
+        "<p>Retorno mensal da carteira; coluna Ano = retorno do ano " +
+        "(parcial no ano corrente). Toque num mês para carteira, " +
+        "CDI e IPCA.</p>") + "</h2>" +
+      heatmapMensal(P.total.mensal, P.total.anual) + "</div>" +
       crescHtml +
-      '<div class="card"><h2>Comparativo: total x Crescimento x CDI</h2>' +
-      '<div class="scrollx"><table><caption>Mesmos períodos para os três; ' +
-      "Crescimento só entra onde a série dele cobre o período.</caption>" +
+      '<div class="card"><h2>Comparativo: total x Crescimento x CDI' +
+      infoBtn("Comparativo",
+        "<p>Mesmos períodos para os três; Crescimento só entra " +
+        "onde a série dele cobre o período.</p>" +
+        "<p>Contribuição por classe/objetivo não entra: as abas " +
+        "trazem a posição atual e as movimentações, mas não o " +
+        "histórico de posições e preços por classe — sem isso, " +
+        "seria estimativa disfarçada.</p>") +
+      '</h2><div class="scrollx"><table>' +
       "<thead><tr><th scope='col'>Período</th><th scope='col'>Carteira total</th>" +
       "<th scope='col'>Crescimento</th><th scope='col'>CDI</th></tr></thead>" +
-      "<tbody>" + comparacao + "</tbody></table></div>" +
-      '<p class="mut">Contribuição por classe/objetivo não entra: as abas ' +
-      "trazem a posição atual e as movimentações, mas não o histórico de " +
-      "posições e preços por classe — sem isso, seria estimativa disfarçada.</p></div>";
+      "<tbody>" + comparacao + "</tbody></table></div></div>";
 
     Array.prototype.forEach.call(el.querySelectorAll("button[data-periodo]"),
       function (b) {
@@ -1754,10 +1888,7 @@
             '<text x="' + sx(p.peso).toFixed(1) + '" y="' +
             (sy(p.upsidePct) - r - 5).toFixed(1) +
             '" text-anchor="middle">' + esc(p.ativo) + "</text>";
-        }).join("") + "</svg>" +
-        '<p class="mut">Peso no patrimônio (→) contra upside capturado ' +
-        "% sobre o custo (↑); tamanho = valor. Toque numa bolha para " +
-        "os números.</p>";
+        }).join("") + "</svg>";
     }
     function barrasGrupo(grupos, titulo) {
       var itens = grupos.filter(function (g) {
@@ -1777,11 +1908,13 @@
           ]) };
       });
       return itens.length
-        ? '<div class="card"><h2>' + titulo + "</h2>" +
+        ? '<div class="card"><h2>' + titulo +
+          infoBtn(titulo, "<p>Toque numa barra para os números.</p>") +
+          "</h2>" +
           graficoBarras(itens, titulo,
             function (v) { return "R$ " + num(v / 1000, 0) + " mil"; },
             { nome: "Potencial", dinheiro: true, compacto: true }) +
-          '<p class="mut">Toque numa barra para os números.</p></div>'
+          "</div>"
         : "";
     }
 
@@ -1828,9 +1961,11 @@
         cls(p.resultadoDia) + '">' + sMoney(p.resultadoDia) + "</td></tr>";
     }).join("");
     var semAlvoHtml = U.semAlvo.length
-      ? '<div class="card"><h2>Sem alvo definido</h2><p class="mut">' +
-        U.semAlvo.length + " posição(ões) sem Stop Gain preenchido — " +
-        "sem alvo inventado; vale o capturado e o breakeven.</p>" +
+      ? '<div class="card"><h2>Sem alvo definido' +
+        infoBtn("Sem alvo definido",
+          "<p>" + U.semAlvo.length + " posição(ões) sem Stop Gain " +
+          "preenchido — sem alvo inventado; vale o capturado e o " +
+          "breakeven.</p>") + "</h2>" +
         "<table><thead><tr><th>Ativo</th><th>Capturado</th>" +
         "<th>Assimetria</th><th>Valor</th></tr></thead><tbody>" +
         U.semAlvo.slice().sort(function (a, b) { return b.valor - a.valor; })
@@ -1866,29 +2001,35 @@
       .slice(0, 5);
 
     el.innerHTML = hero +
-      '<div class="card"><h2>Potencial até o Stop Gain</h2>' +
+      '<div class="card"><h2>Potencial até o Stop Gain' +
+      infoBtn("Potencial até o Stop Gain",
+        "<p>Alvo = Stop Gain da Swing; downside = Stop Loss; " +
+        "risco/retorno = upside dividido pelo downside, nos " +
+        "lotes com os dois " +
+        "stops.</p><p>Toque numa barra para potencial, downside, " +
+        "risco/retorno e capturado.</p>") + "</h2>" +
       conferencia +
-      (barrasPot ? "<h3>Maiores upsides potenciais (%)</h3>" + barrasPot +
-        '<p class="mut">Toque numa barra para potencial, downside, ' +
-        "risco/retorno e capturado.</p>" : "") +
-      "<h3>Melhores risco/retorno</h3>" + rrHtml +
-      '<p class="mut">Alvo = Stop Gain da Swing; downside = Stop Loss; ' +
-      "risco/retorno = upside em R$ dividido pelo downside em R$, nos " +
-      "lotes com os dois stops.</p></div>" +
-      '<div class="card"><h2>Ranking de posições</h2>' + segOrdem +
+      (barrasPot ? "<h3>Maiores upsides potenciais (%)</h3>" + barrasPot : "") +
+      "<h3>Melhores risco/retorno</h3>" + rrHtml + "</div>" +
+      '<div class="card"><h2>Ranking de posições' +
+      infoBtn("Ranking de posições",
+        "<p>Toque numa posição para ver os lotes.</p>" +
+        "<p>Capturado = lucro aberto sobre o custo; colchão = " +
+        "queda que zera o ganho; breakeven = alta para voltar " +
+        "ao custo.</p>") + "</h2>" + segOrdem +
       segFiltro + '<div class="scrollx"><table><thead><tr><th>Ativo</th>' +
       "<th>Potencial</th><th>Consenso</th><th>Risco/ret.</th><th>Capturado</th>" +
       "<th>Valor</th><th>Dia</th></tr></thead><tbody>" + linhas +
-      '</tbody></table></div><p class="mut">Toque numa posição para ver ' +
-      "os lotes. Capturado = lucro aberto sobre o custo; colchão = " +
-      "queda que zera o ganho; breakeven = alta para voltar ao custo." +
-      "</p></div>" +
+      "</tbody></table></div></div>" +
       (U.suspeitos.length
-        ? '<div class="card"><h2>Alvo suspeito — conferir planilha</h2>' +
-          '<p class="mut">Linhas da aba Preço Alvo fora do ranking e ' +
-          "do total pelo filtro de sanidade (upside plausível entre " +
-          "-80% e +300% e Preço Hoje compatível com o Preço Atual da " +
-          "Swing). Não é oportunidade: é dado para corrigir.</p>" +
+        ? '<div class="card"><h2>Alvo suspeito — conferir planilha' +
+          infoBtn("Alvo suspeito",
+            "<p>Linhas da aba Preço Alvo fora do ranking e do total " +
+            "pelo filtro de sanidade (upside plausível entre -80% e " +
+            "+300% e Preço Hoje compatível com o Preço Atual da " +
+            "Swing). Não é oportunidade: é dado para corrigir.</p>") +
+          "</h2>" +
+          '<p class="mut">Fora do ranking e do total — dado para corrigir.</p>' +
           U.suspeitos.map(function (x) {
             return '<div class="alerta"><b>' + esc(x.ativo) + "</b>: " +
               esc(x.motivos.join("; ")) + ".</div>";
@@ -1922,7 +2063,11 @@
             return "<b>" + esc(p.ativo) + "</b> " + pct(p.upsidePct);
           }).join(" · ") + "</p>" : "") +
       "</div>" +
-      (scatter ? '<div class="card"><h2>Peso x capturado</h2>' +
+      (scatter ? '<div class="card"><h2>Peso x capturado' +
+        infoBtn("Peso x capturado",
+          "<p>Peso no patrimônio (→) contra upside capturado % " +
+          "sobre o custo (↑); tamanho = valor. Toque numa bolha " +
+          "para os números.</p>") + "</h2>" +
         scatter + "</div>" : "") +
       barrasGrupo(U.porObjetivo, "Potencial por objetivo") +
       barrasGrupo(U.porClasse, "Potencial por classe");
@@ -2055,9 +2200,11 @@
           }).join("") + "</tbody></table>";
     }
     var rf = F.rendaFixa.length
-      ? '<div class="card"><h2>Renda fixa do Fernando (referência)</h2>' +
-        '<p class="mut">Só leitura da fonte, sem comparar com a sua ' +
-        "renda fixa. Soma " + num(F.somaRendaFixa, 1) + "%.</p>" +
+      ? '<div class="card"><h2>Renda fixa do Fernando (referência)' +
+        infoBtn("Renda fixa do Fernando",
+          "<p>Só leitura da fonte, sem comparar com a sua renda " +
+          "fixa.</p>") + "</h2>" +
+        '<p class="mut">Soma ' + num(F.somaRendaFixa, 1) + "% na fonte.</p>" +
         "<table><thead><tr><th>Ativo</th><th>Taxa e prazo</th>" +
         "<th>% alocado</th></tr></thead><tbody>" +
         F.rendaFixa.map(function (a) {
@@ -2067,19 +2214,23 @@
         }).join("") + "</tbody></table></div>"
       : "";
     el.innerHTML =
-      '<div class="card"><h2>Crescimento</h2>' +
-      '<p class="mut">Seu Crescimento (posições abertas, objetivo ' +
-      "Crescimento) contra a carteira de ações do Fernando Marx, " +
-      "consultada diariamente na fonte e gravada na aba " +
-      '"Fernando" da planilha. Última consulta: <b>' +
-      esc(F.ultimaConsulta || "—") + "</b>. Os pesos dele somam " +
-      num(F.somaAcoes, 1) + "% na fonte — sem renormalizar.</p>" +
+      '<div class="card"><h2>Crescimento' +
+      infoBtn("Crescimento × Fernando",
+        "<p>Seu Crescimento (posições abertas, objetivo " +
+        "Crescimento) contra a carteira de ações do Fernando Marx, " +
+        "consultada diariamente na fonte e gravada na aba " +
+        '"Fernando" da planilha.</p>' +
+        "<p>Sobreposição = quanto do seu Crescimento está em " +
+        "ativos que ele também tem, sem o notional de put e sem " +
+        "o caixa dele.</p>") + "</h2>" +
+      '<p class="mut">Última consulta: <b>' +
+      esc(F.ultimaConsulta || "—") + "</b> · pesos dele somam " +
+      num(F.somaAcoes, 1) + "% na fonte, sem renormalizar</p>" +
       '<div class="hero money">' + esc(brl(F.patrimonioCrescimento)) +
       "</div>" +
       '<p class="sub">patrimônio Crescimento · ' + F.nCaio +
       " ativos seus × " + F.nFernando + " dele · sobreposição de <b>" +
-      num(F.sobreposicaoPct, 1) + "%</b> do seu Crescimento em ativos " +
-      "que ele também tem (sem o notional de put e sem o caixa dele)</p>" +
+      num(F.sobreposicaoPct, 1) + "%</b></p>" +
       "<p>Concentração top 3 / top 5 — você: <b>" +
       num(F.concentracaoCaio.top3, 1) + "% / " +
       num(F.concentracaoCaio.top5, 1) + "%</b> · Fernando: <b>" +
@@ -2087,12 +2238,13 @@
       num(F.concentracaoFernando.top5, 1) +
       "%</b> <span class='mut'>(a dele inclui o notional de put " +
       "vendida, como consta na fonte)</span></p></div>" +
-      '<div class="card"><h2>Desvio por ativo (seu peso − Fernando)</h2>' +
-      diverg +
-      '<p class="mut">Toque numa barra para os números. Ajuste em R$ é ' +
-      "quanto comprar (+) ou vender (−) dentro do Crescimento para " +
-      "igualar o peso dele; notional de put e caixa dele ficam fora " +
-      "desse cálculo.</p></div>" +
+      '<div class="card"><h2>Desvio por ativo (seu peso − Fernando)' +
+      infoBtn("Desvio por ativo",
+        "<p>Toque numa barra para os números.</p>" +
+        "<p>Ajuste em R$ é quanto comprar (+) ou vender (−) " +
+        "dentro do Crescimento para igualar o peso dele; notional " +
+        "de put e caixa dele ficam fora desse cálculo.</p>") +
+      "</h2>" + diverg + "</div>" +
       '<div class="card"><h2>Comparação ativo a ativo</h2>' + seg +
       "<table><thead><tr><th>Ativo</th><th>Seu peso</th>" +
       "<th>Peso Fernando</th><th>Desvio</th><th>Ajuste p/ igualar</th>" +
@@ -2123,7 +2275,10 @@
         (c.ok ? "ok" : "neg") + '">' + (c.ok ? "ok" : "DIVERGE") + "</td></tr>";
     }).join("");
     $("tab-historico").innerHTML =
-      '<div class="card"><h2>Patrimônio x total aportado</h2>' +
+      '<div class="card"><h2>Patrimônio x total aportado' +
+      infoBtn("Patrimônio x total aportado",
+        "<p>Curva da cota, retornos mensais/anuais e risco ficam " +
+        "na aba Performance.</p>") + "</h2>" +
       (pva.length >= 2
         ? '<div class="money">' + graficoSvg(pva, [
             { chave: "patrimonio", nome: "Patrimônio" },
@@ -2136,9 +2291,7 @@
         " · aportado " + money(ultimoPva.aportes) + " · diferença <b class='" +
         cls(ultimoPva.patrimonio - ultimoPva.aportes) + "'>" +
         sMoney(ultimoPva.patrimonio - ultimoPva.aportes) + "</b> (" +
-        mesRotulo(ultimoPva.mes) + ").</p>" : "") +
-      '<p class="mut">Curva da cota, retornos mensais/anuais e risco ' +
-      "ficam na aba Performance.</p></div>" +
+        mesRotulo(ultimoPva.mes) + ").</p>" : "") + "</div>" +
       '<div id="historico-ir"></div>' +
       '<div class="card"><h2>Paridade com a v1</h2><p class="' +
       (divergentes.length ? "neg" : "ok") + '">' +
@@ -2211,7 +2364,8 @@
       barrasDivergentes: barrasDivergentes, ligarPops: ligarPops,
       regPop: regPop, linhaPop: linhaPop, popHtml: popHtml,
       animarNumero: animarNumero, mesRotulo: mesRotulo,
-      mostrarToast: mostrarToast, trocarTextoBotao: trocarTextoBotao };
+      mostrarToast: mostrarToast, trocarTextoBotao: trocarTextoBotao,
+      infoBtn: infoBtn };
     renderTudo();
   }
 
@@ -2298,7 +2452,7 @@
   }
   navBtns.forEach(function (b) {
     b.addEventListener("click", function () {
-      esconderPop();
+      esconderPop(); esconderInfo();
       navBtns.forEach(function (x) {
         x.setAttribute("aria-selected", x === b ? "true" : "false");
       });
@@ -2320,7 +2474,7 @@
   window.addEventListener("resize", moverIndicador);
   setTimeout(moverIndicador, 60);
   $("olho").addEventListener("click", function () {
-    esconderPop();
+    esconderPop(); esconderInfo();
     var on = document.body.classList.toggle("priv");
     $("olho").setAttribute("aria-pressed", on ? "true" : "false");
     trocarTextoBotao($("olho"), on ? "Mostrar valores" : "Ocultar valores");
@@ -2416,9 +2570,7 @@
             '<text x="' + sx(a.idadeDias).toFixed(1) + '" y="' +
             (sy(a.lucroPct) - r - 5).toFixed(1) +
             '" text-anchor="middle">' + s.esc(a.ativo) + "</text>";
-        }).join("") + "</svg>" +
-        '<p class="mut">Idade do lote (→) contra lucro % (↑); tamanho = ' +
-        "valor. Toque numa bolha para os números.</p>";
+        }).join("") + "</svg>";
     }
     var realizadoBarras = s.graficoBarras(
       swing.realizadoPorMes.slice(-12).map(function (m) {
@@ -2431,14 +2583,21 @@
       { nome: "Realizado", dinheiro: true, compacto: true });
 
     alvo.innerHTML =
-      '<div class="card"><h2>Simulador de aporte</h2>' +
-      '<p class="mut">Quanto você vai aportar? A lista só compra, ' +
-      "aproximando cada classe/subclasse da meta oficial.</p>" +
+      '<div class="card"><h2>Simulador de aporte' +
+      s.infoBtn("Simulador de aporte",
+        "<p>Quanto você vai aportar? A lista só compra, " +
+        "aproximando cada classe/subclasse da <b>meta oficial</b>.</p>" +
+        "<p>Só compras: quem está acima da meta oficial não recebe " +
+        "aporte até o restante alcançar.</p>") + "</h2>" +
       '<label>Aporte (R$) <input type="number" id="aporte" min="0" step="100" ' +
       'inputmode="decimal" placeholder="10000"></label> ' +
       '<button class="btn" type="button" id="simular">Simular</button>' +
       '<div id="simulacao"></div></div>' +
-      '<div class="card"><h2>Caixa parado</h2><p>Caixa de ' + s.money(caixa.valor) +
+      '<div class="card"><h2>Caixa parado' +
+      s.infoBtn("Caixa parado",
+        "<p>Teto estimado: supõe caixa rendendo zero e Div/JCP a " +
+        "receber conta como caixa no painel.</p>") +
+      '</h2><p>Caixa de ' + s.money(caixa.valor) +
       " (" + s.num(caixa.pct, 1) + "% do patrimônio, meta oficial " +
       s.num(caixa.alvo, 1) + "%). " +
       (caixa.excesso > 0
@@ -2446,10 +2605,13 @@
           "ao CDI do último mês (" + s.pct(cdiMes, 2) + "), o custo de " +
           "oportunidade é de até <b>" + s.money(caixa.custoOportunidadeMes) +
           "</b> por mês."
-        : "Sem excesso sobre a meta oficial.") +
-      '</p><p class="mut">Teto estimado: supõe caixa rendendo zero e ' +
-      "Div/JCP a receber conta como caixa no painel.</p></div>" +
-      '<div class="card"><h2>Swing — lotes abertos</h2>' + scatter +
+        : "Sem excesso sobre a meta oficial.") + "</p></div>" +
+      '<div class="card"><h2>Swing — lotes abertos' +
+      s.infoBtn("Swing",
+        "<p>Idade do lote (→) contra lucro % (↑); tamanho = valor. " +
+        "Toque numa bolha para os números.</p>" +
+        "<p>Custo FIFO a partir das Movimentações dos ativos com " +
+        "objetivo Swing na aba Swing.</p>") + "</h2>" + scatter +
       (abertos ? "<table><thead><tr><th>Ativo</th><th>Valor</th><th>Idade</th>" +
         "<th>Lucro</th></tr></thead><tbody>" + abertos + "</tbody></table>"
         : '<p class="mut">Nenhum lote de swing aberto.</p>') +
@@ -2460,8 +2622,7 @@
         "<p>Total realizado: <b class='" + s.cls(swing.realizadoTotal) + "'>" +
         s.sMoney(swing.realizadoTotal) + "</b></p>"
         : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +
-      '<p class="mut">Custo FIFO a partir das Movimentações dos ativos com ' +
-      "objetivo Swing na aba Swing.</p></div>";
+      "</div>";
     s.ligarPops(alvo);
 
     document.getElementById("simular").addEventListener("click", function () {
@@ -2497,9 +2658,7 @@
         tabela("Por classe", sim.ordensClasse) +
         tabela("Por subclasse", sim.ordensSubclasse) +
         '<p><button class="btn" type="button" id="copiar-ordens">' +
-        '<span class="troca">Copiar lista de ordens</span></button></p>' +
-        '<p class="mut">Só compras: quem está acima da meta oficial não recebe ' +
-        "aporte até o restante alcançar.</p>";
+        '<span class="troca">Copiar lista de ordens</span></button></p>';
       s.ligarPops(destino);
       var elPat = document.getElementById("sim-patrimonio");
       if (elPat) {
@@ -2558,22 +2717,26 @@
       function (v) { return "R$ " + s.num(v, 0); },
       { nome: "DARF estimado", dinheiro: true, compacto: true });
     alvo.innerHTML =
-      '<div class="card"><h2>IR do swing — estimativa</h2>' +
-      (irBarras ? '<div class="money">' + irBarras + "</div>" +
-        '<p class="mut">DARF estimado por mês; cinza = mês isento. ' +
-        "Toque numa barra para vendas e lucro.</p>" : "") +
+      '<div class="card"><h2>IR do swing — estimativa' +
+      s.infoBtn("IR do swing — estimativa",
+        "<p>DARF estimado por mês; cinza = mês isento. Toque numa " +
+        "barra para vendas e lucro.</p>" +
+        "<p>Estimativa a partir das Movimentações: isenção com " +
+        'vendas do mês até <span class="money">R$ 20 mil</span>, ' +
+        "15% sobre o lucro e compensação de prejuízo de swing.</p>" +
+        "<p>Não entram day trade, FII/ETF, DARF já pago nem " +
+        "prejuízo de anos anteriores — esses dados não estão nas " +
+        "abas lidas. Proventos recebidos também não aparecem nas " +
+        "abas, então não há número de proventos aqui.</p>" +
+        "<p>Não é apuração oficial.</p>") + "</h2>" +
+      (irBarras ? '<div class="money">' + irBarras + "</div>" : "") +
       (linhas ? "<table><thead><tr><th>Mês</th><th>Vendas</th><th>Lucro</th>" +
         "<th>DARF estimado</th></tr></thead><tbody>" + linhas +
         "</tbody></table><p>DARF total estimado no período: <b>" +
         s.money(ir.darfTotalEstimado) + "</b> · prejuízo acumulado a " +
         "compensar: " + s.money(ir.prejuizoAcumulado) + "</p>"
         : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +
-      '<p class="mut">Estimativa a partir das Movimentações: isenção com ' +
-      "vendas do mês até R$ 20 mil, 15% sobre o lucro e compensação de " +
-      "prejuízo de swing. Não entram day trade, FII/ETF, DARF já pago nem " +
-      "prejuízo de anos anteriores — esses dados não estão nas abas lidas. " +
-      "Proventos recebidos também não aparecem nas abas, então não há " +
-      "número de proventos aqui. Não é apuração oficial.</p></div>";
+      "</div>";
     s.ligarPops(alvo);
   };
 
