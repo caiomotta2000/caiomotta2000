@@ -240,7 +240,7 @@ test("aba Performance na barra de 8 itens, Histórico coerente", () => {
   assert.deepStrictEqual(rotulos, [
     ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
     ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Fernando"], ["decisoes", "Decisões"],
+    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
   assert.ok(html.includes('id="tab-performance"'));

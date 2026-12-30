@@ -265,7 +265,7 @@
   <section id="tab-cenarios" aria-label="Cenários" hidden></section>
   <section id="tab-performance" aria-label="Performance" hidden></section>
   <section id="tab-upside" aria-label="Upside" hidden></section>
-  <section id="tab-fernando" aria-label="Crescimento × Fernando" hidden></section>
+  <section id="tab-fernando" aria-label="Crescimento" hidden></section>
   <section id="tab-decisoes" aria-label="Decisões" hidden></section>
   <section id="tab-historico" aria-label="Histórico e IR" hidden></section>
 </main>
@@ -276,7 +276,7 @@
   <button type="button" data-tab="cenarios" aria-selected="false">Cenários</button>
   <button type="button" data-tab="performance" aria-selected="false" aria-label="Performance">Perf.</button>
   <button type="button" data-tab="upside" aria-selected="false">Upside</button>
-  <button type="button" data-tab="fernando" aria-selected="false" aria-label="Crescimento × Fernando">Fernando</button>
+  <button type="button" data-tab="fernando" aria-selected="false" aria-label="Crescimento × Fernando">Crescimento</button>
   <button type="button" data-tab="decisoes" aria-selected="false">Decisões</button>
   <button type="button" data-tab="historico" aria-selected="false" aria-label="Histórico e IR">Histórico</button>
 </nav>
@@ -305,6 +305,7 @@
   var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:AZ400",
     "'Fernando'!A1:D200"];
   var NOMES_OPC = ["Preço Alvo", "Cenários", "Fernando"];
+  var OPC_ERROS = {};
   var KEY = "carteira_token";
   var gate = document.getElementById("gate"), msg = document.getElementById("gate-msg"),
       btn = document.getElementById("gate-btn");
@@ -1876,9 +1877,11 @@
     var el = $("tab-fernando");
     var F = window.CarteiraCalculo.fernandoResumo(MODELO);
     if (!F) {
-      el.innerHTML = '<div class="card"><h2>Crescimento × Fernando</h2>' +
+      el.innerHTML = '<div class="card"><h2>Crescimento</h2>' +
         '<p class="mut">A aba "Fernando" da planilha não foi encontrada ' +
-        "ou está sem a composição — a comparação com a carteira do " +
+        "ou está sem a composição" +
+        (OPC_ERROS["Fernando"] ? " (" + esc(OPC_ERROS["Fernando"]) + ")" : "") +
+        " — a comparação com a carteira do " +
         "Fernando Marx fica indisponível, sem número inventado. A " +
         "consulta diária grava a composição nessa aba.</p></div>";
       return;
@@ -1981,7 +1984,7 @@
         }).join("") + "</tbody></table></div>"
       : "";
     el.innerHTML =
-      '<div class="card"><h2>Crescimento × Fernando</h2>' +
+      '<div class="card"><h2>Crescimento</h2>' +
       '<p class="mut">Seu Crescimento (posições abertas, objetivo ' +
       "Crescimento) contra a carteira de ações do Fernando Marx, " +
       "consultada diariamente na fonte e gravada na aba " +
@@ -2154,8 +2157,16 @@
           "?valueRenderOption=UNFORMATTED_VALUE" +
           "&dateTimeRenderOption=SERIAL_NUMBER";
         return fetch(uOpc, { headers: { Authorization: "Bearer " + token } })
-          .then(function (resp) { return resp.ok ? resp.json() : null; })
-          .catch(function () { return null; })
+          .then(function (resp) {
+            if (!resp.ok) OPC_ERROS[NOMES_OPC[i]] = "erro " + resp.status +
+              " ao ler a aba";
+            return resp.ok ? resp.json() : null;
+          })
+          .catch(function (e) {
+            OPC_ERROS[NOMES_OPC[i]] = "falha de rede ao ler a aba (" +
+              (e && e.message ? e.message : e) + ")";
+            return null;
+          })
           .then(function (jsOpc) {
             if (jsOpc && jsOpc.values) abas[NOMES_OPC[i]] = jsOpc.values;
           });
@@ -2207,8 +2218,9 @@
       navBtns.forEach(function (x) {
         x.setAttribute("aria-selected", x === b ? "true" : "false");
       });
-      ["hoje", "alocacao", "cenarios", "performance", "upside", "decisoes", "historico"]
-        .forEach(function (t) { $("tab-" + t).hidden = t !== b.dataset.tab; });
+      navBtns.forEach(function (x) {
+        $("tab-" + x.dataset.tab).hidden = x !== b;
+      });
       moverIndicador();
       window.scrollTo({ top: 0, behavior: REDUZ ? "auto" : "smooth" });
     });

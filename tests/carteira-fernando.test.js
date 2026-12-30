@@ -117,7 +117,7 @@ test("aba Fernando na barra de 8, leitura opcional e privacidade", () => {
   assert.deepStrictEqual(rotulos, [
     ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
     ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Fernando"], ["decisoes", "Decisões"],
+    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
   assert.ok(html.includes('id="tab-fernando"'));
@@ -193,13 +193,15 @@ test("renderiza a aba Fernando em DOM falso, sem NaN/undefined", () => {
   const conteudo = elementos["tab-fernando"].innerHTML;
   assert.ok(conteudo.length > 500, "aba Fernando renderizou");
   assert.ok(!/NaN|undefined/.test(conteudo), "sem NaN/undefined");
-  assert.ok(conteudo.includes("Crescimento × Fernando"));
+  assert.ok(conteudo.includes("<h2>Crescimento</h2>"));
   assert.ok(conteudo.includes("sobreposição"));
   assert.ok(conteudo.includes("ACAO3"));
   assert.ok(conteudo.includes("notional de put"));
   assert.ok(conteudo.includes("Renda fixa do Fernando (referência)"));
   assert.ok(conteudo.includes("29/12/2026 21:13"),
     "data da última consulta exibida");
+  elementos["tab-fernando"].hidden = true;
+  elementos["tab-hoje"].hidden = false;
   navBtns[5].click();
   assert.strictEqual(elementos["tab-fernando"].hidden, false);
   assert.strictEqual(elementos["tab-hoje"].hidden, true);
