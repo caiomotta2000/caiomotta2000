@@ -32,22 +32,23 @@ test("barra de 7 itens com rolagem horizontal e indicador deslizante", () => {
   assert.ok(!html.includes(">Portfólio</button>"));
 });
 
-test("Alocação: posição atual, sem projeção futura", () => {
+test("Alocação: top-down com uma base de meta, sem projeção futura", () => {
   const aloc = trecho("function renderAlocacao", "function renderCenarios");
-  assert.ok(aloc.includes("alocacaoMetaHtml()"),
-    "atual x meta editável x oficial fica na Alocação");
-  assert.ok(aloc.includes("barrasAlocacao()"));
-  assert.ok(aloc.includes("desvioDivergente()"));
+  assert.ok(aloc.includes("alocacaoTopDown(D, MODELO, BASE_META)"));
+  assert.ok(aloc.includes("data-base-meta"), "seletor de base de meta");
+  assert.ok(aloc.includes("Nível 1 · Grandes classes"));
+  assert.ok(aloc.includes("Nível 2 · Subclasses"));
+  assert.ok(aloc.includes("Nível 3 · Posições · top5"));
   assert.ok(aloc.includes("concentracaoBarras()"));
-  assert.ok(aloc.includes("Subclasses"));
-  assert.ok(aloc.includes("Posições · top5"));
   assert.ok(!aloc.includes("cenariosHtml()"),
     "projeção não entra na Alocação");
   assert.ok(!aloc.includes("data-cen-horizonte"));
-  const meta = trecho("function alocacaoMetaHtml", "function renderAlocacao");
-  assert.ok(meta.includes("Alocação atual x meta x oficial"));
-  assert.ok(meta.includes("Meta (editável)"));
-  assert.ok(meta.includes("Meta oficial"));
+  assert.ok(!html.includes("alocacaoMetaHtml"),
+    "bloco antigo atual x meta x oficial saiu (sinais contraditórios)");
+  const topo = trecho("function seloConflito", "function renderCenarios");
+  assert.ok(topo.includes("metas divergem: oficial"));
+  assert.ok(topo.includes("Meta oficial (referência)"));
+  assert.ok(topo.includes("Meta do simulador (referência)"));
 });
 
 test("Cenários: projeção futura, sem tabela de posições", () => {
@@ -56,23 +57,23 @@ test("Cenários: projeção futura, sem tabela de posições", () => {
   assert.ok(cen.includes("data-cen-horizonte"));
   assert.ok(cen.includes("data-cen-cenario"));
   assert.ok(!cen.includes("Posições"));
-  const corpo = trecho("function cenariosHtml", "function alocacaoMetaHtml");
+  const corpo = trecho("function cenariosHtml", "/* Alocação top-down");
   assert.ok(corpo.includes("Cenários e retorno esperado"));
   assert.ok(corpo.includes("não é previsão"));
   assert.ok(corpo.includes("Retorno real ao ano por cenário"));
   assert.ok(corpo.includes("Patrimônio final por cenário"));
   assert.ok(corpo.includes("Premissas do cenário escolhido"));
-  assert.ok(!corpo.includes("Alocação atual x meta x oficial"),
+  assert.ok(!corpo.includes("Nível 1 · Grandes classes"),
     "bloco de alocação não duplica em Cenários");
 });
 
 test("Hoje linka para a aba certa e leitura segue intacta", () => {
   assert.ok(html.includes('data-ir="alocacao"'));
   assert.ok(html.includes('data-ir="cenarios"'));
-  assert.ok(html.includes('"' + "'Cenários'!A1:M210" + '"'));
+  assert.ok(html.includes('"' + "'Cenários'!A1:AZ400" + '"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261229-4"'),
-    "módulos intocados, sem bump de versão");
+  assert.ok(html.includes('src="js/calculo.js?v=20261229-5"'),
+    "cache-busting na versão desta entrega");
 });
 
 console.log("\n" + passed + " testes da separação Alocação/Cenários passaram");
