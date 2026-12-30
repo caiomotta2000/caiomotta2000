@@ -152,6 +152,25 @@
     border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;
     transition:transform .35s var(--spring)}
   .olho:active{transform:scale(.95)}
+  .topo-acoes{display:flex;gap:8px;align-items:center;flex:none}
+  .versao{border:1px solid var(--line);background:var(--glass);color:var(--mut);
+    border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;font-weight:700;
+    font-variant-numeric:tabular-nums;cursor:pointer;min-height:40px;
+    transition:transform .25s var(--spring),color .2s}
+  .versao:hover{color:var(--ink)}
+  .versao:active{transform:scale(.94)}
+  #nova-versao{position:sticky;top:64px;z-index:60;margin:0 auto 10px;max-width:640px;
+    display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+    background:var(--glass);border:1px solid var(--line);border-radius:16px;
+    padding:10px 14px;font-size:14px;font-weight:600;
+    backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);
+    animation:pop-in .35s var(--spring)}
+  #versoes-corpo{max-height:min(70dvh,560px);overflow-y:auto;text-align:left}
+  #versoes-corpo h3{margin:14px 0 4px;font-size:15px}
+  #versoes-corpo h3:first-child{margin-top:0}
+  #versoes-corpo .vdata{color:var(--mut);font-weight:600;font-size:13px}
+  #versoes-corpo ul{margin:4px 0 0;padding-left:18px;line-height:1.45}
+  #versoes-corpo li{margin:3px 0}
   body.priv .money{filter:blur(9px);user-select:none}
   #gate{position:fixed;inset:0;z-index:99;display:flex;align-items:center;
     justify-content:center;padding:24px;text-align:center;
@@ -390,7 +409,7 @@
     .kpi b,.alerta,.selo,#simulacao,.seg button[aria-pressed="true"],
     .vazio::after,.trocando .troca,dialog::backdrop{animation:none}
     .card.assentando,tr[data-ativo] td:first-child,.arrasta{transition:none}
-    nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#info-pop,
+    nav .nav-ind,nav button,.seg button,.btn,.olho,.versao,#pop,#info-pop,
     .info-btn,#toast,.bar i,
     .diverg .fill,.conc .fill,.donut-leg div,.donut-wrap circle[data-pop],
     .aloc-item{transition:none}
@@ -403,15 +422,19 @@
 <div id="gate"><div>
   <div style="font-size:22px;font-weight:600;margin-bottom:8px">Carteira do Caio</div>
   <p id="gate-msg" style="opacity:.75;line-height:1.4">Entre com sua conta Google para ler a planilha.<br>
-  <small>Versão oficial. A versão anterior está congelada em <a href="v1/">carteira/v1/</a>.</small></p>
+  <small>Versão oficial <span id="gate-versao"></span>. A versão anterior está congelada em <a href="v1/">carteira/v1/</a>.</small></p>
   <button id="gate-btn" type="button">Entrar com Google</button>
   <div class="skel" id="gate-skel" hidden aria-hidden="true"><i></i><i></i><i></i></div>
 </div></div>
 
 <header class="topo">
   <div><h1>Painel da Carteira</h1><div class="sub" id="asof">—</div></div>
-  <button class="olho" id="olho" type="button" aria-pressed="false"><span class="troca">Ocultar valores</span></button>
+  <div class="topo-acoes">
+    <button class="versao" id="versao-btn" type="button" aria-haspopup="dialog" aria-label="Versão do painel e histórico de mudanças">v—</button>
+    <button class="olho" id="olho" type="button" aria-pressed="false"><span class="troca">Ocultar valores</span></button>
+  </div>
 </header>
+<div id="nova-versao" hidden><span id="nova-versao-txt"></span><button class="btn" id="nova-versao-btn" type="button">Recarregar</button></div>
 <div id="demo" class="demo" hidden>Pré-visualização com dados 100% fictícios — nenhum número real.</div>
 <main id="app" hidden>
   <section id="tab-hoje" aria-label="Hoje"></section>
@@ -437,14 +460,18 @@
 <div id="pop" role="tooltip" hidden></div>
 <div id="info-pop" role="dialog" aria-label="Informações" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="versoes" aria-label="Histórico de versões"><div id="versoes-corpo"></div>
+  <form method="dialog"><button class="btn" type="submit">Fechar</button></form>
+</dialog>
 <dialog id="ficha"><div id="ficha-corpo"></div>
   <form method="dialog"><button class="btn" type="submit">Fechar</button></form>
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261230-1"></script>
-<script src="js/modelo.js?v=20261230-1"></script>
-<script src="js/calculo.js?v=20261230-1"></script>
+<script src="js/versao.js?v=20261230-2"></script>
+<script src="js/contrato.js?v=20261230-2"></script>
+<script src="js/modelo.js?v=20261230-2"></script>
+<script src="js/calculo.js?v=20261230-2"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -520,7 +547,42 @@
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     put: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } }; } };
   var UrlFetchApp = { fetch: function (url) {
-    if (DEMO) {
+    /* Controle de versão: botão no cabeçalho + histórico + aviso de nova
+   * versão publicada (compara js/versao.js servido com o carregado;
+   * falha de rede/formato = silêncio, nunca aviso falso). */
+  (function () {
+    var PV = window.PainelVersao;
+    if (!PV) return;
+    $("versao-btn").textContent = "v" + PV.versao;
+    var gv = $("gate-versao"); if (gv) gv.textContent = "v" + PV.versao;
+    $("versao-btn").addEventListener("click", function () {
+      $("versoes-corpo").innerHTML = "<h2 style=\"margin:0 0 8px\">Histórico de versões</h2>" +
+        PV.changelog.map(function (e) {
+          return "<h3>v" + esc(e.versao) + ' <span class="vdata">' +
+            esc(e.data.split("-").reverse().join("/")) + "</span></h3><ul>" +
+            e.itens.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>";
+        }).join("");
+      var d = $("versoes");
+      if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+    });
+    $("nova-versao-btn").addEventListener("click", function () { location.reload(); });
+    if (!DEMO && /^https?:$/.test(location.protocol) && window.fetch) {
+      setTimeout(function () {
+        fetch("js/versao.js?check=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.ok ? r.text() : ""; })
+          .then(function (txt) {
+            var m = txt.match(/PAINEL_VERSAO\s*=\s*"(\d+\.\d+\.\d+)"/);
+            if (m && PV.comparar(m[1], PV.versao) > 0) {
+              $("nova-versao-txt").textContent =
+                "Nova versão v" + m[1] + " disponível (você está na v" + PV.versao + ").";
+              $("nova-versao").hidden = false;
+            }
+          }).catch(function () { /* offline: sem aviso */ });
+      }, 4000);
+    }
+  })();
+
+  if (DEMO) {
       var dados = url.indexOf("4391") >= 0 ? DEMO.bcb.cdiMensal4391
         : url.indexOf("433") >= 0 ? DEMO.bcb.ipcaMensal433 : DEMO.bcb.cdiDiario12;
       return { getResponseCode: function () { return 200; },

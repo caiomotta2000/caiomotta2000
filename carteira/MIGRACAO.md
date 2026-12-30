@@ -326,3 +326,22 @@ leitura ou login mudou; módulos `js/*.js` intocados, `?v=` mantido.
 - **60fps.design**: microinterações recalibradas para ~300ms.
 - `prefers-reduced-motion` desliga tudo que é novo. Testes em
   `tests/carteira-ui-completa.test.js`.
+
+## Controle de versão (30/12/2026)
+
+A pedido do Caio ("inclua um controle de versão no painel da carteira"),
+o painel tem versão semântica própria com fonte única em
+`carteira/js/versao.js` (`PainelVersao.versao` + `changelog`), exibida
+no cabeçalho (e na tela de login); tocar na versão abre o histórico de
+mudanças. Começou em **2.2.0**: 2.0.0 = virada da v2, 2.1.0 = abas
+Performance/Upside/Alocação top-down/Crescimento, 2.2.0 = risco, UI
+completa e o próprio controle de versão. O painel também confere, uma
+vez por abertura e sem bloquear nada, se o `js/versao.js` publicado é
+mais novo que o carregado; se for, mostra aviso com botão de recarregar
+(falha de rede ou formato inesperado = silêncio, sem aviso falso).
+
+**Regra: toda entrega sobe a versão** — minor para aba/bloco novo,
+patch para correção/ajuste visual — **e adiciona uma entrada no topo do
+changelog** em `js/versao.js`, junto do cache-busting `?v=` dos dois
+index. `tests/carteira-versao.test.js` trava formato da versão, ordem do
+changelog, presença na tela e a comparação de versões.
