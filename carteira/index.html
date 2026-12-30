@@ -306,6 +306,23 @@
     border:1px solid var(--line);border-radius:5px}
   .rent-trilho::before{content:"";position:absolute;left:50%;top:-2px;
     bottom:-2px;width:1px;background:var(--line)}
+  .dia-linha{display:grid;grid-template-columns:minmax(72px,110px) 1fr 92px;
+    gap:8px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer;
+    border-radius:8px}
+  .dia-linha:hover{background:var(--card2)}
+  .dia-nome{border:0;background:none;color:var(--ink);font:inherit;
+    font-weight:600;text-align:left;padding:4px 2px;cursor:pointer;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dia-trilho{position:relative;height:14px;background:var(--card2);
+    border-radius:5px}
+  .dia-trilho::before{content:"";position:absolute;left:50%;top:-2px;
+    bottom:-2px;width:1px;background:var(--line)}
+  .dia-fill{position:absolute;top:2px;bottom:2px;border-radius:4px;
+    transition:left .45s var(--spring),width .45s var(--spring)}
+  .dia-valor{text-align:right;font-weight:650;white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  .dia-valor small{display:block;color:var(--mut);font-weight:600;
+    font-size:11px}
   .rent-fill{position:absolute;top:1px;bottom:1px;border-radius:4px;
     transition:width .45s var(--spring),left .45s var(--spring)}
   .diverg{display:grid;gap:8px}
@@ -436,7 +453,7 @@
     .card.assentando,tr[data-ativo] td:first-child,.arrasta{transition:none}
     nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#info-pop,
     .info-btn,#toast,.bar i,
-    .diverg .fill,.conc .fill,.rent-fill,.donut-leg div,.donut-wrap circle[data-pop],
+    .diverg .fill,.conc .fill,.rent-fill,.dia-fill,.donut-leg div,.donut-wrap circle[data-pop],
     .aloc-item{transition:none}
     nav{scroll-behavior:auto}
     svg .draw{animation:none;stroke-dashoffset:0}
@@ -492,10 +509,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-4"></script>
-<script src="js/contrato.js?v=20261230-4"></script>
-<script src="js/modelo.js?v=20261230-4"></script>
-<script src="js/calculo.js?v=20261230-4"></script>
+<script src="js/versao.js?v=20261230-5"></script>
+<script src="js/contrato.js?v=20261230-5"></script>
+<script src="js/modelo.js?v=20261230-5"></script>
+<script src="js/calculo.js?v=20261230-5"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -786,6 +803,81 @@
       }).join("") + "</p></div>";
   }
 
+  /* De onde veio o dia: atribuição do resultado do dia em barras
+   * divergentes de contribuição (R$ e % do resultado), agrupável por
+   * ativo/classe/objetivo. Soma fecha com o resultado exibido. */
+  var diaGrupo = "ativo";
+  try {
+    var dg = localStorage.getItem("carteira-dia-grupo");
+    if (dg === "classe" || dg === "objetivo" || dg === "ativo") diaGrupo = dg;
+  } catch (e) {}
+  function diaOrigemHtml() {
+    if (!window.CarteiraCalculo.atribuicaoDia || !MODELO) return "";
+    var A = window.CarteiraCalculo.atribuicaoDia(
+      MODELO, D.kpis.resultado_dia, diaGrupo, 12);
+    if (!A.linhas.length) return "";
+    var max = Math.max.apply(null, A.linhas.map(function (l) {
+      return Math.abs(l.contribuicao);
+    }).concat([0.01]));
+    var botoes = [["ativo", "Ativo"], ["classe", "Classe"],
+      ["objetivo", "Objetivo"]].map(function (b) {
+        return '<button type="button" data-dia-grupo="' + b[0] +
+          '" aria-pressed="' + (diaGrupo === b[0]) + '">' + b[1] +
+          "</button>";
+      }).join("");
+    var linhas = A.linhas.map(function (l) {
+      var w = Math.abs(l.contribuicao) / max * 50;
+      var esquerda = l.contribuicao < 0 ? 50 - w : 50;
+      var cor = l.contribuicao >= 0 ? "#4da167" : "#b23a2e";
+      var rotulo = l.outros ? "Outros (" + l.n + ")" : l.nome;
+      var pop = popHtml(rotulo, [
+        linhaPop(cor, "Contribuição", sMoney(l.contribuicao)),
+        l.pctResultado == null ? "" : linhaPop(cor, "% do resultado",
+          pct(l.pctResultado, 1)),
+        l.variacaoPct == null ? "" : linhaPop("#8a94a6",
+          "Variação no dia", pct(l.variacaoPct, 2)),
+        linhaPop("#3b82c4", "Posição", money(l.valor))
+      ]);
+      var nome = diaGrupo === "ativo" && !l.outros
+        ? '<button type="button" class="dia-nome" data-ficha-ativo="' +
+          esc(l.nome) + '" aria-label="Abrir ficha de ' + esc(l.nome) +
+          '">' + esc(rotulo) + "</button>"
+        : '<span class="dia-nome">' + esc(rotulo) + "</span>";
+      return '<div class="dia-linha" tabindex="0" data-pop="' +
+        regPop(pop) + '">' + nome +
+        '<span class="dia-trilho"><span class="dia-fill" style="left:' +
+        esquerda.toFixed(1) + "%;width:" + w.toFixed(1) +
+        "%;background:" + cor + '"></span></span>' +
+        '<span class="dia-valor ' + cls(l.contribuicao) + '">' +
+        sMoney(l.contribuicao) +
+        (l.pctResultado == null ? "" : "<small>" +
+          pct(l.pctResultado, 0) + " do dia</small>") + "</span></div>";
+    }).join("");
+    var dif = A.diferenca != null && Math.abs(A.diferenca) >= 1
+      ? '<p class="sub">Soma das barras ' + sMoney(A.total) +
+        "; diferença de " + sMoney(A.diferenca) +
+        " para o resultado exibido (arredondamento/caixa).</p>" : "";
+    return '<div class="card" data-card="dia-origem"><h2>De onde veio o dia' +
+      infoBtn("De onde veio o dia",
+        "<p>Contribuição de cada " +
+        (diaGrupo === "ativo" ? "ativo" : diaGrupo) +
+        " para o resultado do dia, da coluna <b>Resultado do Dia</b> " +
+        "da Swing (posições abertas). A soma das barras fecha com o " +
+        "resultado exibido; com muitos itens, o meio vira " +
+        "<b>Outros</b>.</p>" +
+        "<p><b>% do dia</b> é a fatia da contribuição no resultado " +
+        "total — pode passar de 100% quando há contribuições dos " +
+        "dois sinais. <b>Variação no dia</b> é a contribuição sobre " +
+        "o valor de ontem da posição (valor atual menos a " +
+        "contribuição).</p>" +
+        "<p>" + A.semMovimento + " de " + A.nPosicoes +
+        " posições ficaram fora das barras por resultado zero no " +
+        "dia (caixa ou sem preço/variação). Toque numa barra para " +
+        "os números; no nome do ativo, abre a ficha.</p>") +
+      '</h2><div class="seg" role="group" aria-label="Agrupar por">' +
+      botoes + "</div>" + linhas + dif + "</div>";
+  }
+
   function renderHoje() {
     var K = D.kpis, rm = D.retorno_mensal || [];
     var ultimoMes = rm[rm.length - 1];
@@ -817,7 +909,7 @@
       '<p class="sub">Dia <b class="' + cls(K.resultado_dia) + '">' + sMoney(K.resultado_dia) +
       "</b> · cota R$ " + num(K.cota, 2) + " · ano " + pct(K.rent_2026) +
       " contra CDI " + pct(K.cdi_2026) + " e Ibov " + pct(K.ibov_2026) + "</p>" +
-      rentabilidadeHtml() +
+      rentabilidadeHtml() + diaOrigemHtml() +
       (spark ? '<div class="card" data-card="spark"><h2>Patrimônio x aportado' +
         infoBtn("Patrimônio x aportado",
           "<p>Toque num ponto do gráfico para ver os valores do mês.</p>") +
@@ -865,6 +957,22 @@
       return esc(brl(v));
     });
     ligarPops($("tab-hoje"));
+    Array.prototype.forEach.call(
+      $("tab-hoje").querySelectorAll("[data-dia-grupo]"), function (b) {
+        b.addEventListener("click", function () {
+          diaGrupo = b.getAttribute("data-dia-grupo");
+          try { localStorage.setItem("carteira-dia-grupo", diaGrupo); }
+          catch (e) {}
+          renderHoje();
+        });
+      });
+    Array.prototype.forEach.call(
+      $("tab-hoje").querySelectorAll("[data-ficha-ativo]"), function (b) {
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          ficha(b.getAttribute("data-ficha-ativo"));
+        });
+      });
     ligarArrastoHoje();
   }
 
