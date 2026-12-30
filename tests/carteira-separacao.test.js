@@ -21,7 +21,7 @@ test("barra de 8 itens com rolagem horizontal e indicador deslizante", () => {
   assert.deepStrictEqual(rotulos, [
     ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
     ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Fernando"], ["decisoes", "Decisões"],
+    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
   assert.ok(html.includes("overflow-x:auto"), "barra rola na horizontal");
