@@ -2,12 +2,19 @@
  * Regra permanente (ver carteira/MIGRACAO.md): toda entrega sobe
  * PAINEL_VERSAO (minor = aba/bloco novo; patch = correção/ajuste visual),
  * adiciona uma entrada no topo de PAINEL_CHANGELOG e sobe o ?v= dos
- * módulos nos dois index. A versão aparece no cabeçalho do painel e o
- * histórico abre ao tocar nela. */
+ * módulos nos dois index. A versão fica discreta no rodapé da Hoje
+ * (sem botão constante no cabeçalho) e o histórico abre ao tocar
+ * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.3.0";
+  var PAINEL_VERSAO = "2.3.1";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.3.1", data: "2026-12-30",
+      itens: [
+        "Cabeçalho limpo: saiu o botão de versão constante; a versão fica discreta no rodapé da Hoje e o aviso de atualização só aparece quando há versão nova de verdade."
+      ]
+    },
     {
       versao: "2.3.0", data: "2026-12-30",
       itens: [

@@ -1,5 +1,6 @@
 /* Controle de versão do Painel da Carteira (30/12/2026): fonte única em
- * carteira/js/versao.js, versão no cabeçalho, histórico ao tocar, aviso
+ * carteira/js/versao.js, versão discreta no rodapé da Hoje (sem botão
+ * constante no cabeçalho), histórico ao tocar, aviso
  * de nova versão sem falso positivo. Regra em carteira/MIGRACAO.md:
  * toda entrega sobe a versão e adiciona entrada no changelog.
  * Rodar da raiz: node tests/carteira-versao.test.js */
@@ -46,12 +47,23 @@ test("compararVersao: maior, menor, igual e formato inválido sem falso positivo
   assert.strictEqual(PV.comparar("2.2", "2.2.0"), -1);
 });
 
-test("versão na tela: botão no cabeçalho, login e diálogo do histórico", () => {
-  assert.ok(html.includes('id="versao-btn"'));
+test("versão na tela: rodapé da Hoje, fora do cabeçalho, login e diálogo", () => {
+  const cabecalho = html.slice(html.indexOf('<header class="topo">'),
+    html.indexOf("</header>"));
+  assert.ok(!cabecalho.includes("versao-btn"),
+    "sem botão de versão constante no cabeçalho (pedido do Caio)");
+  assert.ok(!html.includes('class="versao"'), "pílula antiga removida");
+  assert.ok(html.includes('class="versao-rodape"') &&
+    html.includes('class="versao-link" id="versao-btn"'),
+    "versão discreta no rodapé da Hoje");
+  assert.ok(html.includes(" · histórico</button>"));
+  assert.ok(html.includes('e.target.id !== "versao-btn"'),
+    "clique do rodapé por delegação (Hoje re-renderiza)");
   assert.ok(html.includes('id="gate-versao"'));
   assert.ok(html.includes('<dialog id="versoes"'));
-  assert.ok(html.includes('$("versao-btn").textContent = "v" + PV.versao'));
   assert.ok(html.includes("Histórico de versões"));
+  assert.ok(html.includes('<div id="nova-versao" hidden>'),
+    "aviso de atualização nasce oculto: só aparece com versão maior");
 });
 
 test("aviso de nova versão: abertura + voltar ao app, throttle, dispensa, reload sem cache", () => {

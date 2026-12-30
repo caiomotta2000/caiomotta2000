@@ -332,8 +332,11 @@ leitura ou login mudou; módulos `js/*.js` intocados, `?v=` mantido.
 A pedido do Caio ("inclua um controle de versão no painel da carteira"),
 o painel tem versão semântica própria com fonte única em
 `carteira/js/versao.js` (`PainelVersao.versao` + `changelog`), exibida
-no cabeçalho (e na tela de login); tocar na versão abre o histórico de
-mudanças. Começou em **2.2.0**: 2.0.0 = virada da v2, 2.1.0 = abas
+discretamente no rodapé da Hoje (e na tela de login) — sem botão
+constante no cabeçalho, a pedido do Caio em 30/12/2026 ("faz igual do
+banco: só aparece quando tiver efetivamente atualização"); tocar na
+versão do rodapé abre o histórico de mudanças, e o aviso de atualização
+só aparece quando a versão publicada é maior que a carregada. Começou em **2.2.0**: 2.0.0 = virada da v2, 2.1.0 = abas
 Performance/Upside/Alocação top-down/Crescimento, 2.2.0 = risco, UI
 completa e o próprio controle de versão. O painel também confere, uma
 vez por abertura e sem bloquear nada, se o `js/versao.js` publicado é
@@ -373,6 +376,6 @@ nível da mesada: também ao voltar para o app
 repete na sessão, offline/erro/formato inválido continua em
 silêncio e o Recarregar fura o cache do HTML com query nova (o
 login fica no localStorage). Versão 2.3.0, `?v=` em
-`20261230-3` nos dois index; nenhum número existente mudou.
+`20261230-4` nos dois index; nenhum número existente mudou.
 Testes em `tests/carteira-rentabilidade.test.js` e
 `tests/carteira-versao.test.js`.
