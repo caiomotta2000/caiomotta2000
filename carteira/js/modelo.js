@@ -127,7 +127,7 @@
     var modelo = { posicoes: [], lotes: [], rentabilidade: [],
       alvos: { classes: [], subclasses: [] }, movimentacoes: [],
       crescimento: { dias: [], fluxos: [] }, swingTemAlvo: false,
-      precoAlvo: [], cenarios: null };
+      precoAlvo: [], cenarios: null, fernando: null };
 
     var sv = abas["Swing"] || [[]], sh = cabecalho(sv);
     var iA = indice(sh, "Ativo"), iS = indice(sh, "Status"),
@@ -267,6 +267,7 @@
 
     modelo.precoAlvo = normalizarPrecoAlvo(abas["Preço Alvo"]);
     modelo.cenarios = normalizarCenarios(abas["Cenários"]);
+    modelo.fernando = normalizarFernando(abas["Fernando"]);
 
     return modelo;
   }
@@ -404,6 +405,55 @@
     };
   }
 
+
+  /* Aba "Fernando": cópia consultada diariamente da carteira do
+   * Fernando Marx (SharePoint), gravada na planilha do Caio por
+   * automação. Lida por RÓTULOS de bloco; % Alocado em pontos
+   * percentuais (26 = 26%; valor <= 1 é fração). Devolve null se os
+   * blocos não forem reconhecidos — a aba do painel mostra aviso. */
+  function normalizarFernando(rows) {
+    if (!rows || rows.length < 5) return null;
+    function cel(r, c) { return rows[r] && rows[r][c] != null ? rows[r][c] : ""; }
+    function pctAlocado(v) {
+      if (typeof v === "string" && v.indexOf("%") >= 0) return num(v);
+      var n = num(v);
+      return n > 0 && n <= 1 ? n * 100 : n;
+    }
+    var meta = {};
+    rows.forEach(function (r) {
+      var k = txt(r && r[0]);
+      if (k === "Fonte" || k === "Aba de origem" ||
+          k === "Última consulta") meta[k] = txt(r[1]);
+    });
+    function bloco(rotulo, colObs) {
+      var i = -1;
+      for (var r = 0; r < rows.length; r++)
+        if (txt(cel(r, 0)) === rotulo) { i = r; break; }
+      if (i < 0) return null;
+      var itens = [];
+      for (r = i + 2; r < rows.length; r++) {
+        var nome = txt(cel(r, 0));
+        if (!nome) break;
+        if (nome.indexOf("Histórico") === 0 ||
+            nome.indexOf("Renda Fixa —") === 0 ||
+            nome.indexOf("Ações —") === 0) break;
+        itens.push({ ativo: nome, detalhe: txt(cel(r, 1)),
+          peso: pctAlocado(cel(r, 2)),
+          observacao: colObs ? txt(cel(r, 3)) : "" });
+      }
+      return itens;
+    }
+    var acoes = bloco("Ações — composição atual", true);
+    var rendaFixa = bloco("Renda Fixa — composição atual", false);
+    if (!acoes || !acoes.length) return null;
+    return { fonte: meta["Fonte"] || "", origem: meta["Aba de origem"] || "",
+      ultimaConsulta: meta["Última consulta"] || "",
+      acoes: acoes, rendaFixa: rendaFixa || [],
+      somaAcoes: acoes.reduce(function (s, a) { return s + a.peso; }, 0),
+      somaRendaFixa: (rendaFixa || []).reduce(function (s, a) {
+        return s + a.peso; }, 0) };
+  }
+
   /* Ponto único do loader: prepara as abas e já entrega o modelo. */
   function preparar(abas, opcoes) {
     var prontas = prepararAbas(abas, opcoes);
@@ -414,7 +464,8 @@
     normalizar: normalizar, preparar: preparar, nomeAtivo: nomeAtivo,
     serialParaISO: serialParaISO, indiceAlvo: indiceAlvo,
     normalizarPrecoAlvo: normalizarPrecoAlvo,
-    normalizarCenarios: normalizarCenarios };
+    normalizarCenarios: normalizarCenarios,
+    normalizarFernando: normalizarFernando };
   raiz.CarteiraModelo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

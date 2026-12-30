@@ -156,14 +156,14 @@ test("upsideResumo sobre a fixture: potencial total conferido à mão", () => {
   assert.ok(U.semAlvo.some((p) => p.ativo === "ETFINT FICT"));
 });
 
-test("aba Upside na barra de 7 itens, leitura e privacidade intactas", () => {
+test("aba Upside na barra de 8 itens, leitura e privacidade intactas", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
     ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
-    ["performance", "Perf."],
-    ["upside", "Upside"], ["decisoes", "Decisões"],
+    ["performance", "Perf."], ["upside", "Upside"],
+    ["fernando", "Fernando"], ["decisoes", "Decisões"],
     ["historico", "Histórico"]
   ]);
   assert.ok(html.includes('id="tab-upside"'));
@@ -173,7 +173,7 @@ test("aba Upside na barra de 7 itens, leitura e privacidade intactas", () => {
   assert.ok(html.includes("Melhores risco/retorno"));
   assert.ok(html.includes('"Swing!A1:BZ"'), "mesmo intervalo lido");
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261229-5"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261229-6"'),
     "cache-busting subiu junto com os módulos");
 });
 

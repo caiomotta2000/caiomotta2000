@@ -293,7 +293,7 @@ test("UI: seletor persistido, selo, privacidade e rótulos de base", () => {
   assert.ok(/\.seg button\{flex:1 1 auto/.test(html));
 });
 
-/* Renderização das 7 abas em DOM falso, com a fixture fictícia,
+/* Renderização das 8 abas em DOM falso, com a fixture fictícia,
  * nas duas bases de meta (localStorage presetado). */
 const vm = require("node:vm");
 const fixture = JSON.parse(fs.readFileSync(
@@ -313,7 +313,7 @@ function renderizar(baseSalva) {
     return elementos[id];
   }
   const navBtns = ["hoje", "alocacao", "cenarios", "performance",
-    "upside", "decisoes", "historico"].map((tab) => ({
+    "upside", "fernando", "decisoes", "historico"].map((tab) => ({
       dataset: { tab }, _ouvintes: [],
       getAttribute(n) { return n === "aria-selected"
         ? (tab === "hoje" ? "true" : "false") : null; },
@@ -360,11 +360,11 @@ function renderizar(baseSalva) {
   return { elementos, navBtns };
 }
 
-test("renderiza as 7 abas em DOM falso, sem NaN/undefined", () => {
+test("renderiza as 8 abas em DOM falso, sem NaN/undefined", () => {
   for (const base of [null, "simulador"]) {
     const { elementos, navBtns } = renderizar(base);
     for (const tab of ["hoje", "alocacao", "cenarios", "performance",
-        "upside", "decisoes", "historico"]) {
+        "upside", "fernando", "decisoes", "historico"]) {
       const conteudo = elementos["tab-" + tab].innerHTML;
       assert.ok(conteudo.length > 100, tab + " renderizou");
       assert.ok(!/NaN|undefined/.test(conteudo),
@@ -382,6 +382,8 @@ test("renderiza as 7 abas em DOM falso, sem NaN/undefined", () => {
       .includes("meta do simulador"));
     assert.ok(elementos["tab-decisoes"].innerHTML
       .includes("meta oficial"));
+    assert.ok(elementos["tab-fernando"].innerHTML
+      .includes("não foi encontrada"), "sem aba Fernando: aviso claro");
     // Navegação troca a aba visível.
     navBtns[1].click();
     assert.strictEqual(elementos["tab-alocacao"].hidden, false);

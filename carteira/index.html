@@ -265,6 +265,7 @@
   <section id="tab-cenarios" aria-label="Cenários" hidden></section>
   <section id="tab-performance" aria-label="Performance" hidden></section>
   <section id="tab-upside" aria-label="Upside" hidden></section>
+  <section id="tab-fernando" aria-label="Crescimento × Fernando" hidden></section>
   <section id="tab-decisoes" aria-label="Decisões" hidden></section>
   <section id="tab-historico" aria-label="Histórico e IR" hidden></section>
 </main>
@@ -275,6 +276,7 @@
   <button type="button" data-tab="cenarios" aria-selected="false">Cenários</button>
   <button type="button" data-tab="performance" aria-selected="false" aria-label="Performance">Perf.</button>
   <button type="button" data-tab="upside" aria-selected="false">Upside</button>
+  <button type="button" data-tab="fernando" aria-selected="false" aria-label="Crescimento × Fernando">Fernando</button>
   <button type="button" data-tab="decisoes" aria-selected="false">Decisões</button>
   <button type="button" data-tab="historico" aria-selected="false" aria-label="Histórico e IR">Histórico</button>
 </nav>
@@ -284,9 +286,9 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261229-5"></script>
-<script src="js/modelo.js?v=20261229-5"></script>
-<script src="js/calculo.js?v=20261229-5"></script>
+<script src="js/contrato.js?v=20261229-6"></script>
+<script src="js/modelo.js?v=20261229-6"></script>
+<script src="js/calculo.js?v=20261229-6"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -300,8 +302,9 @@
     "Cota Crescimento", "Fluxos Crescimento"];
   /* Abas opcionais, lidas à parte: se faltarem ou mudarem de nome, a
    * seção correspondente some com aviso, sem derrubar o painel. */
-  var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:AZ400"];
-  var NOMES_OPC = ["Preço Alvo", "Cenários"];
+  var RANGES_OPC = ["'Preço Alvo'!A1:M200", "'Cenários'!A1:AZ400",
+    "'Fernando'!A1:D200"];
+  var NOMES_OPC = ["Preço Alvo", "Cenários", "Fernando"];
   var KEY = "carteira_token";
   var gate = document.getElementById("gate"), msg = document.getElementById("gate-msg"),
       btn = document.getElementById("gate-btn");
@@ -1866,6 +1869,163 @@
       });
   }
 
+
+  /* ---------- Crescimento x Fernando ---------- */
+  var FERNANDO_ORDEM = "desvioAbs";
+  function renderFernando() {
+    var el = $("tab-fernando");
+    var F = window.CarteiraCalculo.fernandoResumo(MODELO);
+    if (!F) {
+      el.innerHTML = '<div class="card"><h2>Crescimento × Fernando</h2>' +
+        '<p class="mut">A aba "Fernando" da planilha não foi encontrada ' +
+        "ou está sem a composição — a comparação com a carteira do " +
+        "Fernando Marx fica indisponível, sem número inventado. A " +
+        "consulta diária grava a composição nessa aba.</p></div>";
+      return;
+    }
+    var ordens = [
+      { id: "desvioAbs", label: "Desvio" },
+      { id: "pesoCaio", label: "Seu peso" },
+      { id: "pesoFernando", label: "Peso Fernando" },
+      { id: "ajusteAbs", label: "Ajuste R$" }
+    ];
+    function chaveOrdem(l) {
+      if (FERNANDO_ORDEM === "desvioAbs") return Math.abs(l.desvio);
+      if (FERNANDO_ORDEM === "ajusteAbs")
+        return l.ajusteRs == null ? null : Math.abs(l.ajusteRs);
+      return l[FERNANDO_ORDEM];
+    }
+    var linhas = F.linhas.slice().sort(function (a, b) {
+      var va = chaveOrdem(a), vb = chaveOrdem(b);
+      if (va == null && vb == null) return b.valor - a.valor;
+      if (va == null) return 1;
+      if (vb == null) return -1;
+      return vb - va;
+    });
+    function selo(l) {
+      if (l.notional) return '<br><small class="neg">notional de put ' +
+        "vendida — fora do ajuste e da sobreposição</small>";
+      if (l.caixaRef) return '<br><small class="mut">caixa dele ' +
+        "(referência)</small>";
+      if (l.temCaio && !l.temFernando)
+        return '<br><small class="mut">você tem, ele não tem</small>';
+      if (l.temFernando && !l.temCaio)
+        return '<br><small class="mut">ele tem, você não tem</small>';
+      return "";
+    }
+    var seg = '<div class="seg" role="group" ' +
+      'aria-label="Ordenar comparação">' + ordens.map(function (o) {
+        return '<button type="button" data-fernando-ordem="' + o.id +
+          '" aria-pressed="' + (o.id === FERNANDO_ORDEM ? "true" : "false") +
+          '">' + esc(o.label) + "</button>";
+      }).join("") + "</div>";
+    var tabela = linhas.map(function (l) {
+      return "<tr><td><b>" + esc(l.ativo) + "</b>" + selo(l) +
+        (l.observacao && !l.notional
+          ? '<br><small class="mut">' + esc(l.observacao) + "</small>" : "") +
+        "</td><td>" + (l.temCaio
+          ? "<b>" + num(l.pesoCaio, 1) + "%</b><br><small>" + money(l.valor) +
+            (l.lucro != null ? ' · <span class="' + cls(l.lucro) + '">' +
+              sMoney(l.lucro) + "</span>" : "") + "</small>"
+          : '<span class="mut">0% (não tem)</span>') +
+        "</td><td>" + (l.temFernando
+          ? "<b>" + num(l.pesoFernando, 1) + "%</b>" +
+            (l.precoMedioFernando
+              ? '<br><small class="mut">PM dele ' +
+                esc(l.precoMedioFernando) + "</small>" : "")
+          : '<span class="mut">0% (não tem)</span>') +
+        '</td><td class="' + cls(l.desvio) + '"><b>' + pct(l.desvio) +
+        "</b></td><td>" + (l.ajusteRs == null
+          ? '<span class="mut">—</span>'
+          : '<b class="' + cls(l.ajusteRs) + '">' + sMoney(l.ajusteRs) +
+            "</b><br><small>" +
+            (l.ajusteRs >= 0 ? "comprar p/ igualar" : "vender p/ igualar") +
+            "</small>") +
+        "</td><td>" + (l.precoMedio != null
+          ? num(l.precoMedio, 2) : '<span class="mut">—</span>') +
+        "</td></tr>";
+    }).join("");
+    var diverg = barrasDivergentes(linhas.map(function (l) {
+      return { nome: l.ativo, valor: l.desvio,
+        pop: popHtml(l.ativo, [
+          linhaPop("#4da167", "Seu peso no Crescimento",
+            num(l.pesoCaio, 1) + "%"),
+          linhaPop("#c08a3e", "Peso Fernando",
+            num(l.pesoFernando, 1) + "%"),
+          linhaPop("#8a94a6", "Desvio", pct(l.desvio) + " p.p."),
+          linhaPop("#3b82c4", "Ajuste p/ igualar",
+            l.ajusteRs == null ? "— (notional/referência)"
+              : '<span class="money">' + esc(brl(l.ajusteRs)) + "</span>")
+        ]) };
+    }), { formato: function (v) { return pct(v); } });
+    function listaSimples(itens, rotuloPeso, campo) {
+      if (!itens.length) return '<p class="mut">Nenhum.</p>';
+      return "<table><thead><tr><th>Ativo</th><th>" + rotuloPeso +
+        "</th></tr></thead><tbody>" + itens.slice()
+          .sort(function (a, b) { return b[campo] - a[campo]; })
+          .map(function (l) {
+            return "<tr><td><b>" + esc(l.ativo) + "</b>" + selo(l) +
+              "</td><td>" + num(l[campo], 1) + "%</td></tr>";
+          }).join("") + "</tbody></table>";
+    }
+    var rf = F.rendaFixa.length
+      ? '<div class="card"><h2>Renda fixa do Fernando (referência)</h2>' +
+        '<p class="mut">Só leitura da fonte, sem comparar com a sua ' +
+        "renda fixa. Soma " + num(F.somaRendaFixa, 1) + "%.</p>" +
+        "<table><thead><tr><th>Ativo</th><th>Taxa e prazo</th>" +
+        "<th>% alocado</th></tr></thead><tbody>" +
+        F.rendaFixa.map(function (a) {
+          return "<tr><td><b>" + esc(a.ativo) + "</b></td><td>" +
+            esc(a.detalhe) + "</td><td>" + num(a.peso, 1) +
+            "%</td></tr>";
+        }).join("") + "</tbody></table></div>"
+      : "";
+    el.innerHTML =
+      '<div class="card"><h2>Crescimento × Fernando</h2>' +
+      '<p class="mut">Seu Crescimento (posições abertas, objetivo ' +
+      "Crescimento) contra a carteira de ações do Fernando Marx, " +
+      "consultada diariamente na fonte e gravada na aba " +
+      '"Fernando" da planilha. Última consulta: <b>' +
+      esc(F.ultimaConsulta || "—") + "</b>. Os pesos dele somam " +
+      num(F.somaAcoes, 1) + "% na fonte — sem renormalizar.</p>" +
+      '<div class="hero money">' + esc(brl(F.patrimonioCrescimento)) +
+      "</div>" +
+      '<p class="sub">patrimônio Crescimento · ' + F.nCaio +
+      " ativos seus × " + F.nFernando + " dele · sobreposição de <b>" +
+      num(F.sobreposicaoPct, 1) + "%</b> do seu Crescimento em ativos " +
+      "que ele também tem (sem o notional de put e sem o caixa dele)</p>" +
+      "<p>Concentração top 3 / top 5 — você: <b>" +
+      num(F.concentracaoCaio.top3, 1) + "% / " +
+      num(F.concentracaoCaio.top5, 1) + "%</b> · Fernando: <b>" +
+      num(F.concentracaoFernando.top3, 1) + "% / " +
+      num(F.concentracaoFernando.top5, 1) +
+      "%</b> <span class='mut'>(a dele inclui o notional de put " +
+      "vendida, como consta na fonte)</span></p></div>" +
+      '<div class="card"><h2>Desvio por ativo (seu peso − Fernando)</h2>' +
+      diverg +
+      '<p class="mut">Toque numa barra para os números. Ajuste em R$ é ' +
+      "quanto comprar (+) ou vender (−) dentro do Crescimento para " +
+      "igualar o peso dele; notional de put e caixa dele ficam fora " +
+      "desse cálculo.</p></div>" +
+      '<div class="card"><h2>Comparação ativo a ativo</h2>' + seg +
+      "<table><thead><tr><th>Ativo</th><th>Seu peso</th>" +
+      "<th>Peso Fernando</th><th>Desvio</th><th>Ajuste p/ igualar</th>" +
+      "<th>Seu PM</th></tr></thead><tbody>" + tabela +
+      "</tbody></table></div>" +
+      '<div class="card"><h2>Você tem, ele não tem</h2>' +
+      listaSimples(F.soCaio, "Seu peso", "pesoCaio") + "</div>" +
+      '<div class="card"><h2>Ele tem, você não tem</h2>' +
+      listaSimples(F.soFernando, "Peso Fernando", "pesoFernando") +
+      "</div>" + rf;
+    ligarPops(el);
+    Array.prototype.forEach.call(
+      el.querySelectorAll("button[data-fernando-ordem]"), function (b) {
+        b.addEventListener("click", function () {
+          FERNANDO_ORDEM = b.dataset.fernandoOrdem; renderFernando();
+        });
+      });
+  }
+
   function renderHistorico() {
     var pva = D.patrimonio_vs_aportes || [];
     var ultimoPva = pva[pva.length - 1];
@@ -1908,7 +2068,7 @@
 
   function renderTudo() {
     $("asof").textContent = "Atualizado em " + D.asof;
-    renderHoje(); renderAlocacao(); renderCenarios(); renderPerformance(); renderUpside(); renderDecisoes(); renderHistorico();
+    renderHoje(); renderAlocacao(); renderCenarios(); renderPerformance(); renderUpside(); renderFernando(); renderDecisoes(); renderHistorico();
     $("app").hidden = false; $("nav").hidden = false; gate.style.display = "none";
     setTimeout(function () {
       var ev = document.createEvent("Event"); ev.initEvent("resize", true, false);
@@ -1986,23 +2146,20 @@
     }).then(function (js) {
       var abas = {};
       js.valueRanges.forEach(function (vr, i) { abas[NOMES[i]] = vr.values || [[]]; });
-      var uOpc = "https://sheets.googleapis.com/v4/spreadsheets/" +
-        SPREADSHEET_ID +
-        "/values:batchGet?valueRenderOption=UNFORMATTED_VALUE" +
-        "&dateTimeRenderOption=SERIAL_NUMBER" +
-        RANGES_OPC.map(function (r) {
-          return "&ranges=" + encodeURIComponent(r);
-        }).join("");
-      return fetch(uOpc, { headers: { Authorization: "Bearer " + token } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .catch(function () { return null; })
-        .then(function (jsOpc) {
-          if (jsOpc && jsOpc.valueRanges)
-            jsOpc.valueRanges.forEach(function (vr, i) {
-              abas[NOMES_OPC[i]] = vr.values || [[]];
-            });
-          processar(abas);
-        });
+      /* Cada aba opcional é buscada separadamente: uma ausente não
+       * derruba as outras seções. */
+      return Promise.all(RANGES_OPC.map(function (r, i) {
+        var uOpc = "https://sheets.googleapis.com/v4/spreadsheets/" +
+          SPREADSHEET_ID + "/values/" + encodeURIComponent(r) +
+          "?valueRenderOption=UNFORMATTED_VALUE" +
+          "&dateTimeRenderOption=SERIAL_NUMBER";
+        return fetch(uOpc, { headers: { Authorization: "Bearer " + token } })
+          .then(function (resp) { return resp.ok ? resp.json() : null; })
+          .catch(function () { return null; })
+          .then(function (jsOpc) {
+            if (jsOpc && jsOpc.values) abas[NOMES_OPC[i]] = jsOpc.values;
+          });
+      })).then(function () { processar(abas); });
     }).catch(function (e) { erro(e.message || String(e)); });
   }
   var tc = null;

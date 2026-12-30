@@ -200,3 +200,33 @@ rótulos de bloco ("Premissas", "Classe", "Patrimônio final",
 "Retorno real") e o layout interno de cada bloco; renomear rótulo
 faz a seção de Cenários sumir com aviso e a Alocação cair para a
 meta oficial, sem derrubar o painel.
+
+## Aba Crescimento × Fernando (29/12/2026)
+
+Oitava aba, a pedido do Caio: acompanhar a alocação de Crescimento
+comparando com a carteira recomendada do Fernando Marx
+(Economatica/TradersClub), que varia. A fonte é uma planilha
+SharePoint externa; como o painel é estático e só lê a planilha do
+Caio, uma consulta diária agendada (manhã, America/Sao_Paulo) lê a
+aba "Fernando Marx" na fonte e grava a composição na aba
+**"Fernando"** da planilha dele — metadados (fonte, última
+consulta, somas), tabelas atuais de ações e renda fixa e histórico
+de consultas com o resumo das mudanças. Escrita restrita a essa
+aba; falha de acesso mantém a última composição e avisa o Caio,
+que só é avisado quando a composição muda ou a consulta falha.
+
+O painel lê a aba "Fernando" somente-leitura e tolerante a falha
+(cada aba opcional agora é buscada separadamente: uma ausente não
+derruba as outras seções). Comparação: posições de Crescimento
+(abertas, objetivo Crescimento, consolidadas) com peso dentro do
+Crescimento × peso na carteira de ações dele, desvio em p.p.,
+ajuste em R$ para igualar o peso dele, sobreposição, concentração
+top 3/5 dos dois lados, blocos "você tem, ele não tem" / "ele tem,
+você não tem" e a renda fixa dele como referência somente-leitura.
+Pesos dele sem renormalizar (a soma da fonte é declarada). O
+KLBN11 dele é notional de put vendida: rotulado e fora do ajuste
+em R$ e da sobreposição; caixa dele é linha de referência. Parser
+por rótulos em `normalizarFernando` (`js/modelo.js`), cálculo puro
+`fernandoResumo` (`js/calculo.js`), testes em
+`tests/carteira-fernando.test.js`. Barra com 8 itens; `?v=` subiu
+para `20261229-6` nos dois index. Nenhum número existente mudou.
