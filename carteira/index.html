@@ -16,7 +16,14 @@
    * Limpeza 30/12/2026: textos explicativos saem da superfície e
    * vão para popover (i) em vidro (Liquid Glass) com spring de
    * entrada (Motion/Bézier), microinteração no botão (Magic UI/
-   * Animate UI) e hierarquia tipográfica limpa (BoardUI). */
+   * Animate UI) e hierarquia tipográfica limpa (BoardUI).
+   * Auditoria completa 30/12/2026 ("todos os conceitos"): transição
+   * direcional entre abas e FLIP ao ordenar/filtrar (Motion), vidro
+   * no cabeçalho (Liquid Glass), sparkline em KPI e cabeçalho de
+   * tabela fixo (BoardUI), estado vazio discreto (React Bits),
+   * arrastar cards da Hoje (dnd kit) e durações calibradas ~iOS
+   * (60fps.design). Fundo animado e glow chamativo ficam fora:
+   * ruído competindo com número financeiro. */
   :root{--bg:#f4f3ef;--card:#fff;--card2:#faf9f6;--ink:#171713;--mut:#6d6a61;
     --line:#e4e1d8;--good:#2f7d4f;--bad:#b23a2e;--acc:#171713;
     --s-carteira:#3b82c4;--s-cdi:#8a94a6;--s-ibov:#c08a3e;--s-ipca:#9b7ec8;
@@ -39,11 +46,15 @@
   h1{font-size:15px;font-weight:600;color:var(--mut);margin:0 0 4px}
   h3{font-size:14px;margin:18px 0 8px}
   .hero{font-size:42px;font-weight:750;letter-spacing:-.025em;
-    font-variant-numeric:tabular-nums;line-height:1.05}
+    font-variant-numeric:tabular-nums;line-height:1.05;
+    background:linear-gradient(92deg,var(--ink) 55%,
+      color-mix(in srgb,var(--s-carteira) 72%,var(--ink)));
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent}
   .sub{color:var(--mut);margin:4px 0 18px;font-variant-numeric:tabular-nums}
   .card{background:linear-gradient(180deg,var(--card),var(--card2));
     border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);
-    padding:18px;margin:0 0 var(--sp);animation:in .6s var(--spring) both}
+    padding:18px;margin:0 0 var(--sp);animation:in .45s var(--spring) both}
   .card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}
   .card:nth-child(4){animation-delay:.15s}.card:nth-child(5){animation-delay:.2s}
   @keyframes in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
@@ -62,7 +73,7 @@
     text-transform:uppercase;letter-spacing:.06em;line-height:1.35}
   /* transitions.dev number pop-in: KPI entra com pop sutil escalonado.
    * Hero e KPIs que rolam (NumberFlow) ficam fora para não empilhar. */
-  .kpi b:not(#kpi-cresc-ret){animation:pop-in .45s var(--spring) both}
+  .kpi b:not(#kpi-cresc-ret){animation:pop-in .32s var(--spring) both}
   .grid .kpi:nth-child(2) b{animation-delay:.05s}
   .grid .kpi:nth-child(3) b{animation-delay:.1s}
   .grid .kpi:nth-child(4) b{animation-delay:.15s}
@@ -74,8 +85,13 @@
   th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}
   th:first-child,td:first-child{text-align:left}
   tbody tr{transition:background .15s}
+  thead th{position:sticky;top:0;background:var(--card);z-index:2;
+    box-shadow:0 1px 0 var(--line)}
   tr[data-ativo]{cursor:pointer}
+  tr[data-ativo]:hover{background:var(--card2)}
   tr[data-ativo]:active{background:var(--card2)}
+  tr[data-ativo] td:first-child{transition:transform .25s var(--spring)}
+  tr[data-ativo]:active td:first-child{transform:translateX(3px)}
   .bar{height:9px;background:var(--line);border-radius:99px;position:relative;
     margin:6px 0 12px;overflow:visible}
   .bar i{position:absolute;inset:0 auto 0 0;border-radius:99px;
@@ -86,7 +102,7 @@
     border-radius:1px}
   .alerta{border-left:4px solid var(--bad);padding:8px 12px;margin:8px 0;
     background:color-mix(in srgb,var(--bad) 8%,var(--card));border-radius:8px;
-    animation:alerta-in .5s var(--spring) both}
+    animation:alerta-in .35s var(--spring) both}
   .alerta:nth-of-type(2){animation-delay:.07s}
   .alerta:nth-of-type(3){animation-delay:.14s}
   .alerta:nth-of-type(n+4){animation-delay:.21s}
@@ -108,7 +124,7 @@
       inset 0 1px 0 rgb(255 255 255/.28);z-index:50}
   @supports not ((backdrop-filter:blur(1px)) or
       (-webkit-backdrop-filter:blur(1px))){
-    nav,#pop,#info-pop,#toast,.seg,dialog,.olho{background:var(--card)}}
+    nav,#pop,#info-pop,#toast,.seg,dialog,.olho,.topo{background:var(--card)}}
   nav .nav-ind{position:absolute;top:6px;bottom:6px;left:6px;border-radius:99px;
     background:var(--acc);transition:transform .45s var(--spring);z-index:0}
   nav::-webkit-scrollbar{display:none}
@@ -123,7 +139,14 @@
   nav button:active{transform:scale(.94)}
   section[hidden]{display:none}
   section{animation:in .45s var(--ease) both}
-  .topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .topo{display:flex;justify-content:space-between;align-items:center;gap:12px;
+    position:sticky;top:10px;z-index:40;padding:10px 14px;margin:0 0 14px;
+    border-radius:18px;border:1px solid color-mix(in srgb,var(--line) 55%,#fff 22%);
+    background:color-mix(in srgb,var(--card) 82%,transparent);
+    -webkit-backdrop-filter:blur(18px) saturate(1.6);
+    backdrop-filter:blur(18px) saturate(1.6);
+    box-shadow:0 10px 28px rgb(0 0 0/.16),inset 0 1px 0 rgb(255 255 255/.28)}
+  .topo .sub{margin:0}
   .olho{border:1px solid var(--line);background:var(--glass);color:var(--ink);
     -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
     border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer;
@@ -151,7 +174,7 @@
     backdrop-filter:blur(22px) saturate(1.6);
     max-width:min(560px,100vw);width:100%;padding:22px;
     margin:auto auto 0;box-shadow:0 -12px 40px rgb(0 0 0/.3)}
-  dialog[open]{animation:sheet .45s var(--spring) both}
+  dialog[open]{animation:sheet .38s var(--spring) both}
   @keyframes sheet{from{transform:translateY(48px);opacity:.4}
     to{transform:none;opacity:1}}
   dialog::backdrop{background:rgb(0 0 0/.45);
@@ -254,7 +277,7 @@
     color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));
     border-radius:99px;padding:2px 9px;font-size:12px;font-weight:650;
     line-height:1.35;vertical-align:1px;
-    animation:pop-in .45s var(--spring) both}
+    animation:pop-in .32s var(--spring) both}
   .aloc-item{padding:10px 0 2px;border-bottom:1px solid var(--line)}
   .aloc-item:last-child{border-bottom:0}
   .aloc-cab{display:flex;justify-content:space-between;gap:8px 14px;
@@ -332,9 +355,41 @@
     color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
   #info-pop p{margin:0 0 8px}
   #info-pop p:last-child{margin-bottom:0}
+  .seg button[aria-pressed="true"]{animation:pop-in .28s var(--spring)}
+  /* Estado vazio discreto (React Bits pontual): reticências suaves,
+   * sem fundo animado nem texto chamativo. */
+  .vazio{color:var(--mut);text-align:center;padding:18px 10px;margin:0}
+  .vazio::after{content:"";animation:reticencias 1.6s steps(4) infinite}
+  @keyframes reticencias{0%{content:""}25%{content:"."}
+    50%{content:".."}75%{content:"..."}}
+  /* BoardUI: sparkline embutida no KPI */
+  .kpi .spark{width:100%;height:26px;margin-top:2px}
+  .kpi .spark polyline{fill:none;stroke:var(--s-carteira);stroke-width:2;
+    stroke-linejoin:round;stroke-linecap:round}
+  /* Motion: troca de aba desliza na direção da ordem da barra */
+  section.entra-dir{animation:entra-dir .3s var(--spring) both}
+  section.entra-esq{animation:entra-esq .3s var(--spring) both}
+  @keyframes entra-dir{from{opacity:0;transform:translateX(22px)}
+    to{opacity:1;transform:none}}
+  @keyframes entra-esq{from{opacity:0;transform:translateX(-22px)}
+    to{opacity:1;transform:none}}
+  /* dnd kit em vanilla: alça para arrastar cards da Hoje */
+  .card{position:relative}
+  .arrasta{position:absolute;top:10px;right:10px;width:36px;height:36px;
+    border:0;border-radius:99px;background:transparent;color:var(--mut);
+    font-size:17px;line-height:1;cursor:grab;touch-action:none;
+    display:inline-flex;align-items:center;justify-content:center;
+    transition:transform .3s var(--spring),background .2s,color .2s}
+  .arrasta:hover{background:var(--card2);color:var(--ink)}
+  .arrasta:active{cursor:grabbing;transform:scale(.92)}
+  .card.arrastando{opacity:.92;z-index:5;box-shadow:0 18px 44px rgb(0 0 0/.3);
+    transition:none}
+  .card.assentando{transition:transform .32s var(--spring)}
   @media (prefers-reduced-motion:reduce){
-    .card,section,dialog[open],.kpi b,.alerta,.selo,#simulacao,
-    .trocando .troca,dialog::backdrop{animation:none}
+    .card,section,section.entra-dir,section.entra-esq,dialog[open],
+    .kpi b,.alerta,.selo,#simulacao,.seg button[aria-pressed="true"],
+    .vazio::after,.trocando .troca,dialog::backdrop{animation:none}
+    .card.assentando,tr[data-ativo] td:first-child,.arrasta{transition:none}
     nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#info-pop,
     .info-btn,#toast,.bar i,
     .diverg .fill,.conc .fill,.donut-leg div,.donut-wrap circle[data-pop],
@@ -564,22 +619,22 @@
       '<p class="sub">Dia <b class="' + cls(K.resultado_dia) + '">' + sMoney(K.resultado_dia) +
       "</b> · cota R$ " + num(K.cota, 2) + " · ano " + pct(K.rent_2026) +
       " contra CDI " + pct(K.cdi_2026) + " e Ibov " + pct(K.ibov_2026) + "</p>" +
-      (spark ? '<div class="card"><h2>Patrimônio x aportado' +
+      (spark ? '<div class="card" data-card="spark"><h2>Patrimônio x aportado' +
         infoBtn("Patrimônio x aportado",
           "<p>Toque num ponto do gráfico para ver os valores do mês.</p>") +
         "</h2>" + spark + "</div>" : "") +
-      (donutHtml ? '<div class="card"><h2>Alocação por classe — meta oficial' +
+      (donutHtml ? '<div class="card" data-card="donut"><h2>Alocação por classe — meta oficial' +
         infoBtn("Alocação por classe",
           "<p>Desvio contra a <b>meta oficial</b> (Referência " +
           "Portfólio). Na aba Alocação dá para trocar a base para a " +
           "meta do simulador.</p>") +
         "</h2>" + donutHtml + "</div>" : "") +
-      '<div class="card"><h2>Desde sua última visita</h2>' + ultimaVisita() + "</div>" +
-      '<div class="card"><h2>Alertas</h2>' +
+      '<div class="card" data-card="visita"><h2>Desde sua última visita</h2>' + ultimaVisita() + "</div>" +
+      '<div class="card" data-card="alertas"><h2>Alertas</h2>' +
       (al.length ? al.map(function (a) {
         return '<div class="alerta">' + esc(a) + "</div>";
       }).join("") : '<p class="ok">Tudo dentro da meta oficial.</p>') + "</div>" +
-      '<div class="card"><h2>Próxima decisão' +
+      '<div class="card" data-card="decisao"><h2>Próxima decisão' +
       infoBtn("Próxima decisão",
         "<p>Alertas e próxima decisão usam a <b>meta oficial</b>. " +
         "Simulador de aporte (também pela meta oficial) na aba " +
@@ -593,8 +648,9 @@
         money(Math.abs(maiorDesvio.ajuste_rs)) + "</b>." : "Sem desvio relevante.") +
       '</p><p><button class="btn" type="button" data-ir="alocacao">Ver alocação</button> ' +
       '<button class="btn" type="button" data-ir="cenarios">Ver cenários</button></p></div>' +
-      '<div class="card"><h2>Resumo</h2><div class="grid">' +
-      '<div class="kpi"><b class="' + cls(K.lucro_consolidado) + '">' + sMoney(K.lucro_consolidado) + "</b><span>Lucro consolidado</span></div>" +
+      '<div class="card" data-card="resumo"><h2>Resumo</h2><div class="grid">' +
+      '<div class="kpi"><b class="' + cls(K.lucro_consolidado) + '">' + sMoney(K.lucro_consolidado) + "</b><span>Lucro consolidado</span>" +
+      sparkline(pva.map(function (d) { return d.patrimonio; })) + "</div>" +
       '<div class="kpi"><b>' + money(K.aportes) + "</b><span>Total aportado</span></div>" +
       '<div class="kpi"><b class="neg">' + pct(K.max_drawdown) + "</b><span>Maior queda da cota</span></div>" +
       (ultimoMes ? '<div class="kpi"><b class="' + cls(ultimoMes.carteira) + '">' +
@@ -605,6 +661,102 @@
       return esc(brl(v));
     });
     ligarPops($("tab-hoje"));
+    ligarArrastoHoje();
+  }
+
+  /* dnd kit em vanilla: arrastar os cards da Hoje pela alça (toque ou
+   * mouse), ordem persistida no aparelho; setas do teclado na alça
+   * movem o card para cima/baixo (alternativa acessível). */
+  function ligarArrastoHoje() {
+    var sec = $("tab-hoje");
+    if (!sec || !sec.querySelectorAll) return;
+    var cards = Array.prototype.slice.call(
+      sec.querySelectorAll(".card[data-card]"));
+    if (cards.length < 2) return;
+    try {
+      var ordem = JSON.parse(
+        localStorage.getItem("carteira-hoje-ordem") || "null");
+      if (ordem && ordem.length) {
+        ordem.forEach(function (id) {
+          var c = cards.filter(function (x) {
+            return x.getAttribute("data-card") === id;
+          })[0];
+          if (c && sec.appendChild) sec.appendChild(c);
+        });
+        cards = Array.prototype.slice.call(
+          sec.querySelectorAll(".card[data-card]"));
+      }
+    } catch (e) {}
+    function salvar() {
+      try {
+        localStorage.setItem("carteira-hoje-ordem", JSON.stringify(
+          Array.prototype.map.call(
+            sec.querySelectorAll(".card[data-card]"),
+            function (c) { return c.getAttribute("data-card"); })));
+      } catch (e) {}
+    }
+    cards.forEach(function (card) {
+      if (!document.createElement || !card.appendChild) return;
+      var alca = document.createElement("button");
+      alca.type = "button"; alca.className = "arrasta";
+      alca.textContent = "⠿";
+      alca.setAttribute("aria-label",
+        "Arrastar para reordenar (ou use as setas do teclado)");
+      card.appendChild(alca);
+      alca.addEventListener("keydown", function (e) {
+        var irmao = e.key === "ArrowUp" ? card.previousElementSibling
+          : e.key === "ArrowDown" ? card.nextElementSibling : null;
+        if (!irmao || !irmao.getAttribute ||
+            !irmao.getAttribute("data-card")) return;
+        e.preventDefault();
+        if (e.key === "ArrowUp") sec.insertBefore(card, irmao);
+        else sec.insertBefore(irmao, card);
+        salvar(); alca.focus();
+        mostrarToast("Ordem da Hoje salva neste aparelho");
+      });
+      alca.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        var y0 = e.clientY, dy = 0;
+        card.classList.add("arrastando");
+        if (alca.setPointerCapture) {
+          try { alca.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        function mover(ev) {
+          dy = ev.clientY - y0;
+          card.style.transform = "translateY(" + dy + "px)";
+          var irmaos = Array.prototype.slice.call(
+            sec.querySelectorAll(".card[data-card]"));
+          var i = irmaos.indexOf(card);
+          var alvo = dy > 0 ? irmaos[i + 1] : irmaos[i - 1];
+          if (!alvo || !alvo.getBoundingClientRect) return;
+          var r = alvo.getBoundingClientRect();
+          var meio = r.top + r.height / 2;
+          if ((dy > 0 && ev.clientY > meio) ||
+              (dy < 0 && ev.clientY < meio)) {
+            if (dy > 0) sec.insertBefore(alvo, card);
+            else sec.insertBefore(card, alvo);
+            y0 = ev.clientY; dy = 0;
+            card.style.transform = "";
+          }
+        }
+        function soltar() {
+          alca.removeEventListener("pointermove", mover);
+          alca.removeEventListener("pointerup", soltar);
+          alca.removeEventListener("pointercancel", soltar);
+          card.classList.remove("arrastando");
+          card.classList.add("assentando");
+          card.style.transform = "";
+          setTimeout(function () {
+            card.classList.remove("assentando");
+          }, REDUZ ? 0 : 340);
+          salvar();
+          mostrarToast("Ordem da Hoje salva neste aparelho");
+        }
+        alca.addEventListener("pointermove", mover);
+        alca.addEventListener("pointerup", soltar);
+        alca.addEventListener("pointercancel", soltar);
+      });
+    });
   }
 
   function concentracaoBarras() {
@@ -724,11 +876,11 @@
       '<p class="mut">Meta do simulador · simulação, não previsão</p>' +
       segH +
       '<div class="grid">' +
-      '<div class="kpi"><b class="pos">' +
+      '<div class="kpi"><b class="pos" id="cen-melhor">' +
       pct(S.melhor.retornoRealAtual, 1) + " a.a.</b><span>Melhor cenário (" +
       esc(S.melhor.nome) + ") · retorno real da carteira atual em " +
       CEN_HORIZONTE + " meses</span></div>" +
-      '<div class="kpi"><b class="neg">' +
+      '<div class="kpi"><b class="neg" id="cen-pior">' +
       pct(S.pior.retornoRealAtual, 1) + " a.a.</b><span>Pior cenário (" +
       esc(S.pior.nome) + ")</span></div>" +
       '<div class="kpi"><b>' + num(S.dispersaoPp, 1) +
@@ -1136,7 +1288,8 @@
           BASE_META = b.dataset.baseMeta;
           try { localStorage.setItem("carteira-base-meta", BASE_META); }
           catch (e) {}
-          esconderPop(); renderAlocacao();
+          esconderPop();
+          comFlip("tab-alocacao", renderAlocacao);
           mostrarToast(BASE_META === "simulador"
             ? "Sinais pela meta do simulador"
             : "Sinais pela meta oficial");
@@ -1147,7 +1300,7 @@
       function (b) {
         b.addEventListener("click", function () {
           RISCO_JANELA = b.dataset.riscoJanela;
-          esconderPop(); renderAlocacao();
+          esconderPop(); comFlip("tab-alocacao", renderAlocacao);
         });
       });
     Array.prototype.forEach.call(
@@ -1162,6 +1315,20 @@
 
   function renderCenarios() {
     $("tab-cenarios").innerHTML = cenariosHtml();
+    var S = window.CarteiraCalculo.cenariosResumo(
+      MODELO.cenarios, CEN_HORIZONTE);
+    if (S) {
+      [["cen-melhor", S.melhor.retornoRealAtual, "__cenMelhor"],
+       ["cen-pior", S.pior.retornoRealAtual, "__cenPior"]].forEach(
+        function (t) {
+          var el = $(t[0]); if (!el) return;
+          el.setAttribute("data-v", window[t[2]] || 0);
+          animarNumero(el, t[1], function (v) {
+            return pct(v, 1) + " a.a.";
+          });
+          window[t[2]] = t[1];
+        });
+    }
     Array.prototype.forEach.call(
       document.querySelectorAll("button[data-cen-horizonte]"),
       function (b) {
@@ -1402,6 +1569,58 @@
       if (k < 1) requestAnimationFrame(passo);
     }
     requestAnimationFrame(passo);
+  }
+  /* Motion layout (FLIP em vanilla): ao ordenar/filtrar, a linha
+   * desliza da posição antiga para a nova em vez de pular. Só
+   * transform; com reduced-motion ou sem layout, troca seca. */
+  function comFlip(idSecao, fn) {
+    var sec = $(idSecao);
+    if (REDUZ || !sec || !sec.querySelectorAll ||
+        !window.requestAnimationFrame) { fn(); return; }
+    function chave(el) {
+      return el.getAttribute("data-ativo") ||
+        (el.textContent || "").trim().slice(0, 40);
+    }
+    function posicoes() {
+      var mapa = {};
+      Array.prototype.forEach.call(
+        sec.querySelectorAll("tbody tr,.aloc-item,.diverg .linha"),
+        function (el) {
+          if (el.getBoundingClientRect)
+            mapa[chave(el)] = el.getBoundingClientRect().top;
+        });
+      return mapa;
+    }
+    var antes = posicoes();
+    fn();
+    Array.prototype.forEach.call(
+      sec.querySelectorAll("tbody tr,.aloc-item,.diverg .linha"),
+      function (el) {
+        if (!el.getBoundingClientRect || !el.style) return;
+        var dy = (antes[chave(el)] != null)
+          ? antes[chave(el)] - el.getBoundingClientRect().top : 0;
+        if (Math.abs(dy) < 3) return;
+        el.style.transform = "translateY(" + dy + "px)";
+        el.style.transition = "none";
+        requestAnimationFrame(function () {
+          el.style.transition = "transform .34s cubic-bezier(.22,1.25,.36,1)";
+          el.style.transform = "";
+          setTimeout(function () { el.style.transition = ""; }, 380);
+        });
+      });
+  }
+  /* BoardUI: sparkline mínima para KPI (sem eixos, só a forma). */
+  function sparkline(valores) {
+    var vs = (valores || []).filter(function (v) { return v != null; });
+    if (vs.length < 2) return "";
+    var min = Math.min.apply(null, vs), max = Math.max.apply(null, vs);
+    var pts = vs.map(function (v, i) {
+      return (i * 100 / (vs.length - 1)).toFixed(1) + "," +
+        (24 - (v - min) / ((max - min) || 1) * 20).toFixed(1);
+    }).join(" ");
+    return '<svg class="spark money" viewBox="0 0 100 26" ' +
+      'preserveAspectRatio="none" aria-hidden="true"><polyline points="' +
+      pts + '"/></svg>';
   }
   function compacto(v) {
     var a = Math.abs(v);
@@ -1711,7 +1930,7 @@
     var el = $("tab-performance");
     if (!P) {
       el.innerHTML = '<div class="card"><h2>Performance</h2>' +
-        '<p class="mut">Sem série mensal de rentabilidade para mostrar.</p></div>';
+        '<p class="vazio">Sem série mensal de rentabilidade para mostrar</p></div>';
       return;
     }
     PERF_PERIODO = P.selecionado.id;
@@ -1784,7 +2003,7 @@
         cls(C.fluxos.liquido) + "'>" + sMoney(C.fluxos.liquido) + "</b></p>" +
         (fluxosLista ? "<table><thead><tr><th>Data</th><th>Tipo</th>" +
           "<th>Valor</th></tr></thead><tbody>" + fluxosLista +
-          "</tbody></table>" : '<p class="mut">Sem aportes/resgates no período.</p>') +
+          "</tbody></table>" : '<p class="vazio">Sem aportes/resgates no período</p>') +
         "</div>";
     } else {
       crescHtml = '<div class="card cresc"><h2>Crescimento — performance própria</h2>' +
@@ -1959,7 +2178,7 @@
     var el = $("tab-upside");
     if (!U.posicoes.length) {
       el.innerHTML = '<div class="card"><h2>Upside</h2>' +
-        '<p class="mut">Sem posições abertas fora do caixa.</p></div>';
+        '<p class="vazio">Sem posições abertas fora do caixa</p></div>';
       return;
     }
     var ordens = [
@@ -2301,13 +2520,15 @@
     Array.prototype.forEach.call(
       el.querySelectorAll("button[data-upside-ordem]"), function (b) {
         b.addEventListener("click", function () {
-          UPSIDE_ORDEM = b.dataset.upsideOrdem; renderUpside();
+          UPSIDE_ORDEM = b.dataset.upsideOrdem;
+          comFlip("tab-upside", renderUpside);
         });
       });
     Array.prototype.forEach.call(
       el.querySelectorAll("button[data-upside-filtro]"), function (b) {
         b.addEventListener("click", function () {
-          UPSIDE_FILTRO = b.dataset.upsideFiltro; renderUpside();
+          UPSIDE_FILTRO = b.dataset.upsideFiltro;
+          comFlip("tab-upside", renderUpside);
         });
       });
     Array.prototype.forEach.call(
@@ -2452,7 +2673,7 @@
       '<p class="mut">Última consulta: <b>' +
       esc(F.ultimaConsulta || "—") + "</b> · pesos dele somam " +
       num(F.somaAcoes, 1) + "% na fonte, sem renormalizar</p>" +
-      '<div class="hero money">' + esc(brl(F.patrimonioCrescimento)) +
+      '<div class="hero money" id="fernando-hero">' + esc(brl(F.patrimonioCrescimento)) +
       "</div>" +
       '<p class="sub">patrimônio Crescimento · ' + F.nCaio +
       " ativos seus × " + F.nFernando + " dele · sobreposição de <b>" +
@@ -2482,10 +2703,13 @@
       listaSimples(F.soFernando, "Peso Fernando", "pesoFernando") +
       "</div>" + rf;
     ligarPops(el);
+    animarNumero($("fernando-hero"), F.patrimonioCrescimento,
+      function (v) { return esc(brl(v)); });
     Array.prototype.forEach.call(
       el.querySelectorAll("button[data-fernando-ordem]"), function (b) {
         b.addEventListener("click", function () {
-          FERNANDO_ORDEM = b.dataset.fernandoOrdem; renderFernando();
+          FERNANDO_ORDEM = b.dataset.fernandoOrdem;
+          comFlip("tab-fernando", renderFernando);
         });
       });
   }
@@ -2679,11 +2903,22 @@
   navBtns.forEach(function (b) {
     b.addEventListener("click", function () {
       esconderPop(); esconderInfo();
+      var atual = navBtns.findIndex(function (x) {
+        return x.getAttribute("aria-selected") === "true";
+      });
+      var destino = navBtns.indexOf(b);
       navBtns.forEach(function (x) {
         x.setAttribute("aria-selected", x === b ? "true" : "false");
       });
       navBtns.forEach(function (x) {
-        $("tab-" + x.dataset.tab).hidden = x !== b;
+        var sec = $("tab-" + x.dataset.tab);
+        sec.hidden = x !== b;
+        if (x === b && sec.classList) {
+          sec.classList.remove("entra-dir", "entra-esq");
+          void sec.offsetWidth;
+          if (!REDUZ && atual >= 0 && atual !== destino)
+            sec.classList.add(destino > atual ? "entra-dir" : "entra-esq");
+        }
       });
       moverIndicador();
       window.scrollTo({ top: 0, behavior: REDUZ ? "auto" : "smooth" });

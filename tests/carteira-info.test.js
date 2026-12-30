@@ -34,7 +34,7 @@ test("popover (i): vidro, spring, microinteração, fallback", () => {
   assert.ok(html.includes('.info-btn[aria-expanded="true"]'),
     "estado aberto visível");
   assert.ok(html.includes(
-    "nav,#pop,#info-pop,#toast,.seg,dialog,.olho{background:var(--card)}"),
+    "nav,#pop,#info-pop,#toast,.seg,dialog,.olho,.topo{background:var(--card)}"),
     "fallback sólido sem blur");
   const bloco = html.match(
     /@media \(prefers-reduced-motion:reduce\)\{[\s\S]*?\n  \}/)[0];
