@@ -9,7 +9,10 @@
   /* Sistema visual (revisão 29/12/2026): tokens, paleta fixa por série e
    * conceitos das referências de UI reimplementados em vanilla —
    * Liquid Glass (barra/pop-up/sheet), Motion+Bézier (spring), NumberFlow
-   * (números que rolam), Magic UI/Animate UI (microinterações). */
+   * (números que rolam), Magic UI/Animate UI (microinterações).
+   * Pacote 30/12/2026 (post @neropursue): transitions.dev (pop-in de
+   * número, badge de alerta, text-states swap, card resize) e padrões
+   * BoardUI/Bencho (hierarquia de KPI, toast, donut) em vanilla. */
   :root{--bg:#f4f3ef;--card:#fff;--card2:#faf9f6;--ink:#171713;--mut:#6d6a61;
     --line:#e4e1d8;--good:#2f7d4f;--bad:#b23a2e;--acc:#171713;
     --s-carteira:#3b82c4;--s-cdi:#8a94a6;--s-ibov:#c08a3e;--s-ipca:#9b7ec8;
@@ -47,10 +50,21 @@
   .card.cresc h2::before{background:var(--s-cresc)}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
   .kpi{background:var(--card2);border:1px solid var(--line);
-    border-radius:var(--r-kpi);padding:12px}
-  .kpi b{display:block;font-size:21px;font-variant-numeric:tabular-nums;
-    letter-spacing:-.01em}
-  .kpi span{color:var(--mut);font-size:13px}
+    border-radius:var(--r-kpi);padding:12px;display:flex;
+    flex-direction:column;gap:3px}
+  .kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums;
+    letter-spacing:-.01em;line-height:1.15}
+  .kpi span{order:-1;color:var(--mut);font-size:11px;font-weight:650;
+    text-transform:uppercase;letter-spacing:.06em;line-height:1.35}
+  /* transitions.dev number pop-in: KPI entra com pop sutil escalonado.
+   * Hero e KPIs que rolam (NumberFlow) ficam fora para não empilhar. */
+  .kpi b:not(#kpi-cresc-ret){animation:pop-in .45s var(--spring) both}
+  .grid .kpi:nth-child(2) b{animation-delay:.05s}
+  .grid .kpi:nth-child(3) b{animation-delay:.1s}
+  .grid .kpi:nth-child(4) b{animation-delay:.15s}
+  .grid .kpi:nth-child(n+5) b{animation-delay:.2s}
+  @keyframes pop-in{from{opacity:0;transform:translateY(7px) scale(.96)}
+    to{opacity:1;transform:none}}
   .pos{color:var(--good)} .neg{color:var(--bad)}
   table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
   th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}
@@ -67,7 +81,13 @@
   .bar em{position:absolute;top:-3px;width:2px;height:15px;background:var(--bad);
     border-radius:1px}
   .alerta{border-left:4px solid var(--bad);padding:8px 12px;margin:8px 0;
-    background:color-mix(in srgb,var(--bad) 8%,var(--card));border-radius:8px}
+    background:color-mix(in srgb,var(--bad) 8%,var(--card));border-radius:8px;
+    animation:alerta-in .5s var(--spring) both}
+  .alerta:nth-of-type(2){animation-delay:.07s}
+  .alerta:nth-of-type(3){animation-delay:.14s}
+  .alerta:nth-of-type(n+4){animation-delay:.21s}
+  @keyframes alerta-in{from{opacity:0;transform:translateX(-10px)}
+    to{opacity:1;transform:none}}
   .ok{color:var(--good)} .mut{color:var(--mut)}
   /* Barra de abas: vidro bem opaco (88%) com blur — conteúdo rolando
    * atrás não pode competir com os rótulos. Sem backdrop-filter, o
@@ -84,7 +104,7 @@
       inset 0 1px 0 rgb(255 255 255/.28);z-index:50}
   @supports not ((backdrop-filter:blur(1px)) or
       (-webkit-backdrop-filter:blur(1px))){
-    nav,#pop,.seg,dialog,.olho{background:var(--card)}}
+    nav,#pop,#toast,.seg,dialog,.olho{background:var(--card)}}
   nav .nav-ind{position:absolute;top:6px;bottom:6px;left:6px;border-radius:99px;
     background:var(--acc);transition:transform .45s var(--spring);z-index:0}
   nav::-webkit-scrollbar{display:none}
@@ -131,7 +151,9 @@
   @keyframes sheet{from{transform:translateY(48px);opacity:.4}
     to{transform:none;opacity:1}}
   dialog::backdrop{background:rgb(0 0 0/.45);
-    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+    animation:backdrop-in .35s var(--ease) both}
+  @keyframes backdrop-in{from{opacity:0}to{opacity:1}}
   input[type=number]{font:inherit;padding:10px 12px;border:1px solid var(--line);
     border-radius:12px;background:var(--bg);color:var(--ink);width:180px}
   .btn{font:inherit;font-weight:600;padding:10px 18px;border-radius:99px;border:0;
@@ -139,6 +161,11 @@
     transition:transform .35s var(--spring),background .25s}
   .btn:active{transform:scale(.95)}
   .btn.feito{background:var(--good);color:#fff}
+  /* transitions.dev text-states swap: texto do botão troca com deslize */
+  .btn .troca,.olho .troca{display:inline-block}
+  .trocando .troca{animation:troca-in .35s var(--spring) both}
+  @keyframes troca-in{from{opacity:0;transform:translateY(6px)}
+    to{opacity:1;transform:none}}
   svg{width:100%;height:auto;display:block}
   svg text{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
   svg .grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
@@ -168,7 +195,8 @@
     font-weight:600;line-height:1.2;padding:9px 13px;
     border-radius:99px;cursor:pointer;
     transition:transform .35s var(--spring),background .25s,color .25s}
-  .seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg)}
+  .seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg);
+    box-shadow:0 4px 14px rgb(0 0 0/.18)}
   .seg button:active{transform:scale(.94)}
   .scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .scrollx table{min-width:520px}
@@ -221,7 +249,8 @@
   .selo{display:inline-block;background:color-mix(in srgb,var(--bad) 12%,var(--card));
     color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,var(--line));
     border-radius:99px;padding:2px 9px;font-size:12px;font-weight:650;
-    line-height:1.35;vertical-align:1px}
+    line-height:1.35;vertical-align:1px;
+    animation:pop-in .45s var(--spring) both}
   .aloc-item{padding:10px 0 2px;border-bottom:1px solid var(--line)}
   .aloc-item:last-child{border-bottom:0}
   .aloc-cab{display:flex;justify-content:space-between;gap:8px 14px;
@@ -236,10 +265,38 @@
     background:linear-gradient(90deg,var(--s-carteira),
       color-mix(in srgb,var(--s-carteira) 60%,#fff));
     transition:width .7s var(--ease)}
+  /* Bencho donut: fatia destaca ao toque/hover, legenda acompanha */
+  .donut-wrap circle[data-pop]{transition:opacity .25s var(--ease)}
+  .donut-wrap circle[data-pop]:hover,.donut-wrap circle[data-pop]:focus-visible{
+    opacity:.82}
+  .donut-leg div{transition:background .2s var(--ease),transform .35s var(--spring)}
+  .donut-leg div:active{transform:scale(.985)}
+  /* transitions.dev card resize: resultado da simulação expande suave */
+  #simulacao:not(:empty){animation:expande .5s var(--ease) both;
+    transform-origin:top}
+  @keyframes expande{from{opacity:0;transform:translateY(10px) scale(.995)}
+    to{opacity:1;transform:none}}
+  .aloc-item{transition:background .2s var(--ease)}
+  /* Bencho toast stack (um por vez): confirmação em vidro acima da barra.
+   * Sem valor em R$ nas mensagens; se um dia tiver, marcar .money. */
+  #toast{position:fixed;left:50%;z-index:90;max-width:min(420px,90vw);
+    bottom:calc(86px + env(safe-area-inset-bottom));
+    transform:translate(-50%,14px) scale(.97);opacity:0;pointer-events:none;
+    background:color-mix(in srgb,var(--card) 92%,transparent);color:var(--ink);
+    border:1px solid color-mix(in srgb,var(--line) 65%,#fff 18%);
+    -webkit-backdrop-filter:blur(20px) saturate(1.7);
+    backdrop-filter:blur(20px) saturate(1.7);
+    border-radius:99px;box-shadow:0 16px 40px rgb(0 0 0/.28),
+    inset 0 1px 0 rgb(255 255 255/.3);padding:11px 18px;font-size:14px;
+    font-weight:600;text-align:center;
+    transition:opacity .25s var(--ease),transform .45s var(--spring)}
+  #toast.on{opacity:1;transform:translate(-50%,0)}
   @media (prefers-reduced-motion:reduce){
-    .card,section,dialog[open]{animation:none}
-    nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,.bar i,
-    .diverg .fill,.conc .fill{transition:none}
+    .card,section,dialog[open],.kpi b,.alerta,.selo,#simulacao,
+    .trocando .troca,dialog::backdrop{animation:none}
+    nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#toast,.bar i,
+    .diverg .fill,.conc .fill,.donut-leg div,.donut-wrap circle[data-pop],
+    .aloc-item{transition:none}
     nav{scroll-behavior:auto}
     svg .draw{animation:none;stroke-dashoffset:0}
     .skel i{animation:none}}
@@ -256,7 +313,7 @@
 
 <header class="topo">
   <div><h1>Painel da Carteira</h1><div class="sub" id="asof">—</div></div>
-  <button class="olho" id="olho" type="button" aria-pressed="false">Ocultar valores</button>
+  <button class="olho" id="olho" type="button" aria-pressed="false"><span class="troca">Ocultar valores</span></button>
 </header>
 <div id="demo" class="demo" hidden>Pré-visualização com dados 100% fictícios — nenhum número real.</div>
 <main id="app" hidden>
@@ -281,6 +338,7 @@
   <button type="button" data-tab="historico" aria-selected="false" aria-label="Histórico e IR">Histórico</button>
 </nav>
 <div id="pop" role="tooltip" hidden></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 <dialog id="ficha"><div id="ficha-corpo"></div>
   <form method="dialog"><button class="btn" type="submit">Fechar</button></form>
 </dialog>
@@ -787,6 +845,9 @@
           try { localStorage.setItem("carteira-base-meta", BASE_META); }
           catch (e) {}
           esconderPop(); renderAlocacao();
+          mostrarToast(BASE_META === "simulador"
+            ? "Sinais pela meta do simulador"
+            : "Sinais pela meta oficial");
         });
       });
     Array.prototype.forEach.call(
@@ -955,6 +1016,28 @@
     if (e.key === "Escape") esconderPop();
   });
   window.addEventListener("scroll", esconderPop, { passive: true });
+
+  /* Toast de confirmação (padrão Bencho): um por vez, some sozinho. */
+  var toastTimer = null;
+  function mostrarToast(texto) {
+    var t = $("toast"); if (!t) return;
+    t.textContent = texto; t.hidden = false;
+    requestAnimationFrame(function () { t.classList.add("on"); });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      t.classList.remove("on");
+      setTimeout(function () { t.hidden = true; }, REDUZ ? 0 : 280);
+    }, 2600);
+  }
+  /* text-states swap: troca o rótulo do botão com deslize curto. */
+  function trocarTextoBotao(b, texto) {
+    if (!b) return;
+    var span = b.querySelector(".troca");
+    if (span) span.textContent = texto; else b.textContent = texto;
+    b.classList.remove("trocando");
+    void b.offsetWidth;
+    b.classList.add("trocando");
+  }
 
   /* NumberFlow em vanilla: número rola do valor anterior ao novo. */
   function animarNumero(el, para, fmt) {
@@ -2127,7 +2210,8 @@
       esc: esc, cls: cls, dm: dm, graficoBarras: graficoBarras,
       barrasDivergentes: barrasDivergentes, ligarPops: ligarPops,
       regPop: regPop, linhaPop: linhaPop, popHtml: popHtml,
-      animarNumero: animarNumero, mesRotulo: mesRotulo };
+      animarNumero: animarNumero, mesRotulo: mesRotulo,
+      mostrarToast: mostrarToast, trocarTextoBotao: trocarTextoBotao };
     renderTudo();
   }
 
@@ -2239,7 +2323,8 @@
     esconderPop();
     var on = document.body.classList.toggle("priv");
     $("olho").setAttribute("aria-pressed", on ? "true" : "false");
-    $("olho").textContent = on ? "Mostrar valores" : "Ocultar valores";
+    trocarTextoBotao($("olho"), on ? "Mostrar valores" : "Ocultar valores");
+    mostrarToast(on ? "Valores ocultos" : "Valores visíveis");
   });
 
   if (DEMO) {
@@ -2412,7 +2497,7 @@
         tabela("Por classe", sim.ordensClasse) +
         tabela("Por subclasse", sim.ordensSubclasse) +
         '<p><button class="btn" type="button" id="copiar-ordens">' +
-        "Copiar lista de ordens</button></p>" +
+        '<span class="troca">Copiar lista de ordens</span></button></p>' +
         '<p class="mut">Só compras: quem está acima da meta oficial não recebe ' +
         "aporte até o restante alcançar.</p>";
       s.ligarPops(destino);
@@ -2432,9 +2517,10 @@
           }).join("\n");
         function pronto() {
           var b = document.getElementById("copiar-ordens");
-          b.textContent = "✓ Copiado"; b.classList.add("feito");
+          s.trocarTextoBotao(b, "✓ Copiado"); b.classList.add("feito");
+          s.mostrarToast("Lista de ordens copiada");
           setTimeout(function () {
-            b.textContent = "Copiar lista de ordens";
+            s.trocarTextoBotao(b, "Copiar lista de ordens");
             b.classList.remove("feito");
           }, 2200);
         }

@@ -230,3 +230,22 @@ por rótulos em `normalizarFernando` (`js/modelo.js`), cálculo puro
 `fernandoResumo` (`js/calculo.js`), testes em
 `tests/carteira-fernando.test.js`. Barra com 8 itens; `?v=` subiu
 para `20261229-6` nos dois index. Nenhum número existente mudou.
+
+## Pacote de transições — referências @neropursue (30/12/2026)
+
+A pedido do Caio ("Aplica o pacote no painel"), padrões do post
+@neropursue reimplementados em vanilla, só apresentação: do
+**transitions.dev**, number pop-in escalonado nos KPIs (fora os que
+rolam via NumberFlow, para não empilhar), entrada animada de alertas
+e do selo de conflito, text-states swap nos botões com estado
+(Ocultar/Mostrar valores, Copiar lista → ✓ Copiado), expansão suave
+do resultado da simulação de aporte e fade do backdrop da ficha;
+de **BoardUI/Bencho** como referência, hierarquia de KPI (rótulo
+pequeno em caixa alta sobre o valor), toast de confirmação em vidro
+acima da barra (lista copiada, troca de base de meta, privacidade)
+e destaque da fatia do donut ao toque/hover. Descartados: affectUI,
+HorizonX e galerias de landing page; nada de React/Tailwind.
+`prefers-reduced-motion` desliga todas as animações novas; toast sem
+valor em R$ (privacidade intacta). Módulos `js/*.js` intocados, `?v=`
+mantido em `20261229-6`; nenhum número, leitura ou login mudou.
+Testes em `tests/carteira-transicoes.test.js`.
