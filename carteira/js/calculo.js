@@ -1120,6 +1120,131 @@ function testePainel() {
     };
   }
 
+  /* Aba Crescimento: evolução da cota própria + aportes/retiradas,
+   * a partir da MESMA fonte da Perf. (crescimentoResumo sobre as abas
+   * "Cota Crescimento" e "Fluxos Crescimento"), sem leitura nova.
+   * Períodos saem dos meses que a série da cota sustenta (1M/3M/6M/
+   * 12M/Ano/Tudo); "Tudo" recua até o primeiro fluxo se ele for
+   * anterior à série, para nenhum aporte/retirada ficar de fora.
+   * Aporte = fluxo externo positivo na classe, retirada = negativo
+   * (aba "Fluxos Crescimento"); compra/venda interna não é fluxo e
+   * não entra. Sem série da cota mas com fluxos, devolve os fluxos
+   * com retorno/curva null (— na tela, nunca estimado). */
+  function crescimentoCotaResumo(cresc, periodoId) {
+    if (!cresc) return null;
+    var dias = (cresc.dias || []).filter(function (x) {
+      return x && x.data && x.cota > 0;
+    }).slice().sort(function (a, b) {
+      return a.data < b.data ? -1 : a.data > b.data ? 1 : 0;
+    });
+    var fluxosTodos = (cresc.fluxos || []).filter(function (f) {
+      return f && f.data && f.valor;
+    });
+    if (!dias.length && !fluxosTodos.length) return null;
+    var meses = [];
+    dias.forEach(function (x) {
+      var m = x.data.slice(0, 7);
+      if (meses[meses.length - 1] !== m) meses.push(m);
+    });
+    if (!meses.length) {
+      fluxosTodos.forEach(function (f) {
+        var m = f.data.slice(0, 7);
+        if (meses.indexOf(m) < 0) meses.push(m);
+      });
+      meses.sort();
+    }
+    var ate = meses[meses.length - 1], primeiro = meses[0];
+    var periodos = [];
+    [1, 3, 6, 12].forEach(function (n) {
+      if (meses.length >= n) {
+        periodos.push({ id: n + "m", label: n + "M",
+          de: meses[meses.length - n], ate: ate, meses: n });
+      }
+    });
+    var deAno = ate.slice(0, 4) + "-01";
+    if (deAno >= primeiro && meses.length > 1) {
+      periodos.push({ id: "ano", label: "Ano", de: deAno, ate: ate,
+        meses: meses.filter(function (m) { return m >= deAno; }).length });
+    }
+    var deTudo = primeiro;
+    fluxosTodos.forEach(function (f) {
+      var m = f.data.slice(0, 7);
+      if (m < deTudo) deTudo = m;
+    });
+    periodos.push({ id: "tudo", label: "Tudo", de: deTudo, ate: ate,
+      meses: meses.length });
+    var sel = periodos.filter(function (p) {
+      return p.id === periodoId;
+    })[0] || periodos[periodos.length - 1];
+
+    var perf = dias.length
+      ? crescimentoPerformance(
+          { dias: dias, fluxos: fluxosTodos, cdi: cresc.cdi },
+          sel.de, sel.ate)
+      : null;
+    var fluxos = fluxosTodos.filter(function (f) {
+      var m = f.data.slice(0, 7);
+      return m >= sel.de && m <= sel.ate;
+    }).slice().sort(function (a, b) {
+      return a.data > b.data ? -1 : a.data < b.data ? 1 : 0;
+    });
+    var aportes = fluxos.filter(function (f) { return f.valor > 0; })
+      .reduce(function (s, f) { return s + f.valor; }, 0);
+    var retiradas = Math.abs(fluxos.filter(function (f) {
+      return f.valor < 0;
+    }).reduce(function (s, f) { return s + f.valor; }, 0));
+
+    /* Linha do tempo dos fluxos: barras por mês (com meses zerados
+     * no meio) enquanto couber no iPhone; período longo agrupa por
+     * ano para a barra continuar legível e tocável. */
+    var nMeses = 0, cursor = sel.de;
+    while (cursor <= sel.ate && nMeses < 600) {
+      nMeses++; cursor = addMes(cursor, 1);
+    }
+    var porAno = nMeses > 18;
+    var baldes = {}, ordemBaldes = [];
+    function balde(chave) {
+      if (!baldes[chave]) {
+        baldes[chave] = { chave: chave, aportes: 0, retiradas: 0,
+          liquido: 0, n: 0 };
+        ordemBaldes.push(chave);
+      }
+      return baldes[chave];
+    }
+    if (porAno) {
+      for (var ano = +sel.de.slice(0, 4); ano <= +sel.ate.slice(0, 4); ano++)
+        balde(String(ano));
+    } else {
+      cursor = sel.de;
+      while (cursor <= sel.ate) { balde(cursor); cursor = addMes(cursor, 1); }
+    }
+    fluxos.forEach(function (f) {
+      var b = balde(porAno ? f.data.slice(0, 4) : f.data.slice(0, 7));
+      if (f.valor > 0) b.aportes += f.valor; else b.retiradas += -f.valor;
+      b.liquido += f.valor; b.n++;
+    });
+
+    return {
+      periodos: periodos, selecionado: sel,
+      retorno: perf ? perf.retorno : null,
+      cdi: perf ? perf.cdi : null, ibov: perf ? perf.ibov : null,
+      excessoCdi: perf ? perf.excessoCdi : null,
+      curva: perf ? perf.curva : [],
+      baseData: perf ? perf.baseData : null,
+      fimData: perf ? perf.fimData : null,
+      patrimonio: perf ? perf.patrimonio : null,
+      capital: perf ? perf.capital : null,
+      lucroVsCapital: perf ? perf.lucroVsCapital : null,
+      fluxos: {
+        aportes: aportes, retiradas: retiradas,
+        liquido: aportes - retiradas, n: fluxos.length,
+        lista: fluxos,
+        linhaTempo: ordemBaldes.map(function (k) { return baldes[k]; }),
+        agrupamento: porAno ? "ano" : "mes"
+      }
+    };
+  }
+
   /* Aba Performance inteira, a partir do que já foi lido/calculado.
    * Contribuição por classe/objetivo NÃO entra: as abas trazem posição
    * atual e movimentações, mas não o histórico de posições/preços por
@@ -2086,6 +2211,7 @@ function testePainel() {
     swingResumo: swingResumo, caixaParado: caixaParado, irSwingResumo: irSwingResumo, paridade: paridade,
     periodosPerformance: periodosPerformance, riscoSerie: riscoSerie,
     crescimentoPerformance: crescimentoPerformance,
+    crescimentoCotaResumo: crescimentoCotaResumo,
     performanceResumo: performanceResumo, upsideResumo: upsideResumo,
     cenariosResumo: cenariosResumo,
     alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,

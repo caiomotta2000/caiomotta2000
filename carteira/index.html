@@ -512,10 +512,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-6"></script>
-<script src="js/contrato.js?v=20261230-6"></script>
-<script src="js/modelo.js?v=20261230-6"></script>
-<script src="js/calculo.js?v=20261230-6"></script>
+<script src="js/versao.js?v=20261230-7"></script>
+<script src="js/contrato.js?v=20261230-7"></script>
+<script src="js/modelo.js?v=20261230-7"></script>
+<script src="js/calculo.js?v=20261230-7"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -2866,19 +2866,184 @@
   }
 
 
+  /* ---------- Crescimento: cota própria + aportes/retiradas ----------
+   * Mesma fonte já lida para a Perf. (abas "Cota Crescimento" e
+   * "Fluxos Crescimento" via crescimentoResumo); nenhuma leitura
+   * nova e nenhum número novo — só a apresentação na aba do
+   * Crescimento, acima da comparação com o Fernando. */
+  var CRESC_PERIODO = "tudo";
+  function cotaCrescimentoHtml() {
+    var fonte = CRESC || (MODELO && MODELO.crescimento
+      ? { dias: [], fluxos: MODELO.crescimento.fluxos } : null);
+    var R = window.CarteiraCalculo.crescimentoCotaResumo(
+      fonte, CRESC_PERIODO);
+    if (!R) {
+      return '<div class="card cresc"><h2>Evolução da cota Crescimento' +
+        infoBtn("Evolução da cota Crescimento",
+          "<p>A série vem da aba \"Cota Crescimento\" da planilha e " +
+          "os aportes/retiradas da aba \"Fluxos Crescimento\". Sem " +
+          "essas abas, o bloco fica indisponível — sem número " +
+          "inventado.</p>") + "</h2>" +
+        '<p class="mut">Sem série da cota do Crescimento na ' +
+        "planilha neste momento — evolução e fluxos indisponíveis.</p></div>";
+    }
+    CRESC_PERIODO = R.selecionado.id;
+    var sel = R.selecionado;
+    var seg = '<div class="seg" role="group" ' +
+      'aria-label="Período da cota do Crescimento">' +
+      R.periodos.map(function (p) {
+        return '<button type="button" data-cresc-periodo="' + p.id +
+          '" aria-pressed="' + (p.id === sel.id ? "true" : "false") + '">' +
+          esc(p.label) + "</button>";
+      }).join("") + "</div>";
+    var fimCurva = R.curva.length ? R.curva[R.curva.length - 1] : null;
+    var kpis = '<div class="grid">' +
+      '<div class="kpi"><b id="kpi-cota-cresc-ret" class="' +
+      cls(R.retorno || 0) + '">' +
+      (R.retorno == null ? "—" : pct(R.retorno, 2)) +
+      "</b><span>Retorno da cota (" + esc(sel.label) + ")</span></div>" +
+      '<div class="kpi"><b>' +
+      (fimCurva ? num(fimCurva.cota, 1) : "—") +
+      "</b><span>Cota no fim (base 100 no início)</span></div>" +
+      (R.cdi != null
+        ? '<div class="kpi"><b>' + pct(R.cdi, 2) +
+          "</b><span>CDI no mesmo período</span></div>" +
+          '<div class="kpi"><b class="' + cls(R.excessoCdi) + '">' +
+          pct(R.excessoCdi, 2) +
+          "</b><span>Excesso vs. CDI (p.p.)</span></div>"
+        : "") +
+      '<div class="kpi"><b>' +
+      (R.patrimonio == null ? "—" : money(R.patrimonio)) +
+      "</b><span>Patrimônio Crescimento</span></div>" +
+      '<div class="kpi"><b>' +
+      (R.capital == null ? "—" : money(R.capital)) +
+      "</b><span>Capital investido</span></div>" +
+      '<div class="kpi"><b class="' + cls(R.lucroVsCapital || 0) + '">' +
+      (R.lucroVsCapital == null ? "—" : sMoney(R.lucroVsCapital)) +
+      "</b><span>Acima do capital investido</span></div></div>";
+    var grafico = R.curva.length >= 2
+      ? graficoSvg(R.curva, [
+          { chave: "cota", nome: "Crescimento" },
+          { chave: "cdi", nome: "CDI" }, { chave: "ibov", nome: "Ibov" }
+        ], "leitura-cota-cresc", fmtBase100,
+          "Evolução da cota do Crescimento base 100", { delta: true })
+      : '<p class="mut">Série curta demais para o gráfico neste ' +
+        "período.</p>";
+    var cotaCard = '<div class="card cresc">' +
+      "<h2>Evolução da cota Crescimento" +
+      infoBtn("Evolução da cota Crescimento",
+        "<p>Curva da cota própria do Crescimento (aba \"Cota " +
+        "Crescimento\" da planilha), em fechamentos mensais " +
+        "renormalizados para 100 no início do período, contra CDI " +
+        "e Ibovespa no mesmo intervalo. Toque no gráfico para os " +
+        "números.</p>" +
+        "<p>A cota separa desempenho de entrada/saída de dinheiro: " +
+        "aporte não infla o retorno da cota, e retirada não " +
+        "derruba. O patrimônio, esse sim, sobe e desce com os " +
+        "fluxos.</p>") + "</h2>" + seg + kpis +
+      (R.baseData && R.fimData
+        ? '<p class="sub">' + dm(R.baseData) + " → " + dm(R.fimData) +
+          " · fechamentos mensais</p>"
+        : "") + grafico + "</div>";
+
+    var FL = R.fluxos;
+    var barras = graficoBarras(FL.linhaTempo.map(function (b) {
+      var rotulo = FL.agrupamento === "ano" ? b.chave : mesRotulo(b.chave);
+      return { rotulo: rotulo, valor: b.liquido,
+        pop: popHtml(rotulo, [
+          linhaPop("#4da167", "Aportes", money(b.aportes)),
+          linhaPop("#b23a2e", "Retiradas", money(b.retiradas)),
+          linhaPop("#3b82c4", "Líquido", sMoney(b.liquido))
+        ]) };
+    }), "Aportes e retiradas do Crescimento por " +
+      (FL.agrupamento === "ano" ? "ano" : "mês"),
+      function (v) { return compacto(v); },
+      { nome: "Líquido", dinheiro: true, compacto: true });
+    var lista = FL.lista.slice(0, 8).map(function (f) {
+      var tipo = f.tipo || (f.valor > 0 ? "Aporte" : "Retirada");
+      return "<tr><td>" + dm(f.data) + "</td><td>" + esc(tipo) +
+        (f.observacoes
+          ? '<br><small class="mut">' + esc(f.observacoes) + "</small>"
+          : "") +
+        '</td><td class="' + cls(f.valor) + '">' + sMoney(f.valor) +
+        "</td></tr>";
+    }).join("");
+    var fluxosCard = '<div class="card cresc">' +
+      "<h2>Aportes e retiradas" +
+      infoBtn("Aportes e retiradas do Crescimento",
+        "<p>Fluxos externos da classe Crescimento, da aba " +
+        "\"Fluxos Crescimento\" da planilha: positivo é aporte " +
+        "(dinheiro que entrou na classe), negativo é retirada/" +
+        "resgate (dinheiro que saiu), no período selecionado " +
+        "acima.</p>" +
+        "<p>Compra e venda dentro do Crescimento não são aporte " +
+        "nem retirada e não entram aqui; caixa de outra classe " +
+        "também não.</p>") + "</h2>" +
+      '<div class="grid">' +
+      '<div class="kpi"><b>' + money(FL.aportes) +
+      "</b><span>Aportes (" + esc(sel.label) + ")</span></div>" +
+      '<div class="kpi"><b>' + money(FL.retiradas) +
+      "</b><span>Retiradas (" + esc(sel.label) + ")</span></div>" +
+      '<div class="kpi"><b class="' + cls(FL.liquido) + '">' +
+      sMoney(FL.liquido) + "</b><span>Líquido no período</span></div>" +
+      '<div class="kpi"><b>' + FL.n +
+      "</b><span>Fluxos no período</span></div></div>" +
+      (barras
+        ? "<h3>Líquido por " +
+          (FL.agrupamento === "ano" ? "ano" : "mês") + "</h3>" +
+          '<div class="money">' + barras + "</div>"
+        : "") +
+      (lista
+        ? "<h3>Fluxos recentes</h3><table><thead><tr><th>Data</th>" +
+          "<th>Tipo</th><th>Valor</th></tr></thead><tbody>" + lista +
+          "</tbody></table>" +
+          (FL.n > 8
+            ? '<p class="mut">Mostrando os 8 mais recentes de ' +
+              FL.n + " fluxos no período.</p>"
+            : "")
+        : '<p class="vazio">Sem aportes ou retiradas no período</p>') +
+      "</div>";
+    window.__cotaCrescRetorno = R.retorno;
+    return cotaCard + fluxosCard;
+  }
+  function ligarCotaCrescimento(el) {
+    Array.prototype.forEach.call(
+      el.querySelectorAll("button[data-cresc-periodo]"), function (b) {
+        b.addEventListener("click", function () {
+          CRESC_PERIODO = b.dataset.crescPeriodo;
+          renderFernando();
+          var novo = el.querySelector(
+            'button[data-cresc-periodo="' + CRESC_PERIODO + '"]');
+          if (novo) novo.focus();
+        });
+      });
+    var kpi = $("kpi-cota-cresc-ret");
+    if (kpi && window.__cotaCrescRetorno != null) {
+      kpi.setAttribute("data-v", window.__cotaCrescPrev || 0);
+      animarNumero(kpi, window.__cotaCrescRetorno, function (v) {
+        return pct(v, 2);
+      });
+      window.__cotaCrescPrev = window.__cotaCrescRetorno;
+    }
+  }
+
   /* ---------- Crescimento x Fernando ---------- */
   var FERNANDO_ORDEM = "desvioAbs";
   function renderFernando() {
     var el = $("tab-fernando");
+    var cotaHtml = cotaCrescimentoHtml();
     var F = window.CarteiraCalculo.fernandoResumo(MODELO);
     if (!F) {
-      el.innerHTML = '<div class="card"><h2>Crescimento</h2>' +
+      el.innerHTML = cotaHtml +
+        '<div class="card"><h2>Crescimento × Fernando</h2>' +
         '<p class="mut">A aba "Fernando" da planilha não foi encontrada ' +
         "ou está sem a composição" +
         (OPC_ERROS["Fernando"] ? " (" + esc(OPC_ERROS["Fernando"]) + ")" : "") +
         " — a comparação com a carteira do " +
         "Fernando Marx fica indisponível, sem número inventado. A " +
         "consulta diária grava a composição nessa aba.</p></div>";
+      ligarPops(el);
+      ligarCotaCrescimento(el);
       return;
     }
     var ordens = [
@@ -2980,8 +3145,8 @@
             "%</td></tr>";
         }).join("") + "</tbody></table></div>"
       : "";
-    el.innerHTML =
-      '<div class="card"><h2>Crescimento' +
+    el.innerHTML = cotaHtml +
+      '<div class="card"><h2>Crescimento × Fernando' +
       infoBtn("Crescimento × Fernando",
         "<p>Seu Crescimento (posições abertas, objetivo " +
         "Crescimento) contra a carteira de ações do Fernando Marx, " +
@@ -3023,6 +3188,7 @@
       listaSimples(F.soFernando, "Peso Fernando", "pesoFernando") +
       "</div>" + rf;
     ligarPops(el);
+    ligarCotaCrescimento(el);
     animarNumero($("fernando-hero"), F.patrimonioCrescimento,
       function (v) { return esc(brl(v)); });
     Array.prototype.forEach.call(

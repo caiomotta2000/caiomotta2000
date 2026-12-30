@@ -405,3 +405,23 @@ corretos. Correção: regra global `[hidden]{display:none!important}`
 no `carteira/index.html` (vale também para nav/gate/pop/toast),
 com regressão travada em `tests/carteira-versao.test.js`. Versão
 2.4.1, `?v=20261230-6` nos dois index; nenhum número mudou.
+
+## Cota e fluxos na aba Crescimento (30/12/2026, v2.5.0)
+
+A pedido do Caio ("coloque na aba crescimento a evolução da cota
+crescimento e os aportes e retiradas"), a aba Crescimento ganhou,
+acima da comparação com o Fernando (intacta), dois blocos da mesma
+fonte já lida para a Perf. — abas "Cota Crescimento" e "Fluxos
+Crescimento" via `crescimentoResumo`, sem leitura nova e sem número
+novo: evolução da cota (fechamentos mensais base 100 contra
+CDI/Ibov, retorno/patrimônio/capital por período 1M/3M/6M/12M/Ano/
+Tudo conforme a série sustenta) e aportes e retiradas (totais,
+líquido, barras do líquido por mês — por ano em período longo — e
+fluxos recentes). Aporte/retirada é o fluxo externo da classe na
+aba "Fluxos Crescimento" (positivo entra, negativo sai); compra/
+venda interna não é fluxo. Cálculo puro
+`CarteiraCalculo.crescimentoCotaResumo` reaproveitando
+`crescimentoPerformance`; sem a aba Fernando, os blocos novos
+continuam aparecendo e só a comparação fica indisponível. Versão
+2.5.0, `?v=20261230-7` nos dois index (v1 só o cache-busting, como
+manda a regra). Testes em `tests/carteira-cota-crescimento.test.js`.
