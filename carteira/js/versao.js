@@ -7,8 +7,14 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.4.1";
+  var PAINEL_VERSAO = "2.5.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.5.0", data: "2026-12-30",
+      itens: [
+        "Aba Crescimento ganhou a evolução da cota Crescimento (gráfico base 100 contra CDI/Ibov, retorno e patrimônio por período) e o bloco de aportes e retiradas (totais, líquido por mês e fluxos recentes), acima da comparação com o Fernando."
+      ]
+    },
     {
       versao: "2.4.1", data: "2026-12-30",
       itens: [
