@@ -1130,6 +1130,217 @@ function testePainel() {
     };
   }
 
+
+  /* ================= Risco do portfólio (aba Alocação) =================
+   * Indicadores históricos da carteira total contra Ibovespa/CDI/IPCA
+   * na MESMA janela e metodologia, a partir das séries mensais que o
+   * painel já lê: retorno_mensal (carteira/CDI/IPCA) e curva_base100
+   * (Ibov mensal = razão entre fechamentos da curva). Frequência
+   * mensal; volatilidade = desvio-padrão amostral dos retornos
+   * mensais x raiz de 12 (3+ meses); drawdown sobre o índice mensal
+   * acumulado da janela (pico/vale em meses, não dias); Sharpe =
+   * média do excesso mensal sobre o CDI / desvio do excesso x raiz
+   * de 12; beta/correlação sobre meses pareados; VaR histórico =
+   * percentil 5 dos retornos mensais (interpolação linear), só com
+   * 12+ meses e sempre rotulado histórico. Série curta demais vira
+   * null declarado — nunca estimativa disfarçada.
+   * Risco da posição de hoje vem de modelo.posicoes (Swing aberto
+   * consolidado): exposição a RV/caixa/exterior, concentração
+   * (top5, HHI, nº efetivo) e maior posição. A comparação da RV com
+   * a meta usa o item de nível 1 da base já escolhida na aba
+   * (alocacaoTopDown), para o sinal ser um só por base. */
+  function riscoPortfolio(D, modelo, alocacao, janelaId) {
+    var rm = (D && D.retorno_mensal || []).filter(function (r) {
+      return r && r.mes && typeof r.carteira === "number";
+    });
+    var curva = (D && D.curva_base100) || [];
+    var ibovPorMes = {};
+    for (var i = 1; i < curva.length; i++) {
+      var ant = curva[i - 1], atu = curva[i];
+      if (ant.ibov > 0 && atu.ibov > 0)
+        ibovPorMes[atu.mes] = (atu.ibov / ant.ibov - 1) * 100;
+    }
+    var meses = rm.map(function (r) {
+      return { mes: r.mes, carteira: r.carteira,
+        cdi: typeof r.cdi === "number" ? r.cdi : null,
+        ipca: typeof r.ipca === "number" ? r.ipca : null,
+        ibov: ibovPorMes[r.mes] != null ? ibovPorMes[r.mes] : null };
+    });
+    var janelas = [];
+    [12, 24, 36].forEach(function (n) {
+      if (meses.length >= n)
+        janelas.push({ id: n + "m", label: n + "M", meses: n });
+    });
+    if (meses.length)
+      janelas.push({ id: "tudo", label: "Tudo", meses: meses.length });
+    var sel = janelas.filter(function (j) { return j.id === janelaId; })[0] ||
+      janelas.filter(function (j) { return j.id === "12m"; })[0] ||
+      janelas[janelas.length - 1] || null;
+    var janela = sel ? meses.slice(meses.length - sel.meses) : [];
+
+    function stats(pares) { // [{mes, valor}] em %
+      var rs = pares.map(function (x) { return x.valor; });
+      var n = rs.length;
+      if (!n) return null;
+      var composto = rs.reduce(function (f, v) {
+        return f * (1 + v / 100); }, 1);
+      var media = rs.reduce(function (s, v) { return s + v; }, 0) / n;
+      var vol = null;
+      if (n >= 3) {
+        var variancia = rs.reduce(function (s, v) {
+          return s + (v - media) * (v - media); }, 0) / (n - 1);
+        vol = Math.sqrt(variancia) * Math.sqrt(12);
+      }
+      var indice = 100, pico = 100, picoMes = null;
+      var ddMax = { pct: 0, picoMes: null, valeMes: null }, ddAtual = null;
+      pares.forEach(function (x) {
+        indice *= 1 + x.valor / 100;
+        if (indice >= pico) { pico = indice; picoMes = x.mes; }
+        var dd = (indice / pico - 1) * 100;
+        ddAtual = { pct: dd, picoMes: picoMes, mes: x.mes };
+        if (dd < ddMax.pct)
+          ddMax = { pct: dd, picoMes: picoMes, valeMes: x.mes };
+      });
+      var pior = pares.slice().sort(function (a, b) {
+        return a.valor - b.valor; })[0];
+      var ordenados = rs.slice().sort(function (a, b) { return a - b; });
+      var var5 = null;
+      if (n >= 12) {
+        var pos = 0.05 * (n - 1), lo = Math.floor(pos), frac = pos - lo;
+        var5 = ordenados[lo] +
+          frac * ((ordenados[lo + 1] != null
+            ? ordenados[lo + 1] : ordenados[lo]) - ordenados[lo]);
+      }
+      return { n: n, retorno: (composto - 1) * 100,
+        retornoAnualizado: (Math.pow(composto, 12 / n) - 1) * 100,
+        volatilidade: vol, drawdownMaximo: ddMax,
+        drawdownAtual: ddAtual, piorMes: pior,
+        mesesNegativosPct: rs.filter(function (v) {
+          return v < 0; }).length / n * 100,
+        varHistorico5: var5 };
+    }
+    function serie(chave) {
+      return janela.filter(function (m) { return m[chave] != null; })
+        .map(function (m) { return { mes: m.mes, valor: m[chave] }; });
+    }
+    function pareados(chave) {
+      return janela.filter(function (m) {
+        return m.carteira != null && m[chave] != null; });
+    }
+    function betaCorrelacao(chave) {
+      var pares = pareados(chave), n = pares.length;
+      if (n < 3) return { n: n, beta: null, correlacao: null };
+      var mx = pares.reduce(function (s, m) {
+        return s + m.carteira; }, 0) / n;
+      var my = pares.reduce(function (s, m) {
+        return s + m[chave]; }, 0) / n;
+      var cov = 0, vx = 0, vy = 0;
+      pares.forEach(function (m) {
+        cov += (m.carteira - mx) * (m[chave] - my);
+        vx += (m.carteira - mx) * (m.carteira - mx);
+        vy += (m[chave] - my) * (m[chave] - my);
+      });
+      return { n: n,
+        beta: vy > 0 ? cov / vy : null,
+        correlacao: vx > 0 && vy > 0
+          ? cov / Math.sqrt(vx * vy) : null };
+    }
+    var carteira = stats(serie("carteira"));
+    var ibov = stats(serie("ibov"));
+    var cdi = stats(serie("cdi"));
+    var ipca = stats(serie("ipca"));
+
+    var sharpe = null, excessoAnualizado = null;
+    var paresCdi = pareados("cdi");
+    if (paresCdi.length >= 3) {
+      var exc = paresCdi.map(function (m) {
+        return m.carteira - m.cdi; });
+      var mediaExc = exc.reduce(function (s, v) {
+        return s + v; }, 0) / exc.length;
+      var varExc = exc.reduce(function (s, v) {
+        return s + (v - mediaExc) * (v - mediaExc);
+      }, 0) / (exc.length - 1);
+      sharpe = varExc > 0
+        ? mediaExc / Math.sqrt(varExc) * Math.sqrt(12) : null;
+      var compCart = paresCdi.reduce(function (f, m) {
+        return f * (1 + m.carteira / 100); }, 1);
+      var compCdi = paresCdi.reduce(function (f, m) {
+        return f * (1 + m.cdi / 100); }, 1);
+      excessoAnualizado =
+        (Math.pow(compCart / compCdi, 12 / paresCdi.length) - 1) * 100;
+    }
+    var retornoRealAnualizado = null, realPorRisco = null;
+    var paresIpca = pareados("ipca");
+    if (paresIpca.length >= 3) {
+      var compReal = paresIpca.reduce(function (f, m) {
+        return f * (1 + m.carteira / 100) / (1 + m.ipca / 100); }, 1);
+      retornoRealAnualizado =
+        (Math.pow(compReal, 12 / paresIpca.length) - 1) * 100;
+      var volRealBase = stats(paresIpca.map(function (m) {
+        return { mes: m.mes, valor: m.carteira }; }));
+      realPorRisco = volRealBase && volRealBase.volatilidade > 0
+        ? retornoRealAnualizado / volRealBase.volatilidade : null;
+    }
+
+    /* Posição de hoje. */
+    var posicoes = ((modelo && modelo.posicoes) || [])
+      .filter(function (p) { return p.valor > 0; });
+    var patr = posicoes.reduce(function (s, p) {
+      return s + p.valor; }, 0);
+    function pesoDe(filtro) {
+      return patr > 0 ? posicoes.filter(filtro).reduce(function (s, p) {
+        return s + p.valor; }, 0) / patr * 100 : null;
+    }
+    var ordenadas = posicoes.slice().sort(function (a, b) {
+      return b.valor - a.valor; });
+    var semCaixa = ordenadas.filter(function (p) {
+      return p.classe !== "Caixa"; });
+    var hhi = patr > 0 ? posicoes.reduce(function (s, p) {
+      var w = p.valor / patr; return s + w * w; }, 0) : null;
+    var temMoeda = posicoes.some(function (p) { return txt(p.moeda); });
+    var temRegiao = posicoes.some(function (p) { return txt(p.regiao); });
+    var rvItem = alocacao && (alocacao.nivel1 || []).filter(function (d) {
+      return d.classe === "Renda Variável"; })[0] || null;
+    var posicao = {
+      patrimonio: patr, nPosicoes: posicoes.length,
+      rendaVariavelPct: pesoDe(function (p) {
+        return p.classe === "Renda Variável"; }),
+      caixaPct: pesoDe(function (p) { return p.classe === "Caixa"; }),
+      exteriorPct: temRegiao ? pesoDe(function (p) {
+        return txt(p.regiao) && !/brasil/i.test(txt(p.regiao)); }) : null,
+      moedaEstrangeiraPct: temMoeda ? pesoDe(function (p) {
+        return txt(p.moeda) &&
+          !/^(real|brl)$/i.test(txt(p.moeda)); }) : null,
+      top5Pct: patr > 0 ? semCaixa.slice(0, 5).reduce(function (s, p) {
+        return s + p.valor; }, 0) / patr * 100 : null,
+      maior: ordenadas.length && patr > 0
+        ? { ativo: ordenadas[0].ativo, classe: ordenadas[0].classe,
+            pesoPct: ordenadas[0].valor / patr * 100 } : null,
+      hhi: hhi != null ? hhi * 10000 : null,
+      numeroEfetivo: hhi > 0 ? 1 / hhi : null,
+      rvMeta: rvItem ? { meta: rvItem.meta, desvio: rvItem.desvio,
+        sinal: rvItem.sinal, ajuste: rvItem.ajuste,
+        base: alocacao.base } : null
+    };
+
+    return {
+      janelas: janelas, janela: sel,
+      de: janela.length ? janela[0].mes : null,
+      ate: janela.length ? janela[janela.length - 1].mes : null,
+      meses: janela.length,
+      carteira: carteira, ibov: ibov, cdi: cdi, ipca: ipca,
+      betaIbov: betaCorrelacao("ibov"),
+      correlacaoCdi: betaCorrelacao("cdi"),
+      sharpe: sharpe, excessoCdiAnualizado: excessoAnualizado,
+      retornoRealAnualizado: retornoRealAnualizado,
+      realPorRisco: realPorRisco,
+      volRelativaIbov: carteira && ibov &&
+        carteira.volatilidade != null && ibov.volatilidade > 0
+        ? carteira.volatilidade / ibov.volatilidade : null,
+      posicao: posicao
+    };
+  }
+
   /* ================= Upside (aba dedicada) =================
    * Centro da aba: o preço-alvo real da Swing é o "Stop Gain".
    *  - potencial por lote = Stop Gain vs. Preço Atual, em % e em R$
@@ -1752,7 +1963,8 @@ function testePainel() {
     crescimentoPerformance: crescimentoPerformance,
     performanceResumo: performanceResumo, upsideResumo: upsideResumo,
     cenariosResumo: cenariosResumo,
-    alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo };
+    alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,
+    riscoPortfolio: riscoPortfolio };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

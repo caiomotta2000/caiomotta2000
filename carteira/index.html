@@ -387,9 +387,9 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/contrato.js?v=20261229-6"></script>
-<script src="js/modelo.js?v=20261229-6"></script>
-<script src="js/calculo.js?v=20261229-6"></script>
+<script src="js/contrato.js?v=20261230-1"></script>
+<script src="js/modelo.js?v=20261230-1"></script>
+<script src="js/calculo.js?v=20261230-1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -832,6 +832,223 @@
         (it.meta / max * 100).toFixed(1) + '%"></em>') +
       "</div></div>";
   }
+
+  /* Risco do portfólio (aba Alocação, depois do Nível 1): histórico
+   * da carteira total contra Ibovespa/CDI na mesma janela e
+   * metodologia + risco da posição de hoje. Cálculo puro em
+   * CarteiraCalculo.riscoPortfolio; metodologia atrás do (i),
+   * superfície só com leitura, KPIs, tabela e barras. */
+  var RISCO_JANELA = "12m";
+  function riscoBarras(titulo, itens, formato) {
+    var validos = itens.filter(function (i) { return i.valor != null; });
+    if (!validos.length) return "";
+    var max = Math.max.apply(null, validos.map(function (i) {
+      return Math.abs(i.valor); }).concat([1]));
+    return "<h3>" + esc(titulo) + '</h3><div class="conc">' +
+      itens.map(function (i) {
+        if (i.valor == null)
+          return '<div class="linha"><span>' + esc(i.nome) +
+            '</span><span class="trilho"></span><b class="mut">—</b></div>';
+        var pop = popHtml(i.nome + " · " + titulo, i.linhas);
+        return '<div class="linha" tabindex="0" data-pop="' +
+          regPop(pop) + '"><span>' + esc(i.nome) +
+          '</span><span class="trilho"><span class="fill" style="width:' +
+          (Math.abs(i.valor) / max * 100).toFixed(1) +
+          "%;background:" + i.cor + '"></span></span><b>' +
+          formato(i.valor) + "</b></div>";
+      }).join("") + "</div>";
+  }
+  function riscoPortfolioHtml(A, rotuloMeta) {
+    var R = window.CarteiraCalculo.riscoPortfolio(D, MODELO, A,
+      RISCO_JANELA);
+    RISCO_JANELA = R.janela ? R.janela.id : RISCO_JANELA;
+    var seg = R.janelas.length > 1
+      ? '<div class="seg" role="group" aria-label="Janela de risco">' +
+        R.janelas.map(function (j) {
+          return '<button type="button" data-risco-janela="' + j.id +
+            '" aria-pressed="' +
+            (R.janela && R.janela.id === j.id ? "true" : "false") +
+            '">' + j.label + "</button>";
+        }).join("") + "</div>" : "";
+    var cab = '<div class="card"><h2>Risco do portfólio' +
+      infoBtn("Risco do portfólio — metodologia",
+        "<p>Histórico mensal da carteira total contra Ibovespa e " +
+        "CDI na <b>mesma janela</b> (" + R.meses + " meses" +
+        (R.de ? ", " + mesRotulo(R.de) + " a " + mesRotulo(R.ate) : "") +
+        "). Retornos mensais da aba Rentabilidade; Ibovespa mensal " +
+        "pela curva base 100.</p>" +
+        "<p><b>Volatilidade</b> = desvio-padrão dos retornos " +
+        "mensais × √12. <b>Drawdown</b> sobre o índice mensal " +
+        "acumulado da janela (pico/vale em meses; o diário fica na " +
+        "aba Perf.). <b>Beta/correlação</b> sobre meses pareados " +
+        "com o Ibovespa. <b>Sharpe</b> = excesso mensal médio " +
+        "sobre o CDI dividido pelo desvio desse excesso, × √12. " +
+        "<b>Retorno real/risco</b> = retorno anualizado acima do " +
+        "IPCA dividido pela volatilidade. <b>VaR histórico 5%</b> " +
+        "= percentil 5 dos retornos mensais da janela — é o que " +
+        "aconteceu, não previsão; só aparece com 12+ meses.</p>" +
+        "<p>Benchmark sem série suficiente na janela aparece " +
+        "como —, nunca estimado. <b>Posição de hoje</b>: pesos " +
+        "sobre o patrimônio das posições abertas; top 5 sem " +
+        "caixa; HHI = soma dos pesos² (0–10.000) e nº efetivo = " +
+        "1/HHI. A meta da renda variável segue a base escolhida " +
+        "no topo da aba.</p>") + "</h2>" + seg;
+    var C = R.carteira, I = R.ibov, CDI = R.cdi;
+    if (!C || R.meses < 3) {
+      return cab + '<p class="mut">Série mensal curta demais ' +
+        "para indicadores históricos de risco (" + R.meses +
+        " mês(es)) — nada é estimado.</p>" +
+        riscoPosicaoHtml(R, rotuloMeta) + "</div>";
+    }
+    var leitura = "Volatilidade de " + num(C.volatilidade, 1) +
+      "% a.a." +
+      (R.volRelativaIbov != null
+        ? ", " + num(R.volRelativaIbov * 100) +
+          "% da do Ibovespa (" + num(I.volatilidade, 1) + "% a.a.)"
+        : "") +
+      (R.betaIbov.beta != null
+        ? " · beta " + num(R.betaIbov.beta, 2) + " vs. Ibovespa"
+        : "") +
+      (R.sharpe != null
+        ? " · Sharpe " + num(R.sharpe, 2) + " vs. CDI" : "") +
+      " · drawdown máximo " + pct(C.drawdownMaximo.pct) +
+      (I ? " contra " + pct(I.drawdownMaximo.pct) + " do Ibovespa"
+        : "") + " (" + R.meses + " meses).";
+    function kpi(valor, rotulo, classe) {
+      return '<div class="kpi"><b class="' + (classe || "") + '">' +
+        valor + "</b><span>" + rotulo + "</span></div>";
+    }
+    var kpis = '<div class="grid">' +
+      kpi(num(C.volatilidade, 1) + "% a.a.",
+        "volatilidade da carteira" +
+        (R.volRelativaIbov != null
+          ? " · " + num(R.volRelativaIbov * 100) + "% da do Ibovespa"
+          : "")) +
+      kpi(R.sharpe == null ? "—" : num(R.sharpe, 2),
+        "Sharpe vs. CDI" +
+        (R.excessoCdiAnualizado != null
+          ? " · excesso " + pct(R.excessoCdiAnualizado) + " a.a."
+          : ""), cls(R.sharpe)) +
+      kpi(R.betaIbov.beta == null ? "—" : num(R.betaIbov.beta, 2),
+        "beta vs. Ibovespa" +
+        (R.betaIbov.correlacao != null
+          ? " · correlação " + num(R.betaIbov.correlacao, 2) : "")) +
+      kpi(pct(C.drawdownMaximo.pct),
+        "drawdown máximo mensal" +
+        (C.drawdownMaximo.valeMes
+          ? " · " + mesRotulo(C.drawdownMaximo.picoMes) + " → " +
+            mesRotulo(C.drawdownMaximo.valeMes) : "") +
+        " · atual " + pct(C.drawdownAtual.pct), "neg") +
+      kpi(C.varHistorico5 == null ? "—" : pct(C.varHistorico5),
+        "VaR histórico mensal 5% (n=" + C.n + ")" +
+        (C.varHistorico5 == null ? " · exige 12+ meses" : ""), "neg") +
+      kpi(pct(C.piorMes.valor),
+        "pior mês (" + mesRotulo(C.piorMes.mes) + ") · " +
+        num(C.mesesNegativosPct) + "% de meses negativos" +
+        (R.retornoRealAnualizado != null
+          ? " · real " + pct(R.retornoRealAnualizado) + " a.a. (" +
+            num(R.realPorRisco, 2) + " por unidade de risco)" : ""),
+        "neg") +
+      "</div>";
+    function cel(v, formato, classe) {
+      return '<td class="' + (classe || "") + '">' +
+        (v == null ? "—" : formato(v)) + "</td>";
+    }
+    function linhaTabela(rotulo, f, formato, classeDe) {
+      return "<tr><td><b>" + esc(rotulo) + "</b></td>" +
+        [C, I, CDI].map(function (x) {
+          var v = x ? f(x) : null;
+          return cel(v, formato, classeDe ? classeDe(v) : "");
+        }).join("") + "</tr>";
+    }
+    var tabela = '<div class="scrollx"><table><thead><tr>' +
+      "<th>Indicador (" + R.meses + " meses)</th><th>Você</th>" +
+      "<th>Ibovespa</th><th>CDI</th></tr></thead><tbody>" +
+      linhaTabela("Retorno na janela", function (x) {
+        return x.retorno; }, function (v) { return pct(v); }, cls) +
+      linhaTabela("Retorno anualizado", function (x) {
+        return x.retornoAnualizado; },
+        function (v) { return pct(v) + " a.a."; }, cls) +
+      linhaTabela("Volatilidade", function (x) {
+        return x.volatilidade; },
+        function (v) { return num(v, 1) + "% a.a."; }) +
+      linhaTabela("Drawdown máximo", function (x) {
+        return x.drawdownMaximo.pct; },
+        function (v) { return pct(v); }, function () { return "neg"; }) +
+      linhaTabela("Drawdown atual", function (x) {
+        return x.drawdownAtual.pct; },
+        function (v) { return pct(v); }, cls) +
+      linhaTabela("Pior mês", function (x) {
+        return x.piorMes.valor; },
+        function (v) { return pct(v); }, cls) +
+      linhaTabela("Meses negativos", function (x) {
+        return x.mesesNegativosPct; },
+        function (v) { return num(v) + "%"; }) +
+      "</tbody></table></div>";
+    function itemBarra(nome, cor, x, valor, rotuloValor) {
+      return { nome: nome, cor: cor, valor: valor,
+        linhas: x ? [
+          linhaPop(cor, rotuloValor,
+            valor == null ? "—" : pct(valor)),
+          linhaPop("#8a94a6", "Retorno na janela", pct(x.retorno)),
+          linhaPop("#8a94a6", "Meses", String(x.n))
+        ] : [] };
+    }
+    var barras = riscoBarras("Volatilidade anualizada", [
+      itemBarra("Você", "#3b82c4", C, C.volatilidade, "Volatilidade"),
+      itemBarra("Ibovespa", "#c08a3e", I,
+        I ? I.volatilidade : null, "Volatilidade"),
+      itemBarra("CDI", "#8a94a6", CDI,
+        CDI ? CDI.volatilidade : null, "Volatilidade")
+    ], function (v) { return num(v, 1) + "%"; }) +
+    riscoBarras("Drawdown máximo (módulo)", [
+      itemBarra("Você", "#3b82c4", C,
+        Math.abs(C.drawdownMaximo.pct), "Drawdown máximo"),
+      itemBarra("Ibovespa", "#c08a3e", I,
+        I ? Math.abs(I.drawdownMaximo.pct) : null, "Drawdown máximo"),
+      itemBarra("CDI", "#8a94a6", CDI,
+        CDI ? Math.abs(CDI.drawdownMaximo.pct) : null,
+        "Drawdown máximo")
+    ], function (v) { return num(v, 1) + "%"; });
+    return cab + '<p class="mut">' + esc(leitura) + "</p>" + kpis +
+      tabela + barras + riscoPosicaoHtml(R, rotuloMeta) + "</div>";
+  }
+  function riscoPosicaoHtml(R, rotuloMeta) {
+    var P = R.posicao;
+    if (!P || !P.nPosicoes) return "";
+    function kpi(valor, rotulo) {
+      return '<div class="kpi"><b>' + valor + "</b><span>" + rotulo +
+        "</span></div>";
+    }
+    var rvMeta = P.rvMeta && P.rvMeta.meta != null
+      ? " · meta " + num(P.rvMeta.meta, 1) + "% (" +
+        rotuloMeta.toLowerCase() + "), desvio " +
+        pct(P.rvMeta.desvio) + " p.p." : "";
+    return "<h3>Risco da posição de hoje</h3>" + '<div class="grid">' +
+      kpi(num(P.rendaVariavelPct, 1) + "%",
+        "em renda variável" + rvMeta) +
+      kpi(num(P.top5Pct, 1) + "%",
+        "top 5 posições (sem caixa) · " + P.nPosicoes + " posições") +
+      kpi(P.maior ? num(P.maior.pesoPct, 1) + "%" : "—",
+        "maior posição" + (P.maior ? " · " + esc(P.maior.ativo) +
+          " (" + esc(P.maior.classe) + ")" : "")) +
+      kpi(P.numeroEfetivo == null ? "—" : num(P.numeroEfetivo, 1),
+        "nº efetivo de posições · HHI " +
+        (P.hhi == null ? "—" : num(P.hhi))) +
+      kpi(num(P.caixaPct, 1) + "%", "em caixa") +
+      (P.exteriorPct != null || P.moedaEstrangeiraPct != null
+        ? kpi(num(P.exteriorPct != null
+              ? P.exteriorPct : P.moedaEstrangeiraPct, 1) + "%",
+            P.exteriorPct != null
+              ? "no exterior (região)" +
+                (P.moedaEstrangeiraPct != null
+                  ? " · moeda estrangeira " +
+                    num(P.moedaEstrangeiraPct, 1) + "%" : "")
+              : "em moeda estrangeira")
+        : "") +
+      "</div>";
+  }
+
   function renderAlocacao() {
     var A = window.CarteiraCalculo.alocacaoTopDown(D, MODELO, BASE_META);
     var rotuloMeta = A.base === "simulador"
@@ -910,7 +1127,8 @@
       '</h2><table><thead><tr><th>Ativo</th>' +
       "<th>Valor</th><th>Peso</th><th>Lucro</th></tr></thead><tbody>" + linhas +
       "</tbody></table></div>";
-    $("tab-alocacao").innerHTML = topo + nivel1 + nivel2 + nivel3;
+    $("tab-alocacao").innerHTML = topo + nivel1 +
+      riscoPortfolioHtml(A, rotuloMeta) + nivel2 + nivel3;
     Array.prototype.forEach.call(
       $("tab-alocacao").querySelectorAll("button[data-base-meta]"),
       function (b) {
@@ -922,6 +1140,14 @@
           mostrarToast(BASE_META === "simulador"
             ? "Sinais pela meta do simulador"
             : "Sinais pela meta oficial");
+        });
+      });
+    Array.prototype.forEach.call(
+      $("tab-alocacao").querySelectorAll("button[data-risco-janela]"),
+      function (b) {
+        b.addEventListener("click", function () {
+          RISCO_JANELA = b.dataset.riscoJanela;
+          esconderPop(); renderAlocacao();
         });
       });
     Array.prototype.forEach.call(
