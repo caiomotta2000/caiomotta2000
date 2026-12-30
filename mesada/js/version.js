@@ -2,8 +2,22 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.1.0';
+  g.APP_VERSION = '2.2.0';
   g.CHANGELOG = [
+    {
+      version: '2.2.0',
+      date: '2026-12-30',
+      pt: [
+        'O app ficou mais divertido de mexer! ✨ Os números dos potes agora rolam dígito por dígito, as telas deslizam e a barrinha de baixo é de vidro.',
+        'Novo desenho de rosquinha 🍩 na tela inicial mostrando onde seu dinheiro está guardado.',
+        'Medalha nova comemora com mais festa! 🏅'
+      ],
+      en: [
+        'The app is more fun to use! ✨ Pot numbers now roll digit by digit, screens slide and the bottom bar is made of glass.',
+        'New donut picture 🍩 on the home screen showing where your money is kept.',
+        'New medals celebrate with a bigger party! 🏅'
+      ]
+    },
     {
       version: '2.1.0',
       date: '2026-12-26',

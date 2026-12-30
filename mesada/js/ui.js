@@ -82,23 +82,54 @@
     }
   }
 
-  /* Anima números: elementos com data-count="centavos" */
+  /* NumberFlow: dígitos rolando (reels) nos valores com data-count="centavos".
+   * O valor final fica no aria-label; os reels são decorativos (aria-hidden).
+   * Com prefers-reduced-motion, mostra o valor direto. */
+  function nfHTML(fromCents, toCents) {
+    const from = g.i18n.money(fromCents), to = g.i18n.money(toCents);
+    const fromDigits = from.replace(/\D/g, '');
+    let digitIdx = -1; const totalDigits = to.replace(/\D/g, '').length;
+    let html = '<span class="nf" aria-hidden="true">';
+    for (const ch of to) {
+      if (/\d/.test(ch)) {
+        digitIdx++;
+        const fromDigit = fromDigits[fromDigits.length - totalDigits + digitIdx];
+        const start = fromDigit === undefined ? Number(ch) : Number(fromDigit);
+        let col = '';
+        for (let d = 0; d <= 9; d++) col += `<span>${d}</span>`;
+        html += `<span class="nf-d"><span class="nf-col" data-from="${start}" data-to="${ch}" style="transform:translateY(${-start}em)">${col}</span></span>`;
+      } else {
+        html += `<span class="nf-s">${esc(ch === ' ' ? '\u00a0' : ch)}</span>`;
+      }
+    }
+    return html + '</span>';
+  }
   function animateCounts(root) {
     const els = (root || doc).querySelectorAll('[data-count]');
     const reduce = g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
     els.forEach(el => {
       const target = Number(el.dataset.count) || 0;
       const from = Number(el.dataset.from || 0);
+      el.setAttribute('aria-label', g.i18n.money(target));
       if (reduce || target === from) { el.textContent = g.i18n.money(target); return; }
-      const dur = 900, t0 = performance.now();
-      const step = now => {
-        const k = Math.min(1, (now - t0) / dur);
-        const e = 1 - Math.pow(1 - k, 3);
-        el.textContent = g.i18n.money(Math.round(from + (target - from) * e));
-        if (k < 1) requestAnimationFrame(step);
-      };
-      requestAnimationFrame(step);
+      el.innerHTML = nfHTML(from, target);
+      const cols = el.querySelectorAll('.nf-col');
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        cols.forEach((col, i) => {
+          col.style.transitionDelay = (i * 45) + 'ms';
+          col.style.transform = `translateY(${-Number(col.dataset.to)}em)`;
+        });
+      }));
     });
+  }
+
+  /* Text-swap: troca o rótulo de um botão com deslize curto (transitions.dev). */
+  function swapText(el, text) {
+    if (!el) return;
+    const reduce = g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { el.textContent = text; return; }
+    el.classList.remove('swap-in'); void el.offsetWidth;
+    el.textContent = text; el.classList.add('swap-in');
   }
 
   /* Reduz uma foto para data URL JPEG (lado maior = max px) */
@@ -148,5 +179,5 @@
 
   function vibrate(ms) { try { g.navigator.vibrate && g.navigator.vibrate(ms || 15); } catch (e) { /* iOS ignora */ } }
 
-  g.UI = { esc, toast, openModal, closeModal, closeAllModals, confirmDialog, confetti, animateCounts, resizeImage, sha256, download, vibrate };
+  g.UI = { esc, toast, swapText, openModal, closeModal, closeAllModals, confirmDialog, confetti, animateCounts, resizeImage, sha256, download, vibrate };
 })(window);

@@ -2,6 +2,9 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.2.0 — 2026-12-30
+- Conceitos de UI (referências salvas), só apresentação, nenhuma regra muda: NumberFlow (dígitos rolando em total/potes/banco/desejos, aria-label com valor final), transição de tela na direção das abas + indicador deslizante na tabbar, liquid glass em tabbar/segmentos/topbar com fallback sólido, press elástico, text-swap, celebração de medalha/meta mais marcada, donut dos potes na tela inicial. Arrastar desejos ficou fora: a ordem da lista é o tempo de espera dos 7 dias e reordenar exigiria campo novo nos dados/sync. `APP_VERSION`/`CACHE_NAME` 2.2.0 nos dois apps (mesada e amigo).
+
 ## v2.1.0 — 2026-12-26
 - Desafio dos irmãos rende juros da liquidez diária (bankRates.liquid), compostos, creditados no dia 1º sobre a parte de cada irmão; id determinístico evita crédito duplo na sincronização; cancelar devolve com juros; desafio realizado/cancelado para de render.
 
