@@ -193,7 +193,8 @@ test("renderiza a aba Fernando em DOM falso, sem NaN/undefined", () => {
   const conteudo = elementos["tab-fernando"].innerHTML;
   assert.ok(conteudo.length > 500, "aba Fernando renderizou");
   assert.ok(!/NaN|undefined/.test(conteudo), "sem NaN/undefined");
-  assert.ok(conteudo.includes("<h2>Crescimento</h2>"));
+  assert.ok(conteudo.includes("<h2>Crescimento") &&
+    conteudo.includes("info-btn"), "título com botão (i)");
   assert.ok(conteudo.includes("sobreposição"));
   assert.ok(conteudo.includes("ACAO3"));
   assert.ok(conteudo.includes("notional de put"));

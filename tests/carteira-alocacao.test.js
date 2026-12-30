@@ -281,7 +281,7 @@ test("UI: seletor persistido, selo, privacidade e rótulos de base", () => {
   assert.ok(html.includes("da meta oficial ·"), "alertas da Hoje");
   assert.ok(html.includes("Ajuste pela meta oficial"), "próxima decisão");
   assert.ok(html.includes("Desvio por classe — meta oficial"), "Decisões");
-  assert.ok(html.includes("aproximando cada classe/subclasse da meta oficial"),
+  assert.ok(html.includes("aproximando cada classe/subclasse da <b>meta oficial</b>"),
     "simulador de aporte");
   assert.ok(html.includes("sobre a meta oficial"), "caixa parado");
   assert.ok(html.includes("meta é a meta do simulador"), "Cenários");
