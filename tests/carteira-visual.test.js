@@ -72,7 +72,7 @@ test("reduced-motion respeitado", () => {
 test("leitura, login e módulos intocados; bug do caixa corrigido", () => {
   assert.ok(html.includes('"Swing!A1:BZ"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('<script src="js/calculo.js?v=20261229-6"></script>'),
+  assert.ok(html.includes('<script src="js/calculo.js?v=20261230-1"></script>'),
     "cache-busting na versão desta entrega");
   assert.ok(html.includes("s.num(caixa.alvo, 1)"), "alvo do caixa sem NaN");
   assert.ok(!html.includes("caixa.alvoPct"));

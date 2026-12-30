@@ -272,3 +272,27 @@ animações novas e a privacidade borra R$ também no popover.
 Módulos `js/*.js` intocados, `?v=` mantido em `20261229-6`;
 nenhum número, leitura ou login mudou. Testes em
 `tests/carteira-info.test.js`.
+
+## Risco do portfólio na Alocação (30/12/2026)
+
+A pedido do Caio ("Coloque indicadores de risco de portfólio na
+aba de alocação. Como estou e compare com benchmarkings"), a
+Alocação ganhou o bloco **Risco do portfólio** depois do Nível 1:
+leitura de abertura derivada dos números, KPIs (volatilidade,
+Sharpe vs. CDI, beta/correlação vs. Ibovespa, drawdown máximo/
+atual mensal, VaR histórico 5%, pior mês e % de meses negativos,
+retorno real anualizado por unidade de risco), tabela
+**Você × Ibovespa × CDI** e barras comparativas de volatilidade e
+drawdown com pop-up — tudo na mesma janela (seletor 12M/24M/36M/
+Tudo conforme a série sustenta) e metodologia, a partir das
+séries mensais já lidas (`retorno_mensal` e Ibov pela
+`curva_base100`). Frequência mensal; VaR é percentil 5 histórico,
+só com 12+ meses e rotulado como histórico; benchmark sem série
+suficiente aparece como —, nunca estimado. **Risco da posição de
+hoje**: exposição a renda variável (com meta/desvio da base
+escolhida no topo da aba), top 5 sem caixa, maior posição, HHI e
+nº efetivo, caixa e exterior/moeda estrangeira. Metodologia
+integral atrás do (i). Cálculo puro novo
+`CarteiraCalculo.riscoPortfolio` em `js/calculo.js`, `?v=` subiu
+para `20261230-1` nos dois index; nenhum número existente, leitura
+ou login mudou. Testes em `tests/carteira-risco.test.js`.
