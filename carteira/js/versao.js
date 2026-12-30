@@ -7,8 +7,14 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.4.0";
+  var PAINEL_VERSAO = "2.4.1";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.4.1", data: "2026-12-30",
+      itens: [
+        "Correção: o aviso de atualização não aparece mais sem versão nova — ele nascia visível porque o CSS do aviso vencia o atributo hidden."
+      ]
+    },
     {
       versao: "2.4.0", data: "2026-12-30",
       itens: [
