@@ -1646,6 +1646,104 @@ function testePainel() {
     };
   }
 
+  /* Crescimento x carteira de ações do Fernando Marx (aba "Fernando"
+   * da planilha, consultada diariamente na fonte). Pesos do Caio são
+   * dentro do Crescimento (posições abertas, objetivo Crescimento,
+   * consolidadas por ativo); pesos dele são os da fonte, sem
+   * renormalizar (a soma pode não fechar 100%). Ativo sem
+   * correspondência entra com peso 0 do outro lado, declarado.
+   * KLBN11 dele é notional de put vendida: aparece rotulado e fora
+   * do ajuste em R$ e da sobreposição (não é posição comprada
+   * equivalente). Caixa dele é linha de referência, sem ajuste.
+   * Sem aba "Fernando" no modelo, devolve null. */
+  function fernandoResumo(modelo) {
+    var F = modelo && modelo.fernando;
+    if (!F || !F.acoes || !F.acoes.length) return null;
+    function chave(a) {
+      return String(a || "").toUpperCase().replace(/\.SA$/, "")
+        .replace(/[^A-Z0-9]/g, "");
+    }
+    var minhas = (modelo.posicoes || []).filter(function (p) {
+      return p.crescimento;
+    });
+    var patrimonio = minhas.reduce(function (s, p) { return s + p.valor; }, 0);
+    var porChave = {}, linhas = [];
+    minhas.forEach(function (p) {
+      var pm = null, pmPeso = 0;
+      (p.lotes || []).forEach(function (l) {
+        if (l.precoMedio > 0 && l.quantidade > 0) {
+          pm = (pm || 0) + l.precoMedio * l.quantidade;
+          pmPeso += l.quantidade;
+        }
+      });
+      var linha = { ativo: p.ativo, valor: p.valor, entrada: p.entrada,
+        lucro: p.lucro,
+        lucroPct: p.entrada > 0 ? p.lucro / p.entrada * 100 : null,
+        precoMedio: pmPeso > 0 ? pm / pmPeso : null,
+        pesoCaio: patrimonio > 0 ? p.valor / patrimonio * 100 : 0,
+        pesoFernando: 0, precoMedioFernando: "", observacao: "",
+        notional: false, caixaRef: false, temCaio: true, temFernando: false };
+      porChave[chave(p.ativo)] = linha;
+      linhas.push(linha);
+    });
+    F.acoes.forEach(function (a) {
+      var k = chave(a.ativo), linha = porChave[k];
+      var notional = /notional|put/i.test(a.observacao || "");
+      var caixaRef = /^caixa$/i.test(a.ativo.trim());
+      if (!linha) {
+        linha = { ativo: a.ativo, valor: 0, entrada: 0, lucro: null,
+          lucroPct: null, precoMedio: null, pesoCaio: 0,
+          pesoFernando: 0, precoMedioFernando: "", observacao: "",
+          notional: false, caixaRef: false,
+          temCaio: false, temFernando: false };
+        porChave[k] = linha;
+        linhas.push(linha);
+      }
+      linha.pesoFernando = a.peso;
+      linha.precoMedioFernando = a.detalhe || "";
+      linha.observacao = a.observacao || "";
+      linha.notional = notional;
+      linha.caixaRef = caixaRef;
+      linha.temFernando = true;
+    });
+    linhas.forEach(function (l) {
+      l.desvio = l.pesoCaio - l.pesoFernando;
+      l.ajusteRs = (l.notional || l.caixaRef) ? null
+        : patrimonio * l.pesoFernando / 100 - l.valor;
+    });
+    var sobreposicao = linhas.filter(function (l) {
+      return l.temCaio && l.temFernando && !l.notional && !l.caixaRef;
+    }).reduce(function (s, l) { return s + l.pesoCaio; }, 0);
+    function concentracao(pesos) {
+      var ord = pesos.slice().sort(function (a, b) { return b - a; });
+      function soma(n) {
+        return ord.slice(0, n).reduce(function (s, v) { return s + v; }, 0);
+      }
+      return { top3: soma(3), top5: soma(5) };
+    }
+    return {
+      patrimonioCrescimento: patrimonio,
+      nCaio: minhas.length,
+      nFernando: F.acoes.filter(function (a) {
+        return !/^caixa$/i.test(a.ativo.trim());
+      }).length,
+      sobreposicaoPct: sobreposicao,
+      ultimaConsulta: F.ultimaConsulta, fonte: F.fonte,
+      somaAcoes: F.somaAcoes, somaRendaFixa: F.somaRendaFixa,
+      linhas: linhas,
+      soCaio: linhas.filter(function (l) {
+        return l.temCaio && !l.temFernando; }),
+      soFernando: linhas.filter(function (l) {
+        return l.temFernando && !l.temCaio; }),
+      concentracaoCaio: concentracao(linhas.filter(function (l) {
+        return l.temCaio; }).map(function (l) { return l.pesoCaio; })),
+      concentracaoFernando: concentracao(F.acoes.filter(function (a) {
+        return !/^caixa$/i.test(a.ativo.trim());
+      }).map(function (a) { return a.peso; })),
+      rendaFixa: F.rendaFixa || []
+    };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
@@ -1654,7 +1752,7 @@ function testePainel() {
     crescimentoPerformance: crescimentoPerformance,
     performanceResumo: performanceResumo, upsideResumo: upsideResumo,
     cenariosResumo: cenariosResumo,
-    alocacaoTopDown: alocacaoTopDown };
+    alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

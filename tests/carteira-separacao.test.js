@@ -14,14 +14,15 @@ function trecho(inicio, fim) {
   return html.slice(a, b);
 }
 
-test("barra de 7 itens com rolagem horizontal e indicador deslizante", () => {
+test("barra de 8 itens com rolagem horizontal e indicador deslizante", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
     ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
     ["performance", "Perf."], ["upside", "Upside"],
-    ["decisoes", "Decisões"], ["historico", "Histórico"]
+    ["fernando", "Fernando"], ["decisoes", "Decisões"],
+    ["historico", "Histórico"]
   ]);
   assert.ok(html.includes("overflow-x:auto"), "barra rola na horizontal");
   assert.ok(html.includes("min-width:60px"), "área de toque decente");
@@ -72,7 +73,7 @@ test("Hoje linka para a aba certa e leitura segue intacta", () => {
   assert.ok(html.includes('data-ir="cenarios"'));
   assert.ok(html.includes('"' + "'Cenários'!A1:AZ400" + '"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261229-5"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261229-6"'),
     "cache-busting na versão desta entrega");
 });
 
