@@ -101,7 +101,7 @@ test("barra de abas opaca e legível sobre o conteúdo", () => {
     "sem chave fechando a regra antes do fundo (bug da barra transparente)");
   assert.ok(html.includes("@supports not ((backdrop-filter:blur(1px))"),
     "fallback sólido sem blur");
-  assert.ok(html.includes("nav,#pop,#info-pop,#toast,.seg,dialog,.olho{background:var(--card)}"));
+  assert.ok(html.includes("nav,#pop,#info-pop,#toast,.seg,dialog,.olho,.topo{background:var(--card)}"));
   assert.ok(html.includes("color:color-mix(in srgb,var(--ink) 72%,var(--mut))"),
     "rótulo inativo com contraste");
   assert.ok(html.includes('nav button[aria-selected="true"]{color:var(--bg);font-weight:750}'),

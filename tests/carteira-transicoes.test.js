@@ -63,7 +63,7 @@ test("Bencho: toast de confirmação em vidro, um por vez", () => {
   assert.ok(html.includes('"Sinais pela meta do simulador"'));
   assert.ok(html.includes("bottom:calc(86px + env(safe-area-inset-bottom))"),
     "toast acima da barra de abas");
-  assert.ok(html.includes("nav,#pop,#info-pop,#toast,.seg,dialog,.olho{background:var(--card)}"),
+  assert.ok(html.includes("nav,#pop,#info-pop,#toast,.seg,dialog,.olho,.topo{background:var(--card)}"),
     "fallback sólido sem blur inclui o toast");
 });
 

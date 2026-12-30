@@ -296,3 +296,33 @@ integral atrás do (i). Cálculo puro novo
 `CarteiraCalculo.riscoPortfolio` em `js/calculo.js`, `?v=` subiu
 para `20261230-1` nos dois index; nenhum número existente, leitura
 ou login mudou. Testes em `tests/carteira-risco.test.js`.
+
+## Auditoria completa de UI — todos os conceitos (30/12/2026)
+
+A pedido do Caio ("Aplique os conceitos de UI todos disponíveis no
+app de banco"), auditoria conceito a conceito das referências
+salvas (`~/memory/topics/referencias-ui.md`) e conclusão do que
+faltava, tudo em vanilla e só apresentação — nenhum número,
+leitura ou login mudou; módulos `js/*.js` intocados, `?v=` mantido.
+
+- **Motion/Bézier**: troca de aba desliza na direção da ordem da
+  barra; FLIP ao ordenar/filtrar (Upside, Crescimento) e ao trocar
+  base de meta/janela de risco (Alocação) — a linha desliza da
+  posição antiga à nova, só `transform`.
+- **Liquid Glass**: cabeçalho fixo em vidro (82% opaco + blur,
+  fallback sólido sem `backdrop-filter`), somando-se a barra,
+  pop-ups, popover (i), toast, seletores e ficha.
+- **BoardUI/Bencho**: sparkline embutida no KPI de lucro da Hoje
+  (borra no modo privacidade) e cabeçalho de tabela fixo ao rolar.
+- **NumberFlow**: melhor/pior cenário (Cenários) e patrimônio do
+  Crescimento rolam ao trocar horizonte/ordenar, sem empilhar
+  pop-in.
+- **dnd kit**: cards da Hoje arrastáveis pela alça ⠿ (toque/mouse),
+  ordem persistida no aparelho, setas do teclado como alternativa.
+- **React Bits/affectUI pontual**: estado vazio discreto com
+  reticências suaves e gradiente sutil no número principal.
+  **Fora de propósito**: fundo animado, glow chamativo e texto
+  letra a letra — ruído competindo com número financeiro.
+- **60fps.design**: microinterações recalibradas para ~300ms.
+- `prefers-reduced-motion` desliga tudo que é novo. Testes em
+  `tests/carteira-ui-completa.test.js`.
