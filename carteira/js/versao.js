@@ -1,0 +1,67 @@
+/* Controle de versão do Painel da Carteira — fonte única de verdade.
+ * Regra permanente (ver carteira/MIGRACAO.md): toda entrega sobe
+ * PAINEL_VERSAO (minor = aba/bloco novo; patch = correção/ajuste visual),
+ * adiciona uma entrada no topo de PAINEL_CHANGELOG e sobe o ?v= dos
+ * módulos nos dois index. A versão aparece no cabeçalho do painel e o
+ * histórico abre ao tocar nela. */
+(function (g) {
+  "use strict";
+  var PAINEL_VERSAO = "2.2.0";
+  var PAINEL_CHANGELOG = [
+    {
+      versao: "2.2.0", data: "2026-12-30",
+      itens: [
+        "Controle de versão: versão no cabeçalho, histórico ao tocar e aviso de nova versão.",
+        "Auditoria completa de UI: cards da Hoje arrastáveis, troca de aba deslizando, cabeçalho de vidro (PR #25).",
+        "Indicadores de risco do portfólio na Alocação, você × Ibovespa × CDI (PR #24).",
+        "Textos explicativos atrás do (i), superfície limpa (PR #23).",
+        "Pacote de transições: pop-in, badge, text-swap, toast (PR #22)."
+      ]
+    },
+    {
+      versao: "2.1.0", data: "2026-12-29",
+      itens: [
+        "Aba Crescimento comparando com a carteira do Fernando Marx, consulta diária (PRs #20–#21).",
+        "Alocação top-down com base de meta única e selo de divergência (PR #19).",
+        "Correções dos filtros da Upside e da barra de abas (PRs #17–#18).",
+        "Alocação e Cenários em abas separadas (PR #16).",
+        "Aba Upside com Stop Gain, consenso e cenários Brasil/mundo (PR #15).",
+        "Revisão visual: pop-ups de vidro nos gráficos e gráficos novos (PR #14).",
+        "Correção de cache dos módulos (PR #13).",
+        "Aba Performance da carteira e do Crescimento (PR #12)."
+      ]
+    },
+    {
+      versao: "2.0.0", data: "2026-12-29",
+      itens: [
+        "Virada para a v2 como painel oficial; v1 congelada para rollback (PR #11).",
+        "Migração em fases: contrato, modelo, cálculos puros, abas Hoje/Alocação/Decisões/Histórico e IR estimado (PRs #6–#10).",
+        "Pacote Plus: privacidade, última visita, alertas e ficha do ativo (PR #5).",
+        "Movimento de UI: números rolando, entrada suave e microinterações (PR #4)."
+      ]
+    },
+    {
+      versao: "1.0.0", data: "2026-12-29",
+      itens: ["Painel original, congelado em carteira/v1/ para rollback."]
+    }
+  ];
+
+  /* Compara "x.y.z": retorna 1 se a > b, -1 se a < b, 0 se igual.
+   * Formato inválido conta como menor (nunca dispara aviso falso). */
+  function compararVersao(a, b) {
+    var pa = String(a || "").split("."), pb = String(b || "").split(".");
+    if (pa.length !== 3 || pb.length !== 3) return -1;
+    for (var i = 0; i < 3; i++) {
+      var na = Number(pa[i]), nb = Number(pb[i]);
+      if (!isFinite(na) || !isFinite(nb)) return -1;
+      if (na !== nb) return na > nb ? 1 : -1;
+    }
+    return 0;
+  }
+
+  g.PainelVersao = {
+    versao: PAINEL_VERSAO,
+    changelog: PAINEL_CHANGELOG,
+    comparar: compararVersao
+  };
+})(typeof window !== "undefined" ? window : globalThis);
