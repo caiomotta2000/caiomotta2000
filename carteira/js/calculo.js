@@ -2028,6 +2028,58 @@ function testePainel() {
     };
   }
 
+  /* Atribuição do resultado do dia ("de onde veio o dia"): soma a
+   * coluna Resultado do Dia das posições abertas do modelo, agrupada
+   * por ativo (padrão), classe ou objetivo. Nenhum número novo: a
+   * soma fecha com o resultado do dia exibido (diferença declarada
+   * se houver, ex.: arredondamento do KPI). Com muitos grupos, os
+   * maiores e menores aparecem e o meio vira "Outros (n)" — a soma
+   * das barras continua fechando. Posição com resultado zero (caixa,
+   * sem preço/variação no dia) fica fora das barras e é contada. */
+  function atribuicaoDia(modelo, resultadoExibido, agrupamento, limite) {
+    var posicoes = (modelo && modelo.posicoes) || [];
+    var campo = agrupamento === "classe" ? "classe"
+      : agrupamento === "objetivo" ? "objetivo" : "ativo";
+    var grupos = {}, ordem = [], semMovimento = 0, total = 0;
+    posicoes.forEach(function (pos) {
+      var contrib = num(pos.resultadoDia);
+      total += contrib;
+      if (!contrib) { semMovimento++; return; }
+      var nome = txt(pos[campo]) || "—";
+      if (!grupos[nome]) {
+        grupos[nome] = { nome: nome, contribuicao: 0, valor: 0, n: 0 };
+        ordem.push(nome);
+      }
+      grupos[nome].contribuicao += contrib;
+      grupos[nome].valor += num(pos.valor);
+      grupos[nome].n++;
+    });
+    var linhas = ordem.map(function (k) { return grupos[k]; })
+      .sort(function (a, b) { return b.contribuicao - a.contribuicao; });
+    var max = limite > 0 ? limite : 12;
+    if (linhas.length > max) {
+      var metade = Math.floor(max / 2);
+      var topo = linhas.slice(0, metade);
+      var fundo = linhas.slice(linhas.length - (max - metade));
+      var meio = linhas.slice(metade, linhas.length - (max - metade));
+      var outros = { nome: "Outros", outros: true,
+        contribuicao: meio.reduce(function (s2, l) {
+          return s2 + l.contribuicao; }, 0),
+        valor: meio.reduce(function (s2, l) { return s2 + l.valor; }, 0),
+        n: meio.reduce(function (s2, l) { return s2 + l.n; }, 0) };
+      linhas = topo.concat([outros], fundo);
+    }
+    linhas.forEach(function (l) {
+      var base = l.valor - l.contribuicao;
+      l.pctResultado = total ? l.contribuicao / total * 100 : null;
+      l.variacaoPct = base > 0 ? l.contribuicao / base * 100 : null;
+    });
+    return { agrupamento: campo, total: total, linhas: linhas,
+      semMovimento: semMovimento, nPosicoes: posicoes.length,
+      diferenca: resultadoExibido == null ? null
+        : total - num(resultadoExibido) };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
@@ -2038,7 +2090,8 @@ function testePainel() {
     cenariosResumo: cenariosResumo,
     alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,
     riscoPortfolio: riscoPortfolio,
-    rentabilidadeResumo: rentabilidadeResumo };
+    rentabilidadeResumo: rentabilidadeResumo,
+    atribuicaoDia: atribuicaoDia };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

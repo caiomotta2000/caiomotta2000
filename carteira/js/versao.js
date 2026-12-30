@@ -7,8 +7,14 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.3.1";
+  var PAINEL_VERSAO = "2.4.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.4.0", data: "2026-12-30",
+      itens: [
+        "De onde veio o dia: gráfico de contribuição ao resultado do dia por ativo, classe ou objetivo, fechando com o total exibido."
+      ]
+    },
     {
       versao: "2.3.1", data: "2026-12-30",
       itens: [

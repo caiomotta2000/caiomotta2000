@@ -376,6 +376,20 @@ nível da mesada: também ao voltar para o app
 repete na sessão, offline/erro/formato inválido continua em
 silêncio e o Recarregar fura o cache do HTML com query nova (o
 login fica no localStorage). Versão 2.3.0, `?v=` em
-`20261230-4` nos dois index; nenhum número existente mudou.
+`20261230-5` nos dois index; nenhum número existente mudou.
 Testes em `tests/carteira-rentabilidade.test.js` e
 `tests/carteira-versao.test.js`.
+
+## De onde veio o dia (30/12/2026, v2.4.0)
+
+A pedido do Caio ("coloque uma forma de ver de onde vem o resultado
+do dia em gráfico"), a Hoje ganhou o card **De onde veio o dia** logo
+depois da Rentabilidade: barras divergentes de contribuição em R$ e
+% do resultado, agrupáveis por ativo (padrão), classe ou objetivo
+(escolha persistida no aparelho), a partir da coluna Resultado do
+Dia das posições abertas do modelo — nenhum número novo. Cálculo puro
+`CarteiraCalculo.atribuicaoDia`: soma fecha com o resultado exibido
+(diferença declarada se houver), meio da lista vira "Outros (n)" com
+mais de 12 grupos, posição com resultado zero fica fora e é contada
+no (i). Toque na barra abre pop-up de vidro; no nome do ativo, a
+ficha existente. Testes em `tests/carteira-dia-origem.test.js`.
