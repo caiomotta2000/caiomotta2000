@@ -91,7 +91,7 @@ test("reduced-motion desliga o que é novo; módulos intocados", () => {
   for (const sel of ["section.entra-dir", "section.entra-esq",
     ".vazio::after", ".card.assentando", ".arrasta"])
     assert.ok(bloco.includes(sel), "reduced-motion cobre " + sel);
-  assert.ok(html.includes('src="js/calculo.js?v=20261230-2"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261230-3"'),
     "?v= mantido, js/*.js intocados");
   assert.ok(!/react|tailwind/i.test(html.replace(/React Bits|affectUI/g, "")),
     "nada de React/Tailwind");

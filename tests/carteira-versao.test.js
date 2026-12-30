@@ -54,11 +54,29 @@ test("versão na tela: botão no cabeçalho, login e diálogo do histórico", ()
   assert.ok(html.includes("Histórico de versões"));
 });
 
-test("aviso de nova versão: fetch sem cache, compara e só avisa se maior", () => {
+test("aviso de nova versão: abertura + voltar ao app, throttle, dispensa, reload sem cache", () => {
   assert.ok(html.includes('fetch("js/versao.js?check=" + Date.now(), { cache: "no-store" })'));
-  assert.ok(html.includes("PV.comparar(m[1], PV.versao) > 0"));
-  assert.ok(html.includes('id="nova-versao"') && html.includes("location.reload()"));
+  assert.ok(html.includes("checador.deveAvisar(m[1], PV.versao)"));
+  assert.ok(html.includes('id="nova-versao"') && html.includes('id="nova-versao-x"'));
+  assert.ok(html.includes("visibilitychange") && html.includes('"focus"'));
+  assert.ok(html.includes("PV.criarChecador(30 * 60 * 1000)"));
+  assert.ok(html.includes("location.replace(location.pathname"));
   assert.ok(html.includes("catch(function () { /* offline: sem aviso */ })"));
+});
+
+test("checador: throttle de 30 min e dispensa não repete na sessão", () => {
+  const c = PV.criarChecador(30 * 60 * 1000);
+  const t0 = 1000000000;
+  assert.strictEqual(c.deveChecar(t0), true, "primeira checagem na abertura");
+  c.registrar(t0);
+  assert.strictEqual(c.deveChecar(t0 + 5 * 60 * 1000), false, "voltar logo não recheca");
+  assert.strictEqual(c.deveChecar(t0 + 30 * 60 * 1000), true, "após 30 min recheca");
+  assert.strictEqual(c.deveAvisar("2.4.0", PV.versao), true);
+  c.dispensar("2.4.0");
+  assert.strictEqual(c.deveAvisar("2.4.0", PV.versao), false, "dispensado não repete");
+  assert.strictEqual(c.deveAvisar("2.5.0", PV.versao), true, "versão mais nova volta a avisar");
+  assert.strictEqual(c.deveAvisar(PV.versao, PV.versao), false, "igual não avisa");
+  assert.strictEqual(c.deveAvisar("lixo", PV.versao), false, "formato inválido não avisa");
 });
 
 test("versao.js carregado com ?v= igual ao dos outros módulos", () => {

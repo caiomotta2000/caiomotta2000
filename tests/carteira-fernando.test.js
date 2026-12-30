@@ -129,7 +129,7 @@ test("aba Fernando na barra de 8, leitura opcional e privacidade", () => {
   assert.ok(html.includes("Você tem, ele não tem"));
   assert.ok(html.includes("Ele tem, você não tem"));
   assert.ok(html.includes("Renda fixa do Fernando (referência)"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261230-2"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20261230-3"'),
     "cache-busting subiu junto com os módulos");
 });
 

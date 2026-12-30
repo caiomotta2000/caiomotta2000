@@ -6,8 +6,15 @@
  * histórico abre ao tocar nela. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.2.0";
+  var PAINEL_VERSAO = "2.3.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.3.0", data: "2026-12-30",
+      itens: [
+        "Rentabilidade na Hoje: dia, mês, trimestre e ano em gráficos, ganho % e total em R$ contra CDI, Ibovespa e IPCA.",
+        "Checagem de atualização também ao voltar para o app (no máximo a cada 30 min), com dispensa do aviso e recarregar furando o cache."
+      ]
+    },
     {
       versao: "2.2.0", data: "2026-12-30",
       itens: [
@@ -59,9 +66,29 @@
     return 0;
   }
 
+  /* Checagem de atualização (como a mesada checa na abertura, aqui
+   * também ao voltar para o app): throttle entre checagens e dispensa
+   * por versão — o mesmo aviso não repete na sessão depois de
+   * dispensado; versão ainda mais nova volta a avisar. */
+  function criarChecadorAtualizacao(intervaloMs) {
+    var ultima = 0, dispensada = null;
+    return {
+      deveChecar: function (agora) {
+        return !ultima || agora - ultima >= intervaloMs;
+      },
+      registrar: function (agora) { ultima = agora; },
+      dispensar: function (versao) { dispensada = versao; },
+      deveAvisar: function (publicada, carregada) {
+        return compararVersao(publicada, carregada) > 0 &&
+          publicada !== dispensada;
+      }
+    };
+  }
+
   g.PainelVersao = {
     versao: PAINEL_VERSAO,
     changelog: PAINEL_CHANGELOG,
-    comparar: compararVersao
+    comparar: compararVersao,
+    criarChecador: criarChecadorAtualizacao
   };
 })(typeof window !== "undefined" ? window : globalThis);
