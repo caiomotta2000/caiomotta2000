@@ -7,8 +7,14 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.5.0";
+  var PAINEL_VERSAO = "2.5.1";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.5.1", data: "2026-12-30",
+      itens: [
+        "Correção: a versão oficial volta a aparecer na tela de login logo na abertura, sem precisar entrar."
+      ]
+    },
     {
       versao: "2.5.0", data: "2026-12-30",
       itens: [

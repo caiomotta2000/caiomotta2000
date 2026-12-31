@@ -114,4 +114,76 @@ test("regra registrada no MIGRACAO.md", () => {
   assert.ok(mig.includes("toda entrega sobe a versão"));
 });
 
+
+test("abertura sem login preenche a versão do gate sem chamar fetch", () => {
+  /* Regressão 30/12/2026: o bloco de controle de versão estava
+   * aninhado em UrlFetchApp.fetch; numa abertura limpa sem login,
+   * #gate-versao ficava em branco e listeners podiam duplicar. */
+  const elementos = {};
+  function elemento(id) {
+    if (!elementos[id]) elementos[id] = {
+      id, innerHTML: "", textContent: "", hidden: false, style: {},
+      dataset: {}, ouvintes: {},
+      classList: { add() {}, remove() {}, toggle() { return false; } },
+      addEventListener(tipo, fn) {
+        (this.ouvintes[tipo] = this.ouvintes[tipo] || []).push(fn);
+      },
+      setAttribute() {}, getAttribute() { return null; },
+      querySelectorAll() { return []; }, querySelector() { return null; }
+    };
+    return elementos[id];
+  }
+  const ouvintesDocumento = {}, ouvintesJanela = {};
+  let fetches = 0, xhrs = 0;
+  const ctx = {
+    console, Intl, Date, Math, JSON,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: {
+      getElementById: elemento,
+      querySelectorAll: () => [],
+      addEventListener(tipo, fn) {
+        (ouvintesDocumento[tipo] = ouvintesDocumento[tipo] || []).push(fn);
+      },
+      createEvent: () => ({ initEvent() {} }),
+      body: elemento("body")
+    },
+    navigator: {},
+    location: { protocol: "file:", pathname: "/carteira/", hash: "",
+      replace() {} },
+    fetch: () => { fetches++; throw new Error("fetch não devia rodar"); },
+    XMLHttpRequest: function () { xhrs++; },
+    setTimeout: () => 0,
+    requestAnimationFrame: () => 0,
+    matchMedia: () => ({ matches: true }),
+    addEventListener(tipo, fn) {
+      (ouvintesJanela[tipo] = ouvintesJanela[tipo] || []).push(fn);
+    },
+    dispatchEvent() {}, scrollTo() {},
+    innerWidth: 390, innerHeight: 844
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(ler("carteira/js/versao.js"), ctx);
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((m) => m[1]);
+  inline.forEach((codigo) => vm.runInContext(codigo, ctx));
+
+  assert.strictEqual(elementos["gate-versao"].textContent,
+    "v" + PV.versao, "versão preenchida já na inicialização");
+  assert.strictEqual(fetches, 0, "sem fetch para mostrar a versão");
+  assert.strictEqual(xhrs, 0, "UrlFetchApp.fetch não foi chamado");
+  assert.strictEqual((ouvintesDocumento.visibilitychange || []).length, 1,
+    "checagem ao voltar registrada uma única vez");
+  assert.strictEqual((ouvintesJanela.focus || []).length, 1,
+    "checagem no foco registrada uma única vez");
+  assert.strictEqual(elementos["nova-versao-btn"].ouvintes.click.length, 1);
+  assert.strictEqual(elementos["nova-versao-x"].ouvintes.click.length, 1);
+  const fetchApp = html.indexOf("var UrlFetchApp = { fetch: function (url) {");
+  assert.ok(html.indexOf('$("gate-versao")') < fetchApp,
+    "controle de versão fora de UrlFetchApp.fetch");
+  assert.ok(html.slice(fetchApp).startsWith(
+    "var UrlFetchApp = { fetch: function (url) {\n    if (DEMO) {"),
+    "fetch volta a começar pelo ramo DEMO");
+});
+
 console.log(`\n${passed} testes ok`);

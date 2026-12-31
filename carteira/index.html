@@ -512,10 +512,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-7"></script>
-<script src="js/contrato.js?v=20261230-7"></script>
-<script src="js/modelo.js?v=20261230-7"></script>
-<script src="js/calculo.js?v=20261230-7"></script>
+<script src="js/versao.js?v=20261230-8"></script>
+<script src="js/contrato.js?v=20261230-8"></script>
+<script src="js/modelo.js?v=20261230-8"></script>
+<script src="js/calculo.js?v=20261230-8"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -590,12 +590,11 @@
   var CacheService = { getScriptCache: function () { return {
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     put: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} } }; } };
-  var UrlFetchApp = { fetch: function (url) {
-    /* Controle de versão: sem botão constante no cabeçalho (pedido do
-   * Caio, "faz igual do banco") — a versão fica discreta no rodapé da
-   * Hoje e o aviso de atualização SÓ aparece quando há efetivamente
-   * versão publicada maior que a carregada (compara js/versao.js
-   * servido com o carregado; falha de rede/formato = silêncio). */
+  /* Controle de versão: sem botão constante no cabeçalho (pedido do
+  * Caio, "faz igual do banco") — a versão fica discreta no rodapé da
+  * Hoje e o aviso de atualização SÓ aparece quando há efetivamente
+  * versão publicada maior que a carregada (compara js/versao.js
+  * servido com o carregado; falha de rede/formato = silêncio). */
   (function () {
     var PV = window.PainelVersao;
     if (!PV) return;
@@ -652,7 +651,8 @@
     window.addEventListener("focus", checarAtualizacao);
   })();
 
-  if (DEMO) {
+  var UrlFetchApp = { fetch: function (url) {
+    if (DEMO) {
       var dados = url.indexOf("4391") >= 0 ? DEMO.bcb.cdiMensal4391
         : url.indexOf("433") >= 0 ? DEMO.bcb.ipcaMensal433 : DEMO.bcb.cdiDiario12;
       return { getResponseCode: function () { return 200; },
