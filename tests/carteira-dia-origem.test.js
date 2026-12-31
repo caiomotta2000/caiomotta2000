@@ -126,6 +126,11 @@ test("card na Hoje: seletor, pop-up, ficha e metodologia no (i)", () => {
   assert.ok(html.includes("carteira-dia-grupo"), "escolha persistida");
   assert.ok(html.includes("rentabilidadeHtml() + diaOrigemHtml()"));
   assert.ok(html.includes("módulo"), "(i) explica o módulo do líquido");
+  assert.ok(html.includes('" do resultado</small>'),
+    "rótulo visível é % do resultado, não % do dia");
+  assert.ok(!html.includes('" do dia</small>'), "sem rótulo ambíguo");
+  assert.ok(html.includes("não é a variação percentual do ativo"),
+    "(i) separa % do resultado de variação");
   assert.ok(html.includes('"—"'), "sem % sustentado aparece —");
 });
 

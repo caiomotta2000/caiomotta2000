@@ -12,7 +12,7 @@
     {
       versao: "2.5.2", data: "2026-12-30",
       itens: [
-        "Correção: no card De onde veio o dia, o % de cada contribuição agora acompanha o sinal dela também em dia negativo (ganho positivo, perda negativa)."
+        "Correção: no card De onde veio o dia, o percentual virou \"% do resultado\" e agora acompanha o sinal da contribuição também em dia negativo (ganho positivo, perda negativa)."
       ]
     },
     {
