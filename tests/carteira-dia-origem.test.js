@@ -64,18 +64,58 @@ test("Outros agrupa o meio e a soma continua fechando", () => {
   assert.strictEqual(A.linhas.reduce((s, l) => s + l.contribuicao, 0), A.total);
 });
 
-test("dia negativo e total zero sem NaN", () => {
+test("dia negativo: % acompanha o sinal da contribuição", () => {
   const neg = { posicoes: [
     { ativo: "X", classe: "RV", objetivo: "Swing", valor: 1000, resultadoDia: -300 },
     { ativo: "Y", classe: "RV", objetivo: "Swing", valor: 1000, resultadoDia: 100 }] };
   const A = Calculo.atribuicaoDia(neg, -200, "ativo", 12);
   assert.strictEqual(A.total, -200);
-  perto(A.linhas[1].pctResultado, 150, "negativo maior que o total");
+  const porNome = Object.fromEntries(A.linhas.map(l => [l.nome, l.pctResultado]));
+  perto(porNome.Y, 50, "ganho em dia negativo: % positivo");
+  perto(porNome.X, -150, "perda maior que o líquido: % negativo");
+  perto(A.linhas.reduce((s2, l) => s2 + l.pctResultado, 0), -100,
+    "soma dos % fecha em -100 em dia negativo");
+});
+
+test("print do Caio 30/12/2026: líquido -312, sinais corrigidos", () => {
+  const dados = [["EQTL3", 306], ["MCHI", 109], ["IEF", 2],
+    ["IEUR", -74], ["CWI", -78], ["ARKK", -204], ["IVV", -373]];
+  const modelo = { posicoes: dados.map(([ativo, resultadoDia]) => ({
+    ativo, classe: "RV", objetivo: "Crescimento",
+    valor: 10000, resultadoDia })) };
+  const A = Calculo.atribuicaoDia(modelo, -312, "ativo", 12);
+  assert.strictEqual(A.total, -312);
+  const pct = Object.fromEntries(A.linhas.map(l =>
+    [l.nome, Math.round(l.pctResultado)]));
+  assert.deepStrictEqual(pct, { EQTL3: 98, MCHI: 35, IEF: 1,
+    IEUR: -24, CWI: -25, ARKK: -65, IVV: -120 });
+  perto(A.linhas.reduce((s2, l) => s2 + l.pctResultado, 0), -100,
+    "soma fecha em -100");
+  // Agrupamentos usam a mesma fórmula: classe única = -100%.
+  const C = Calculo.atribuicaoDia(modelo, -312, "classe", 12);
+  perto(C.linhas[0].pctResultado, -100, "classe em dia negativo");
+  const O = Calculo.atribuicaoDia(modelo, -312, "objetivo", 12);
+  perto(O.linhas[0].pctResultado, -100, "objetivo em dia negativo");
+});
+
+test("dia positivo: soma dos % fecha em +100", () => {
+  const A = Calculo.atribuicaoDia(MODELO, 700, "ativo", 12);
+  perto(A.linhas.reduce((s2, l) => s2 + l.pctResultado, 0), 100,
+    "soma fecha em +100 em dia positivo");
+});
+
+test("líquido zero ou quase zero: % null (tela mostra —), sem NaN", () => {
   const zero = Calculo.atribuicaoDia({ posicoes: [
     { ativo: "X", classe: "RV", objetivo: "S", valor: 1000, resultadoDia: 50 },
     { ativo: "Y", classe: "RV", objetivo: "S", valor: 1000, resultadoDia: -50 }] },
     0, "ativo", 12);
   assert.strictEqual(zero.linhas[0].pctResultado, null, "total zero: sem %");
+  const quase = Calculo.atribuicaoDia({ posicoes: [
+    { ativo: "X", classe: "RV", objetivo: "S", valor: 1000, resultadoDia: 100 },
+    { ativo: "Y", classe: "RV", objetivo: "S", valor: 1000, resultadoDia: -99.6 }] },
+    0.4, "ativo", 12);
+  assert.ok(quase.linhas.every(l => l.pctResultado === null),
+    "líquido de R$ 0,40 não sustenta % absurdo");
 });
 
 test("card na Hoje: seletor, pop-up, ficha e metodologia no (i)", () => {
@@ -85,6 +125,13 @@ test("card na Hoje: seletor, pop-up, ficha e metodologia no (i)", () => {
   assert.ok(html.includes("data-ficha-ativo"));
   assert.ok(html.includes("carteira-dia-grupo"), "escolha persistida");
   assert.ok(html.includes("rentabilidadeHtml() + diaOrigemHtml()"));
+  assert.ok(html.includes("módulo"), "(i) explica o módulo do líquido");
+  assert.ok(html.includes('" do resultado</small>'),
+    "rótulo visível é % do resultado, não % do dia");
+  assert.ok(!html.includes('" do dia</small>'), "sem rótulo ambíguo");
+  assert.ok(html.includes("não é a variação percentual do ativo"),
+    "(i) separa % do resultado de variação");
+  assert.ok(html.includes('"—"'), "sem % sustentado aparece —");
 });
 
 console.log(`\n${passed} testes ok`);

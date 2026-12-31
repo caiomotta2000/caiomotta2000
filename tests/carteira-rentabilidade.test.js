@@ -122,7 +122,7 @@ test("bloco na Hoje: gráficos, paleta fixa, metodologia no (i)", () => {
   assert.ok(html.includes("série parcial"), "parcial declarado na tela");
   const versoes = [...html.matchAll(/\?v=([\d-]+)/g)].map(m => m[1]);
   assert.ok(versoes.length >= 3 &&
-    versoes.every(v => v === "20261230-8"),
+    versoes.every(v => v === "20261230-9"),
     "cache-busting subiu com calculo.js");
 });
 

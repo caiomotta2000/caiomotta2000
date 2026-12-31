@@ -309,7 +309,7 @@
     border:1px solid var(--line);border-radius:5px}
   .rent-trilho::before{content:"";position:absolute;left:50%;top:-2px;
     bottom:-2px;width:1px;background:var(--line)}
-  .dia-linha{display:grid;grid-template-columns:minmax(72px,110px) 1fr 92px;
+  .dia-linha{display:grid;grid-template-columns:minmax(64px,100px) 1fr 108px;
     gap:8px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer;
     border-radius:8px}
   .dia-linha:hover{background:var(--card2)}
@@ -512,10 +512,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-8"></script>
-<script src="js/contrato.js?v=20261230-8"></script>
-<script src="js/modelo.js?v=20261230-8"></script>
-<script src="js/calculo.js?v=20261230-8"></script>
+<script src="js/versao.js?v=20261230-9"></script>
+<script src="js/contrato.js?v=20261230-9"></script>
+<script src="js/modelo.js?v=20261230-9"></script>
+<script src="js/calculo.js?v=20261230-9"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -835,8 +835,8 @@
       var rotulo = l.outros ? "Outros (" + l.n + ")" : l.nome;
       var pop = popHtml(rotulo, [
         linhaPop(cor, "Contribuição", sMoney(l.contribuicao)),
-        l.pctResultado == null ? "" : linhaPop(cor, "% do resultado",
-          pct(l.pctResultado, 1)),
+        linhaPop(cor, "% do resultado",
+          l.pctResultado == null ? "—" : pct(l.pctResultado, 1)),
         l.variacaoPct == null ? "" : linhaPop("#8a94a6",
           "Variação no dia", pct(l.variacaoPct, 2)),
         linhaPop("#3b82c4", "Posição", money(l.valor))
@@ -853,8 +853,8 @@
         "%;background:" + cor + '"></span></span>' +
         '<span class="dia-valor ' + cls(l.contribuicao) + '">' +
         sMoney(l.contribuicao) +
-        (l.pctResultado == null ? "" : "<small>" +
-          pct(l.pctResultado, 0) + " do dia</small>") + "</span></div>";
+        "<small>" + (l.pctResultado == null ? "—"
+          : pct(l.pctResultado, 0)) + " do resultado</small></span></div>";
     }).join("");
     var dif = A.diferenca != null && Math.abs(A.diferenca) >= 1
       ? '<p class="sub">Soma das barras ' + sMoney(A.total) +
@@ -868,9 +868,17 @@
         "da Swing (posições abertas). A soma das barras fecha com o " +
         "resultado exibido; com muitos itens, o meio vira " +
         "<b>Outros</b>.</p>" +
-        "<p><b>% do dia</b> é a fatia da contribuição no resultado " +
-        "total — pode passar de 100% quando há contribuições dos " +
-        "dois sinais. <b>Variação no dia</b> é a contribuição sobre " +
+        "<p><b>% do resultado</b> é o tamanho da contribuição em " +
+        "R$ em relação ao módulo do resultado líquido do dia — " +
+        "não é a variação percentual do ativo nem da carteira. " +
+        "O sinal acompanha a própria " +
+        "contribuição: ganho aparece positivo e perda negativa, " +
+        "mesmo em dia líquido negativo. Pode passar de 100% " +
+        "quando ganhos e perdas se compensam; a soma dos % fecha " +
+        "em +100% em dia positivo e −100% em dia negativo, salvo " +
+        "arredondamento. Se o resultado líquido for menor que " +
+        "R$ 1 em módulo, o % não é sustentado e aparece —. " +
+        "<b>Variação no dia</b> é a contribuição sobre " +
         "o valor de ontem da posição (valor atual menos a " +
         "contribuição).</p>" +
         "<p>" + A.semMovimento + " de " + A.nPosicoes +
