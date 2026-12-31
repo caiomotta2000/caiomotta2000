@@ -80,9 +80,10 @@ test("i18n das strings novas nos 4 idiomas traduzidos", () => {
     "This week", "Esta semana", "Cette semaine", "こんしゅう"])
     assert.ok(html.includes(trechoIdioma), trechoIdioma);
 });
-test("versão 2.5 e cache sincronizados, sem colidir com backup 2.4", () => {
-  assert.ok(html.includes("Lili 2.5"));
-  assert.ok(html.includes("appVersao:'2.5'"));
-  assert.ok(sw.includes("lili-2.5"));
+test("versão 2.6 e cache sincronizados (backup que seria a 2.4 entra agora)", () => {
+  assert.ok(html.includes("Lili 2.6"));
+  assert.ok(html.includes("appVersao:'2.6'"));
+  assert.ok(html.includes("['2.5'")); // histórico da 2.5 preservado
+  assert.ok(sw.includes("lili-2.6"));
 });
 console.log(`\n${passed} testes passaram.`);
