@@ -309,6 +309,8 @@
     border:1px solid var(--line);border-radius:5px}
   .rent-trilho::before{content:"";position:absolute;left:50%;top:-2px;
     bottom:-2px;width:1px;background:var(--line)}
+  .dia-total{margin:2px 0 10px}
+  .dia-vazio{margin:8px 0 2px}
   .dia-linha{display:grid;grid-template-columns:minmax(64px,100px) 1fr 108px;
     gap:8px;align-items:center;padding:5px 0;font-size:13px;cursor:pointer;
     border-radius:8px}
@@ -512,10 +514,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20261230-9"></script>
-<script src="js/contrato.js?v=20261230-9"></script>
-<script src="js/modelo.js?v=20261230-9"></script>
-<script src="js/calculo.js?v=20261230-9"></script>
+<script src="js/versao.js?v=20261231-1"></script>
+<script src="js/contrato.js?v=20261231-1"></script>
+<script src="js/modelo.js?v=20261231-1"></script>
+<script src="js/calculo.js?v=20261231-1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -808,7 +810,8 @@
 
   /* De onde veio o dia: atribuição do resultado do dia em barras
    * divergentes de contribuição (R$ e % do resultado), agrupável por
-   * ativo/classe/objetivo. Soma fecha com o resultado exibido. */
+   * ativo/classe/objetivo. Card sempre visível após Rentabilidade,
+   * com o total líquido repetido e estado vazio sem contribuições. */
   var diaGrupo = "ativo";
   try {
     var dg = localStorage.getItem("carteira-dia-grupo");
@@ -818,7 +821,6 @@
     if (!window.CarteiraCalculo.atribuicaoDia || !MODELO) return "";
     var A = window.CarteiraCalculo.atribuicaoDia(
       MODELO, D.kpis.resultado_dia, diaGrupo, 12);
-    if (!A.linhas.length) return "";
     var max = Math.max.apply(null, A.linhas.map(function (l) {
       return Math.abs(l.contribuicao);
     }).concat([0.01]));
@@ -828,7 +830,12 @@
           '" aria-pressed="' + (diaGrupo === b[0]) + '">' + b[1] +
           "</button>";
       }).join("");
-    var linhas = A.linhas.map(function (l) {
+    var linhas = !A.linhas.length
+      ? '<p class="sub dia-vazio">Sem contribuições diferentes de zero hoje. ' +
+        A.semMovimento + " de " + A.nPosicoes +
+        (A.nPosicoes === 1 ? " posição ficou" : " posições ficaram") +
+        " sem movimento.</p>"
+      : A.linhas.map(function (l) {
       var w = Math.abs(l.contribuicao) / max * 50;
       var esquerda = l.contribuicao < 0 ? 50 - w : 50;
       var cor = l.contribuicao >= 0 ? "#4da167" : "#b23a2e";
@@ -881,12 +888,21 @@
         "<b>Variação no dia</b> é a contribuição sobre " +
         "o valor de ontem da posição (valor atual menos a " +
         "contribuição).</p>" +
-        "<p>" + A.semMovimento + " de " + A.nPosicoes +
+        "<p>O total no topo do card é o mesmo resultado líquido " +
+        "do dia exibido acima. Sem contribuições diferentes de " +
+        "zero, o card continua visível com o estado vazio. " +
+        A.semMovimento + " de " + A.nPosicoes +
         " posições ficaram fora das barras por resultado zero no " +
         "dia (caixa ou sem preço/variação). Toque numa barra para " +
         "os números; no nome do ativo, abre a ficha.</p>") +
-      '</h2><div class="seg" role="group" aria-label="Agrupar por">' +
-      botoes + "</div>" + linhas + dif + "</div>";
+      '</h2><p class="sub dia-total">Resultado líquido do dia <b class="' +
+      cls(D.kpis.resultado_dia) + '">' + sMoney(D.kpis.resultado_dia) +
+      "</b></p>" +
+      (A.linhas.length
+        ? '<div class="seg" role="group" aria-label="Agrupar por">' +
+          botoes + "</div>"
+        : "") +
+      linhas + dif + "</div>";
   }
 
   function renderHoje() {
