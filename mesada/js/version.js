@@ -2,8 +2,20 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.3.2';
+  g.APP_VERSION = '2.3.3';
   g.CHANGELOG = [
+    {
+      version: '2.3.3',
+      date: '2026-12-31',
+      pt: [
+        'Correção no Mercadinho: agora dá para tirar 3 estrelas no modo fácil de “Um mês depois...” escolhendo as opções mais econômicas. ⭐⭐⭐',
+        'A atualização automática da versão anterior continua valendo para o app pegar as novidades sozinho. 🔄'
+      ],
+      en: [
+        'Market game fix: you can now earn 3 stars in easy mode in “One month later...” by picking the most economical options. ⭐⭐⭐',
+        'The automatic update from the previous version still applies, so the app picks up new versions by itself. 🔄'
+      ]
+    },
     {
       version: '2.3.2',
       date: '2026-12-31',

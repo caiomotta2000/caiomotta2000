@@ -1,15 +1,15 @@
 /* Service worker: guarda o app para funcionar offline e força a versão nova.
  * Ao lançar versão nova, mude APP_VERSION, CACHE_NAME e o ?v= dos assets. */
-const APP_VERSION = '2.3.2';
-const CACHE_NAME = 'mesada-lili-v2.3.2';
+const APP_VERSION = '2.3.3';
+const CACHE_NAME = 'mesada-lili-v2.3.3';
 const CACHE_PREFIX = 'mesada-lili-';
 // SDK do Firebase (só baixado quando a sincronização está ligada): guardado para abrir offline
 const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/';
 const ASSETS = [
-  './', './index.html?v=2.3.2', './manifest.webmanifest?v=2.3.2', './css/app.css?v=2.3.2',
-  './js/version.js?v=2.3.2', './js/i18n.js?v=2.3.2', './js/logic.js?v=2.3.2', './js/missions.js?v=2.3.2', './js/market.js?v=2.3.2', './js/tree.js?v=2.3.2', './js/lili.js?v=2.3.2',
-  './js/firebase-config.js?v=2.3.2', './js/adapters/firestore-adapter.js?v=2.3.2', './js/store.js?v=2.3.2', './js/sync-core.js?v=2.3.2', './js/sync.js?v=2.3.2', './js/ui.js?v=2.3.2', './js/sounds.js?v=2.3.2', './js/app.js?v=2.3.2',
-  './icons/icon-192.png?v=2.3.2', './icons/icon-512.png?v=2.3.2', './icons/apple-touch-icon.png?v=2.3.2'
+  './', './index.html?v=2.3.3', './manifest.webmanifest?v=2.3.3', './css/app.css?v=2.3.3',
+  './js/version.js?v=2.3.3', './js/i18n.js?v=2.3.3', './js/logic.js?v=2.3.3', './js/missions.js?v=2.3.3', './js/market.js?v=2.3.3', './js/tree.js?v=2.3.3', './js/lili.js?v=2.3.3',
+  './js/firebase-config.js?v=2.3.3', './js/adapters/firestore-adapter.js?v=2.3.3', './js/store.js?v=2.3.3', './js/sync-core.js?v=2.3.3', './js/sync.js?v=2.3.3', './js/ui.js?v=2.3.3', './js/sounds.js?v=2.3.3', './js/app.js?v=2.3.3',
+  './icons/icon-192.png?v=2.3.3', './icons/icon-512.png?v=2.3.3', './icons/apple-touch-icon.png?v=2.3.3'
 ];
 self.addEventListener('install', e => {
   // cache:'reload' ignora o HTTP cache ao popular; skipWaiting só depois de

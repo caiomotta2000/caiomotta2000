@@ -1,4 +1,4 @@
-# Mesada da Lili — v2.3.2
+# Mesada da Lili — v2.3.3
 
 App de mesada (PWA) para iPad (filhos) e iPhone (pai). HTML/CSS/JS puro, **sem build**.
 
