@@ -9,6 +9,7 @@
   }
 
   function toast(msg, kind) {
+    if (kind === 'error' && g.Sounds) g.Sounds.play('error');
     const root = doc.getElementById('toast-root');
     const el = doc.createElement('div');
     el.className = 'toast ' + (kind || '');

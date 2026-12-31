@@ -2,8 +2,22 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.3.0';
+  g.APP_VERSION = '2.3.1';
   g.CHANGELOG = [
+    {
+      version: '2.3.1',
+      date: '2026-12-31',
+      pt: [
+        'Agora o app tem sonzinhos curtos e suaves: nova versão, transferência, dinheiro recebido, objetivo alcançado, medalha, tarefas, Banco do Papai, mercadinho e erro gentil. 🔔',
+        'Também tem música de fundo suave nas telas da criança, depois do primeiro toque. 🎵',
+        'Se não quiser, dá para desligar em Área do pai → Configurações → Sons/Música.'
+      ],
+      en: [
+        'The app now has short, soft sounds: new version, transfers, money received, goals reached, medals, chores, Daddy\'s Bank, the market game and gentle errors. 🔔',
+        'It also has soft background music on the child screens after the first tap. 🎵',
+        'If you prefer silence, turn them off in Parent area → Settings → Sounds/Music.'
+      ]
+    },
     {
       version: '2.3.0',
       date: '2026-12-31',

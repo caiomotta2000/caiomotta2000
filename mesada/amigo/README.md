@@ -1,4 +1,4 @@
-# Mesada da Lili — v2.3.0
+# Mesada da Lili — v2.3.1
 
 App de mesada (PWA) para iPad (filhos) e iPhone (pai). HTML/CSS/JS puro, **sem build**.
 
@@ -32,6 +32,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 | `js/adapters/firestore-adapter.js` | Transporte Firebase Auth + Firestore (SDK v12.6.0 carregado do gstatic sob demanda) |
 | `firestore.rules` | Regras de segurança do Firestore (colar no console) |
 | `js/ui.js` | Modais, toasts, confete, contagem animada, redução de fotos, hash |
+| `js/sounds.js` | Pacote de sons WebAudio procedural (soft/glass, limiter/cooldown/dedupe, mudo local; unlock no primeiro gesto no iOS) |
 | `js/app.js` | Telas e ações |
 | `tests/` | `logic.test.js`, `sync.test.js`, `i18n_check.js` (Node); `e2e.py`, `e2e_v2.py` (novidades v2; `a` = fluxo iPad, `b` = iPad retrato + iPhone), `e2e_sync.py` (Playwright + Chromium, nuvem simulada); `mock-adapter.js`; `live_smoke.py` (opcional, Firebase real, não cria nada); `make_icons.py` |
 | `screenshots/` | Capturas geradas pelo e2e |
@@ -47,6 +48,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 - v2 — Desafio dos irmãos: definição em `settings.challenges`; contribuições em `child.contribs` (por criança, por id). Cancelar devolve ao pote de origem.
 - v2 — Mercadinho: só grava `child.game.best` e medalhas especiais; nunca potes/histórico. Nível pela idade (`child.age` < 7 = fácil).
 - v2 — Missões nível 2: liberam com todas as medalhas do nível 1 ou com `child.level2` (interruptor no perfil).
+- v2.3.1 — Pacote de sons curtos (atualização, sucesso, transferência, dinheiro, objetivo, medalha, tarefas, banco/juros, desejo pronto, quiz/mercadinho e erro gentil), sem arquivos de áudio; interruptores separados “Sons”/“Música” na Área do pai → Configurações, persistidos só no aparelho; música generativa Cmaj7–Am7–Fmaj7–G (~67 bpm) nas telas da criança após o primeiro gesto, com fade/ducking e pausa na área do pai/app oculto. Banner de atualização toca uma vez; no iOS, se aparecer antes de qualquer toque, espera o primeiro gesto com o banner visível.
 - v2.3 — Transferência entre potes pela criança: dízimo e emergência protegidos como origem (não saem por transferência, podem receber; saque de emergência intacto; transferência manual para Emergência completa até a meta e excedente vai para Livre, enquanto a divisão automática continua mandando excesso para Investir); Investir só saldo líquido; Objetivos só não alocado; histórico `transfer` sem distorcer o resumo e total invariante. Donut usa a mesma fonte dos cards/total, com legenda em valores e percentuais por maior resto fechando 100%; desafio dos irmãos fica fora do total/donut, no card próprio.
 - Trocar tipo Simples ↔ Completo preserva o total (Guardar→Objetivos, Gastar→Livre; e no sentido inverso Emergência+Objetivos+Banco→Guardar, Livre→Gastar, aplicações resgatadas sem multa).
 
