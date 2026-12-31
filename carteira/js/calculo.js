@@ -2160,7 +2160,12 @@ function testePainel() {
    * se houver, ex.: arredondamento do KPI). Com muitos grupos, os
    * maiores e menores aparecem e o meio vira "Outros (n)" — a soma
    * das barras continua fechando. Posição com resultado zero (caixa,
-   * sem preço/variação no dia) fica fora das barras e é contada. */
+   * sem preço/variação no dia) fica fora das barras e é contada.
+   * O % do dia é contribuição / |resultado líquido| x 100: o sinal
+   * acompanha a contribuição (em dia negativo, ganho é % positivo e
+   * perda é % negativo; a soma fecha em -100%, e em dia positivo em
+   * +100%). Líquido menor que R$ 1 em módulo não sustenta o %: null
+   * (a tela mostra —). */
   function atribuicaoDia(modelo, resultadoExibido, agrupamento, limite) {
     var posicoes = (modelo && modelo.posicoes) || [];
     var campo = agrupamento === "classe" ? "classe"
@@ -2196,7 +2201,8 @@ function testePainel() {
     }
     linhas.forEach(function (l) {
       var base = l.valor - l.contribuicao;
-      l.pctResultado = total ? l.contribuicao / total * 100 : null;
+      l.pctResultado = Math.abs(total) >= 1
+        ? l.contribuicao / Math.abs(total) * 100 : null;
       l.variacaoPct = base > 0 ? l.contribuicao / base * 100 : null;
     });
     return { agrupamento: campo, total: total, linhas: linhas,

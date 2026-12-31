@@ -440,3 +440,19 @@ em `tests/carteira-versao.test.js` prova a abertura sem login e sem
 fetch com a versão já preenchida e listeners únicos. Versão 2.5.1,
 `?v=20261230-8` nos dois index (v1 só o cache-busting); nenhum
 número, cálculo, leitura da planilha ou login mudou.
+
+## Correção do % do dia (30/12/2026, v2.5.2)
+
+Caio apontou no print do card "De onde veio o dia" que, em dia
+líquido negativo (−R$ 312), ganho aparecia com % negativo e perda
+com % positivo: `pctResultado` dividia a contribuição pelo total
+com sinal. Correção em `CarteiraCalculo.atribuicaoDia`: % =
+contribuição / |resultado líquido| × 100, sinal acompanhando a
+contribuição em ativo/classe/objetivo e no pop-up; soma fecha em
++100% em dia positivo e −100% em dia negativo. Líquido menor que
+R$ 1 em módulo não sustenta o %: `null` e a tela mostra —.
+Explicação atrás do (i) atualizada. Regressões em
+`tests/carteira-dia-origem.test.js` com o exemplo do print, dia
+positivo e líquido zero/quase zero. Versão 2.5.2,
+`?v=20261230-9` nos dois index (v1 só o cache-busting); valores em
+R$, barras, ordenação, fonte e leitura da planilha intactos.
