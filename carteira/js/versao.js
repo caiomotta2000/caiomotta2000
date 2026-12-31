@@ -7,8 +7,14 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.5.2";
+  var PAINEL_VERSAO = "2.5.3";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.5.3", data: "2026-12-31",
+      itens: [
+        "Correção: o card De onde veio o dia fica sempre visível na Hoje, depois da Rentabilidade, com o resultado líquido do dia no topo e estado vazio quando não há contribuições diferentes de zero."
+      ]
+    },
     {
       versao: "2.5.2", data: "2026-12-30",
       itens: [

@@ -456,3 +456,21 @@ Rótulo visível trocado de "% do dia" para "% do resultado" (pop-up já usava e
 positivo e líquido zero/quase zero. Versão 2.5.2,
 `?v=20261230-9` nos dois index (v1 só o cache-busting); valores em
 R$, barras, ordenação, fonte e leitura da planilha intactos.
+
+
+## Card do dia sempre visível (31/12/2026, v2.5.3)
+
+Caio não encontrou o card "De onde veio o dia" na v2.5.2: sem
+contribuições diferentes de zero, `diaOrigemHtml()` retornava vazio
+e o card sumia da Hoje. Correção: o card aparece sempre após
+Rentabilidade quando há dados carregados, repetindo no topo o mesmo
+`D.kpis.resultado_dia` já exibido (via `sMoney`, borrado no modo
+privacidade) e mostrando estado vazio com a contagem de posições
+sem movimento, sem afirmar mercado fechado e sem o seletor de
+agrupamento nesse estado (preferência salva preservada). Com
+contribuições, barras, % do resultado, pop-ups e ficha intactos.
+Regressões comportamentais em `tests/carteira-dia-origem.test.js`
+(com/sem contribuições, privacidade e ordem na Hoje). Versão
+2.5.3, `?v=20261231-1` nos dois index (v1 só o cache-busting);
+cálculos, fonte Resultado do Dia, leitura da planilha e login
+intactos.

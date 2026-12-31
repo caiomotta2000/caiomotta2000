@@ -5,10 +5,13 @@
 const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
+const vm = require("node:vm");
 const Calculo = require(path.join(__dirname, "..", "carteira", "js",
   "calculo.js"));
 const html = fs.readFileSync(
   path.join(__dirname, "..", "carteira", "index.html"), "utf8");
+const fixture = JSON.parse(fs.readFileSync(
+  path.join(__dirname, "fixtures", "carteira-fixture.json"), "utf8"));
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("ok -", name); }
 function perto(a, b, msg) {
@@ -132,6 +135,127 @@ test("card na Hoje: seletor, pop-up, ficha e metodologia no (i)", () => {
   assert.ok(html.includes("não é a variação percentual do ativo"),
     "(i) separa % do resultado de variação");
   assert.ok(html.includes('"—"'), "sem % sustentado aparece —");
+});
+
+/* Renderização comportamental da Hoje com fixture fictícia (demo):
+ * prova card presente com e sem contribuições, total repetido,
+ * privacidade e ordem padrão Rentabilidade -> De onde veio o dia. */
+function renderHojeDemo(dados) {
+  const elementos = {};
+  function elemento(id) {
+    if (!elementos[id]) elementos[id] = {
+      id, innerHTML: "", textContent: "", hidden: false, style: {},
+      dataset: {}, offsetWidth: 320, offsetHeight: 140, offsetLeft: 0,
+      _attrs: {},
+      classList: { _c: new Set(),
+        add(c) { this._c.add(c); }, remove(c) { this._c.delete(c); },
+        contains(c) { return this._c.has(c); },
+        toggle() { return false; } },
+      addEventListener() {},
+      setAttribute(n, v) { this._attrs[n] = v; },
+      getAttribute(n) { return this._attrs[n] || null; },
+      querySelectorAll() { return []; },
+      querySelector() { return null; },
+      focus() {}
+    };
+    return elementos[id];
+  }
+  const tabs = ["hoje", "alocacao", "cenarios", "performance",
+    "upside", "fernando", "decisoes", "historico"];
+  const navBtns = tabs.map((tab) => ({
+    dataset: { tab }, _ouvintes: [],
+    _sel: tab === "hoje" ? "true" : "false",
+    getAttribute(n) { return n === "aria-selected" ? this._sel : null; },
+    setAttribute(n, v) { if (n === "aria-selected") this._sel = v; },
+    addEventListener(ev, fn) { this._ouvintes.push(fn); },
+    click() { this._ouvintes.forEach((fn) => fn()); },
+    offsetWidth: 60, offsetLeft: 0
+  }));
+  const ctx = {
+    console, Intl, Date, Math, JSON,
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    document: {
+      getElementById: elemento,
+      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      addEventListener() {},
+      createEvent: () => ({ initEvent() {} }),
+      body: elemento("body")
+    },
+    navigator: {},
+    setTimeout: () => 0, clearTimeout() {},
+    requestAnimationFrame: (fn) => { fn(); return 0; },
+    matchMedia: () => ({ matches: true }),
+    addEventListener() {}, dispatchEvent() {}, scrollTo() {},
+    innerWidth: 390, innerHeight: 700
+  };
+  ctx.window = ctx;
+  ctx.__V2_DEMO__ = dados;
+  vm.createContext(ctx);
+  for (const mod of ["versao", "contrato", "modelo", "calculo"])
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "..",
+      "carteira", "js", mod + ".js"), "utf8"), ctx);
+  [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .forEach((m) => vm.runInContext(m[1], ctx));
+  return elementos["tab-hoje"].innerHTML;
+}
+function trechoCardDia(hoje) {
+  const ini = hoje.indexOf('data-card="dia-origem"');
+  assert.ok(ini >= 0, "card De onde veio o dia presente");
+  const fim = hoje.indexOf('data-card="spark"', ini);
+  return hoje.slice(ini, fim > ini ? fim : undefined);
+}
+
+test("com contribuições: total no card, barras/% e ordem na Hoje", () => {
+  const hoje = renderHojeDemo(JSON.parse(JSON.stringify(fixture)));
+  const card = trechoCardDia(hoje);
+  assert.ok(hoje.indexOf('data-card="rentabilidade"') <
+    hoje.indexOf('data-card="dia-origem"'),
+    "Rentabilidade antes de De onde veio o dia");
+  assert.ok(card.includes("Resultado líquido do dia"),
+    "total repetido no cabeçalho do card");
+  assert.ok(/Resultado líquido do dia <b class="[^"]*"><span class="money">\+R\$ 700/.test(card),
+    "total é o mesmo resultado_dia da fixture");
+  assert.ok(card.includes("data-dia-grupo"), "seletor presente com linhas");
+  assert.ok(card.includes("dia-linha"), "barras presentes");
+  assert.ok(card.includes("do resultado</small>"), "% do resultado preservado");
+  assert.ok(!/NaN|undefined/.test(hoje), "Hoje sem NaN/undefined");
+});
+
+test("sem contribuições: card visível, total, estado vazio, sem seletor", () => {
+  const dados = JSON.parse(JSON.stringify(fixture));
+  const swing = dados.abas.Swing;
+  const col = swing[0].indexOf("Resultado do Dia");
+  swing.slice(1).forEach((linha) => { linha[col] = 0; });
+  const hoje = renderHojeDemo(dados);
+  const card = trechoCardDia(hoje);
+  assert.ok(hoje.indexOf('data-card="rentabilidade"') <
+    hoje.indexOf('data-card="dia-origem"'),
+    "ordem padrão preservada também no estado vazio");
+  assert.ok(/Resultado líquido do dia <b class="[^"]*"><span class="money">R\$ 0/.test(card),
+    "total zero exibido no card");
+  assert.ok(card.includes("Sem contribuições diferentes de zero hoje."),
+    "estado vazio claro");
+  assert.ok(/(\d+) de \1 posições ficaram sem movimento/.test(card),
+    "todas as posições contadas sem movimento");
+  assert.ok(!card.includes("data-dia-grupo"),
+    "seletor oculto sem linhas (preferência salva preservada)");
+  assert.ok(!card.includes("dia-linha"), "sem barras no estado vazio");
+  assert.ok(!/mercado fechado/i.test(card),
+    "não afirma mercado fechado sem fonte");
+  assert.ok(!/NaN|undefined/.test(hoje), "Hoje sem NaN/undefined");
+});
+
+test("privacidade borra o total do card como os demais R$", () => {
+  assert.ok(html.includes("body.priv .money{filter:blur(9px)"),
+    "CSS de privacidade borra .money");
+  assert.ok(html.includes('sMoney(D.kpis.resultado_dia)'),
+    "total usa sMoney, que envolve o valor em .money");
+  const hoje = renderHojeDemo(JSON.parse(JSON.stringify(fixture)));
+  const card = trechoCardDia(hoje);
+  assert.ok(/dia-total[\s\S]*?<span class="money">/.test(card),
+    "total renderizado dentro de .money");
+  assert.ok(html.includes("carteira-hoje-ordem"),
+    "ordem manual salva continua respeitada pelo arrastar");
 });
 
 console.log(`\n${passed} testes ok`);
