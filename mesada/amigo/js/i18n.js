@@ -365,7 +365,7 @@
       whatsNewTitle: 'Novidades',
       currentVersion: 'Você está na versão {v}',
       offlineReady: 'Pronto para usar offline!',
-      updateAvailable: 'Nova versão disponível! Toque para atualizar.',
+      updateAvailable: 'Nova versão encontrada! Atualizando…',
       addToHome: 'Dica: no iPad/iPhone, toque em Compartilhar → "Adicionar à Tela de Início".',
       // v2.0.0
       h_choreOk: 'Tarefa aprovada',
@@ -870,7 +870,7 @@
       whatsNewTitle: 'What\'s new',
       currentVersion: 'You are on version {v}',
       offlineReady: 'Ready to use offline!',
-      updateAvailable: 'New version available! Tap to update.',
+      updateAvailable: 'New version found! Updating…',
       addToHome: 'Tip: on iPad/iPhone, tap Share → "Add to Home Screen".',
       // v2.0.0
       h_choreOk: 'Chore approved',

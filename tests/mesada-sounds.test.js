@@ -1,4 +1,4 @@
-/* Mesada v2.3.1: pacote de sons.
+/* Mesada v2.3.2: pacote de sons.
  * Rodar da raiz: node tests/mesada-sounds.test.js */
 "use strict";
 const assert = require("node:assert");
@@ -154,24 +154,24 @@ function fakeDocument() {
     assert.ok(app.includes("Sounds.arm(document)"));
     assert.ok(app.includes("document.querySelector('.update-banner')"));
     assert.ok(app.includes("Sounds.notifyVisible()"));
-    assert.ok(app.includes("reg.waiting && navigator.serviceWorker.controller"));
+    assert.ok(app.includes("if (reg.waiting) applyUpdate(reg.waiting)"));
     assert.ok(app.includes("b.setAttribute('aria-live', 'polite')"));
     const i18n = ler("mesada/js/i18n.js");
-    assert.ok(i18n.includes("updateAvailable: 'Nova versão disponível! Toque para atualizar.'"));
-    assert.ok(i18n.includes("updateAvailable: 'New version available! Tap to update.'"));
+    assert.ok(i18n.includes("updateAvailable: 'Nova versão encontrada! Atualizando…'"));
+    assert.ok(i18n.includes("updateAvailable: 'New version found! Updating…'"));
   });
 
-  await test("versão 2.3.1, cache, assets e réplica amigo sincronizados", async () => {
+  await test("versão 2.3.2, cache, assets e réplica amigo sincronizados", async () => {
     for (const root of ["mesada", "mesada/amigo"]) {
-      assert.ok(ler(`${root}/js/version.js`).includes("APP_VERSION = '2.3.1'"), root);
-      assert.ok(ler(`${root}/js/version.js`).includes("version: '2.3.1'"), root);
-      assert.ok(ler(`${root}/CHANGELOG.md`).includes("## v2.3.1"), root);
-      assert.ok(ler(`${root}/README.md`).includes("v2.3.1"), root);
-      assert.ok(ler(`${root}/index.html`).includes('src="js/sounds.js"'), root);
-      assert.ok(ler(`${root}/sw.js`).includes("'./js/sounds.js'"), root);
+      assert.ok(ler(`${root}/js/version.js`).includes("APP_VERSION = '2.3.2'"), root);
+      assert.ok(ler(`${root}/js/version.js`).includes("version: '2.3.2'"), root);
+      assert.ok(ler(`${root}/CHANGELOG.md`).includes("## v2.3.2"), root);
+      assert.ok(ler(`${root}/README.md`).includes("v2.3.2"), root);
+      assert.ok(ler(`${root}/index.html`).includes('src="js/sounds.js?v=2.3.2"'), root);
+      assert.ok(ler(`${root}/sw.js`).includes("'./js/sounds.js?v=2.3.2'"), root);
     }
-    assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.1"));
-    assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.1"));
+    assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.2"));
+    assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.2"));
     for (const f of ["index.html", "js/app.js", "js/ui.js", "js/i18n.js", "js/sounds.js", "js/version.js", "CHANGELOG.md", "README.md"])
       assert.strictEqual(ler("mesada/" + f), ler("mesada/amigo/" + f), f + " igual nos dois");
     for (const f of ["js/store.js", "js/sync.js", "sw.js"])
