@@ -10,13 +10,13 @@
       pt: [
         'Agora você pode transferir dinheiro entre os potes! 🔁 Toque em “Transferir entre potes”, escolha de onde sai, para onde vai e o valor.',
         'O dízimo e a Emergência continuam protegidos: eles não saem por transferência, mas podem receber se você quiser colocar mais. ⛪🛟',
-        'Do Banco do Papai só sai o saldo líquido, e de Objetivos só o que ainda não foi separado para um objetivo.',
+        'Do Banco do Papai só sai o saldo líquido, e de Objetivos só o que ainda não foi separado para um objetivo. Se a Emergência encher numa transferência, o que passar vai para o Livre.',
         'A rosquinha dos potes ganhou os valores na legenda e os percentuais agora fecham 100%. 🍩'
       ],
       en: [
         'Now you can transfer money between pots! 🔁 Tap “Transfer between pots”, choose where it comes from, where it goes and the amount.',
         'The tithe and Emergency stay protected: they cannot leave by transfer, but they can receive if you want to add more. ⛪🛟',
-        'Only the daily-liquidity balance leaves Daddy\'s Bank, and only money not yet set aside for a goal leaves Goals.',
+        'Only the daily-liquidity balance leaves Daddy\'s Bank, and only money not yet set aside for a goal leaves Goals. If Emergency fills up during a transfer, the extra goes to Free.',
         'The pot donut now shows values in the legend and its percentages add up to 100%. 🍩'
       ]
     },

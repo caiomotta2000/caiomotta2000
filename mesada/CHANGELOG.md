@@ -3,7 +3,7 @@
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
 ## v2.3.0 — 2026-12-31
-- Transferência entre potes pela tela da criança (`Logic.transferPot`, histórico `kind: 'transfer'` com `from`/`to`/`amount`, sem sinal de entrada/saída no resumo): dízimo e emergência nunca são origem e podem ser destino (saque de emergência existente intacto); Investir só transfere o saldo líquido; Objetivos só o não alocado; total invariante, sem schema novo. Modal De → Para com saldo transferível, atalhos metade/tudo, prévia antes/depois e erros PT/EN.
+- Transferência entre potes pela tela da criança (`Logic.transferPot`, histórico `kind: 'transfer'` com `from`/`to`/`amount`, sem sinal de entrada/saída no resumo): dízimo e emergência nunca são origem e podem ser destino (saque de emergência existente intacto; destino Emergência completa até a meta e o excedente manual vai para Livre, sem mudar o overflow da divisão automática para Investir); Investir só transfere o saldo líquido; Objetivos só o não alocado; total invariante, sem schema novo. Modal De → Para com saldo transferível, atalhos metade/tudo, prévia antes/depois e erros PT/EN.
 - Double-check do donut: fatias/centro/cards/total usam a mesma fonte (`potDisplayBalance`/`donutSlices`/`totalBalance`); legenda ganhou valores e percentuais por maior resto fechando 100%, com stops exatos. Contribuições ao desafio dos irmãos continuam fora do total/donut e aparecem no card próprio do desafio.
 
 ## v2.2.0 — 2026-12-30

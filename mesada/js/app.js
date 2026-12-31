@@ -35,7 +35,7 @@
   function act(fn) { // executa mutação com tratamento de erro
     try { return g.Store.update(fn); } catch (e) {
       const m = String(e.message || e);
-      const map = { balance: 'notEnough', amount: 'invalidAmount', samePot: 'transferSamePot', tithe: 'transferTitheProtected', emergency: 'transferEmergencyProtected', pot: 'invalidAmount', full: 'goalFull', target: 'invalidAmount', request: 'reqGone', wait: 'wishWait', challenge: 'challengeClosed', name: 'invalidName', wish: 'reqGone' };
+      const map = { balance: 'notEnough', amount: 'invalidAmount', samePot: 'transferSamePot', tithe: 'transferTitheProtected', emergency: 'transferEmergencyProtected', emergencyFull: 'transferEmergencyFull', pot: 'invalidAmount', full: 'goalFull', target: 'invalidAmount', request: 'reqGone', wait: 'wishWait', challenge: 'challengeClosed', name: 'invalidName', wish: 'reqGone' };
       g.UI.toast(T(map[m] || (m.startsWith('pcts') ? 'pctError' : 'invalidAmount')), 'error');
       return undefined;
     }
@@ -722,7 +722,10 @@
       if (h.kind === 'typeChange') note = T('type_' + h.note);
       if (h.kind === 'bankRedeem' && h.early) note = T('early');
       if (h.kind === 'bankLock') note = T('tier_' + h.tier);
-      if (h.kind === 'transfer') note = `${POT_META[h.from] ? POT_META[h.from].icon : ''} ${T('pot_' + h.from)} → ${POT_META[h.to] ? POT_META[h.to].icon : ''} ${T('pot_' + h.to)}`;
+      if (h.kind === 'transfer') {
+        note = `${POT_META[h.from] ? POT_META[h.from].icon : ''} ${T('pot_' + h.from)} → ${POT_META[h.to] ? POT_META[h.to].icon : ''} ${T('pot_' + h.to)}`;
+        if (h.overflowAmount > 0) note += ` · ${T('transferEmergencyOverflow', { emergency: M(h.emergencyAmount || 0), overflow: M(h.overflowAmount) })}`;
+      }
       const pot = h.pot ? T('pot_' + h.pot) : '';
       const splitTxt = h.split ? L.POTS[h.split.emergency !== undefined || h.split.invest !== undefined ? 'complete' : 'simple'].filter(k => h.split[k]).map(k => `${POT_META[k].icon} ${M(h.split[k])}`).join('  ') : '';
       return `<li class="h-item">
@@ -1158,9 +1161,18 @@
       const fromBefore = L.transferableBalance(c, from);
       const toBefore = to === 'invest' || to === 'goals' ? L.potBalance(c, to) : L.potDisplayBalance(c, to);
       const valid = v > 0 && v <= available && from !== to;
+      let toAfter = valid ? toBefore + v : toBefore, fromAfter = valid ? fromBefore - v : fromBefore, division = '';
+      if (c.type === 'complete' && to === 'emergency' && valid) {
+        const room = Math.max(0, L.emergencyGoal(c) - c.pots.emergency);
+        const enters = Math.min(v, room), overflow = v - enters;
+        toAfter = toBefore + enters;
+        if (from === 'free') fromAfter = fromBefore - enters; // excedente volta ao Livre
+        if (overflow > 0) division = `<p class="hint">🛟 ${T('transferEmergencyOverflow', { emergency: M(enters), overflow: M(overflow) })}</p>`;
+      }
       preview.innerHTML = `<h3>${T('transferPreview')}</h3>
-        <div class="transfer-row"><span>${POT_META[from].icon} ${T('pot_' + from)}</span><b>${M(fromBefore)} → ${M(valid ? fromBefore - v : fromBefore)}</b></div>
-        <div class="transfer-row"><span>${POT_META[to].icon} ${T('pot_' + to)}</span><b>${M(toBefore)} → ${M(valid ? toBefore + v : toBefore)}</b></div>
+        <div class="transfer-row"><span>${POT_META[from].icon} ${T('pot_' + from)}</span><b>${M(fromBefore)} → ${M(fromAfter)}</b></div>
+        <div class="transfer-row"><span>${POT_META[to].icon} ${T('pot_' + to)}</span><b>${M(toBefore)} → ${M(toAfter)}</b></div>
+        ${division}
         <small class="muted">${T('transferAvailable', { value: M(available) })}</small>`;
     }
     f.addEventListener('input', update);
@@ -1183,6 +1195,9 @@
       if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
       if (f.from.value === f.to.value) return g.UI.toast(T('transferSamePot'), 'error');
       if (v > L.transferableBalance(c, f.from.value)) return g.UI.toast(T('notEnough'), 'error');
+      if (c.type === 'complete' && f.from.value === 'free' && f.to.value === 'emergency' &&
+          Math.max(0, L.emergencyGoal(c) - c.pots.emergency) === 0)
+        return g.UI.toast(T('transferEmergencyFull'), 'error');
       const fromKey = f.from.value, toKey = f.to.value;
       if (act(s => L.transferPot(s, c.id, fromKey, toKey, v))) {
         g.UI.closeModal();

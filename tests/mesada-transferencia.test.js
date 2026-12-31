@@ -72,6 +72,61 @@ test("dízimo e emergência protegidos como origem e aceitos como destino", () =
   assert.strictEqual(c.pots.emergency, 3250);
 });
 
+test("destino Emergência: enche até a meta e excedente manual vai para Livre", () => {
+  const { Logic: L } = carregar();
+  // enche no meio (meta = 3 x 10000 = 30000; saldo 29500, transfere 1000)
+  let { s, c } = completo(L);
+  c.pots.emergency = 29500; c.pots.free = 4000;
+  let antes = L.totalBalance(c);
+  let h = L.transferPot(s, c.id, "goals", "emergency", 1000);
+  assert.strictEqual(c.pots.emergency, 30000);
+  assert.strictEqual(c.pots.free, 4500);
+  assert.strictEqual(c.pots.goals, 1000);
+  assert.strictEqual(h.emergencyAmount, 500);
+  assert.strictEqual(h.overflowAmount, 500);
+  assert.strictEqual(h.overflowTo, "free");
+  assert.strictEqual(L.totalBalance(c), antes);
+  // já cheia, vindo de outro pote: tudo vai para Livre
+  ({ s, c } = completo(L));
+  c.pots.emergency = 30000;
+  antes = L.totalBalance(c);
+  h = L.transferPot(s, c.id, "goals", "emergency", 700);
+  assert.strictEqual(c.pots.emergency, 30000);
+  assert.strictEqual(c.pots.free, 4700);
+  assert.strictEqual(h.emergencyAmount, 0); assert.strictEqual(h.overflowAmount, 700);
+  assert.strictEqual(L.totalBalance(c), antes);
+  // já cheia, vindo de Livre: bloqueado, sem histórico nem mudança
+  const hist = c.history.length;
+  assert.throws(() => L.transferPot(s, c.id, "free", "emergency", 100), /emergencyFull/);
+  assert.strictEqual(c.history.length, hist); assert.strictEqual(c.pots.free, 4700);
+  // Livre -> Emergência parcial: só o que cabe sai do Livre
+  c.pots.emergency = 29800;
+  h = L.transferPot(s, c.id, "free", "emergency", 1000);
+  assert.strictEqual(c.pots.emergency, 30000);
+  assert.strictEqual(c.pots.free, 4500);
+  assert.strictEqual(h.emergencyAmount, 200); assert.strictEqual(h.overflowAmount, 800);
+  // abaixo da meta, sem excedente; centavos exatos
+  ({ s, c } = completo(L));
+  c.pots.emergency = 29999;
+  h = L.transferPot(s, c.id, "free", "emergency", 1);
+  assert.strictEqual(c.pots.emergency, 30000);
+  assert.strictEqual(h.emergencyAmount, 1); assert.strictEqual(h.overflowAmount, 0);
+});
+
+test("divisão automática de renda continua mandando excesso da Emergência para Investir", () => {
+  const { Logic: L } = carregar();
+  const { s, c } = completo(L);
+  c.pots.emergency = 29900; // meta 30000, room 100
+  const liquidAntes = c.bank.liquid.balance, freeAntes = c.pots.free;
+  const split = L.computeSplit(c, 10000); // emergência 10% = 1000, overflow 900
+  assert.strictEqual(split.emergency, 100);
+  assert.strictEqual(split.overflow, 900);
+  L.applyIncome(s, c.id, 10000, "extra", "teste");
+  assert.strictEqual(c.pots.emergency, 30000);
+  assert.strictEqual(c.bank.liquid.balance, liquidAntes + split.invest);
+  assert.strictEqual(c.pots.free, freeAntes + split.free); // só os 20% do Livre, sem overflow
+});
+
 test("invest só líquido e goals só não alocado", () => {
   const { Logic: L } = carregar();
   const { s, c } = completo(L);
@@ -167,7 +222,7 @@ test("i18n PT/EN tem as mesmas chaves de transferência e histórico", () => {
   const g = carregar();
   const chaves = ["transferBtn", "transferTitle", "transferFrom", "transferTo", "transferAvailable",
     "transferHalf", "transferAll", "transferPreview", "transferConfirmBtn", "transferDone",
-    "transferSamePot", "transferTitheProtected", "transferEmergencyProtected", "transferInvestHint", "transferGoalsHint",
+    "transferSamePot", "transferTitheProtected", "transferEmergencyProtected", "transferEmergencyOverflow", "transferEmergencyFull", "transferInvestHint", "transferGoalsHint",
     "transferSwap", "h_transfer"];
   for (const lang of ["pt", "en"]) {
     g.i18n.setLang(lang);

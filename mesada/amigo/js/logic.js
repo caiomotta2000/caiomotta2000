@@ -224,7 +224,23 @@
     amount = Math.round(amount);
     if (!Number.isFinite(amount) || !(amount > 0)) throw new Error('amount');
     if (transferableBalance(child, from) < amount) throw new Error('balance');
+    /* Transferência manual para Emergência: completa até a meta e o
+     * excedente vai para Livre. (A divisão automática de renda é outra
+     * regra e continua mandando o excesso para Investir/Banco.) */
+    let emergencyAmount = null, overflowAmount = 0;
+    if (child.type === 'complete' && to === 'emergency') {
+      const room = Math.max(0, emergencyGoal(child) - child.pots.emergency);
+      if (from === 'free' && room === 0) throw new Error('emergencyFull');
+      emergencyAmount = Math.min(amount, room);
+      overflowAmount = amount - emergencyAmount;
+    }
     addToPot(child, from, -amount);
+    if (emergencyAmount !== null) {
+      child.pots.emergency += emergencyAmount;
+      if (overflowAmount > 0) child.pots.free += overflowAmount;
+      return addHistory(child, { kind: 'transfer', from, to, amount, note: note || '',
+        emergencyAmount, overflowAmount, overflowTo: overflowAmount > 0 ? 'free' : null });
+    }
     addToPot(child, to, amount);
     return addHistory(child, { kind: 'transfer', from, to, amount, note: note || '' });
   }
