@@ -723,3 +723,19 @@ form.busy { opacity: .6; pointer-events: none; }
 @keyframes medalPop { 0% { transform: scale(0) rotate(-30deg) } 70% { transform: scale(1.3) rotate(8deg) } 100% { transform: scale(1) rotate(0) } }
 .modal-card { transition: transform .32s var(--spring), opacity .2s; }
 .toast { transition: transform .35s var(--spring), opacity .25s; }
+
+/* ---------- transferência entre potes (v2.3.0) ---------- */
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 22px 4px 12px; }
+.section-head .section-title { margin: 0; }
+.transfer-open { min-height: 52px; }
+.transfer-select { width: 100%; min-width: 0; }
+.transfer-arrow { display: flex; justify-content: center; margin: 2px 0; }
+.transfer-arrow .icon-btn { min-width: 52px; min-height: 52px; }
+.transfer-preview { background: #faf8ff; border: 2px solid #e4ddff; border-radius: 18px; padding: 14px; margin-top: 12px; }
+.transfer-preview h3 { margin-bottom: 8px; }
+.transfer-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 6px 0; font-weight: 800; }
+.donut-leg small { color: var(--muted); font-weight: 800; }
+@media (max-width: 560px) {
+  .section-head .transfer-open { flex: 1 1 100%; }
+  .transfer-row b { margin-left: auto; }
+}

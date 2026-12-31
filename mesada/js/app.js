@@ -11,7 +11,7 @@
   };
   const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐸', '🐵', '🦄', '🐲', '🦖', '🐶', '🐱', '🐰', '🐧', '🚀', '⚽', '🎮'];
   const COLORS = ['#7c4dff', '#2979ff', '#00a896', '#ff6d00', '#e91e63', '#f9a825', '#43a047', '#6d4c41'];
-  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️', challengeInterest: '📈' };
+  const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️', challengeInterest: '📈', transfer: '🔁' };
   const H_SIGN = { allowance: 1, extra: 1, interest: 1, withdraw: -1, tithe: -1, goalBuy: -1, wishBuy: -1 };
 
   const ui = {
@@ -35,7 +35,7 @@
   function act(fn) { // executa mutação com tratamento de erro
     try { return g.Store.update(fn); } catch (e) {
       const m = String(e.message || e);
-      const map = { balance: 'notEnough', amount: 'invalidAmount', full: 'goalFull', target: 'invalidAmount', request: 'reqGone', wait: 'wishWait', challenge: 'challengeClosed', name: 'invalidName', wish: 'reqGone' };
+      const map = { balance: 'notEnough', amount: 'invalidAmount', samePot: 'transferSamePot', tithe: 'transferTitheProtected', emergency: 'transferEmergencyProtected', emergencyFull: 'transferEmergencyFull', pot: 'invalidAmount', full: 'goalFull', target: 'invalidAmount', request: 'reqGone', wait: 'wishWait', challenge: 'challengeClosed', name: 'invalidName', wish: 'reqGone' };
       g.UI.toast(T(map[m] || (m.startsWith('pcts') ? 'pctError' : 'invalidAmount')), 'error');
       return undefined;
     }
@@ -348,7 +348,7 @@
       </section>
       ${kidNotesCard(c)}
       ${kidChallengesHTML(c)}
-      <h2 class="section-title">${T('myPots')}</h2>
+      <div class="section-head"><h2 class="section-title">${T('myPots')}</h2><button class="btn primary transfer-open" data-act="transfer">🔁 ${T('transferBtn')}</button></div>
       <section class="pot-grid pots-${pots.length}">${cards}</section>
       ${potsDonutCard(c)}
       ${simpleTreeCard(c)}
@@ -359,16 +359,13 @@
 
   // Donut dos potes (BoardUI/Bencho): desenho de onde o dinheiro está guardado
   function potsDonutCard(c) {
-    const pots = L.POTS[c.type];
-    const vals = pots.map(k => ({ k, v: k === 'invest' ? L.bankTotal(c) : k === 'goals' ? c.pots.goals + c.goals.filter(x => !x.purchasedAt).reduce((s, x) => s + x.saved, 0) : c.pots[k] }));
-    const total = vals.reduce((s, x) => s + Math.max(0, x.v), 0);
-    if (!(total > 0)) return '';
-    let acc = 0; const stops = [], legend = [];
-    for (const { k, v } of vals) {
-      if (!(v > 0)) continue;
-      const pct = v / total * 100, from = acc; acc += pct;
-      stops.push(`${POT_META[k].color} ${from.toFixed(2)}% ${acc.toFixed(2)}%`);
-      legend.push(`<span class="donut-leg"><i style="--c:${POT_META[k].color}"></i>${POT_META[k].icon} ${T('pot_' + k)} <b>${Math.round(pct)}%</b></span>`);
+    const donut = L.donutSlices(c);
+    const total = donut.total;
+    if (!(total > 0) || !donut.slices.length) return '';
+    const stops = [], legend = [];
+    for (const { k, v, pct, from, to } of donut.slices) {
+      stops.push(`${POT_META[k].color} ${from.toFixed(2)}% ${to.toFixed(2)}%`);
+      legend.push(`<span class="donut-leg"><i style="--c:${POT_META[k].color}"></i>${POT_META[k].icon} ${T('pot_' + k)} <b>${pct}%</b> <small>${M(v)}</small></span>`);
     }
     return `
       <section class="card donut-card">
@@ -426,7 +423,7 @@
 
   function potCard(c, k) {
     const meta = POT_META[k];
-    let bal = k === 'invest' ? L.bankTotal(c) : c.pots[k];
+    let bal = L.potDisplayBalance(c, k);
     let extra = '', action = '';
     if (k === 'tithe') {
       extra = `<small>${c.pots.tithe > 0 ? '💛 ' + T('titheHint') : '✅ ' + T('titheAllDelivered')}</small>`;
@@ -441,7 +438,6 @@
       action = `<button class="btn pot-btn" data-act="nav" data-to="bank">${T('goToBank')}</button>`;
     } else if (k === 'goals') {
       const inGoals = c.goals.filter(g => !g.purchasedAt).reduce((s, g) => s + g.saved, 0);
-      bal = c.pots.goals + inGoals;
       const n = c.goals.filter(g => !g.purchasedAt).length;
       extra = `<small>${n ? c.goals.filter(g => !g.purchasedAt).slice(0, 3).map(g => esc(g.name)).join(' · ') : T('noGoals')}</small>`;
       action = `<button class="btn pot-btn" data-act="nav" data-to="goals">${T('goToGoals')}</button>`;
@@ -726,6 +722,10 @@
       if (h.kind === 'typeChange') note = T('type_' + h.note);
       if (h.kind === 'bankRedeem' && h.early) note = T('early');
       if (h.kind === 'bankLock') note = T('tier_' + h.tier);
+      if (h.kind === 'transfer') {
+        note = `${POT_META[h.from] ? POT_META[h.from].icon : ''} ${T('pot_' + h.from)} → ${POT_META[h.to] ? POT_META[h.to].icon : ''} ${T('pot_' + h.to)}`;
+        if (h.overflowAmount > 0) note += ` · ${T('transferEmergencyOverflow', { emergency: M(h.emergencyAmount || 0), overflow: M(h.overflowAmount) })}`;
+      }
       const pot = h.pot ? T('pot_' + h.pot) : '';
       const splitTxt = h.split ? L.POTS[h.split.emergency !== undefined || h.split.invest !== undefined ? 'complete' : 'simple'].filter(k => h.split[k]).map(k => `${POT_META[k].icon} ${M(h.split[k])}`).join('  ') : '';
       return `<li class="h-item">
@@ -984,7 +984,7 @@
   }
 
   function parentHistoryTab(c) {
-    const kinds = ['all', 'allowance', 'extra', 'choreOk', 'withdraw', 'wishBuy', 'wishSkip', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'challengeIn', 'challengeInterest', 'challengeBack', 'medal', 'adjust', 'typeChange'];
+    const kinds = ['all', 'allowance', 'extra', 'choreOk', 'withdraw', 'transfer', 'wishBuy', 'wishSkip', 'tithe', 'interest', 'bankLock', 'bankRedeem', 'goalNew', 'goalAlloc', 'goalUnalloc', 'goalBuy', 'challengeIn', 'challengeInterest', 'challengeBack', 'medal', 'adjust', 'typeChange'];
     if (ui.histView !== 'list') return histTabs() + summaryHTML(c);
     return `${histTabs()}<section class="card">
       <div class="hist-head"><h3>📜 ${T('fullHistory')}</h3>
@@ -1110,6 +1110,102 @@
         g.UI.closeModal(); g.UI.toast(T('withdrawDone', { value: M(v), pot: T('pot_' + pot) })); render();
       }
     });
+  }
+
+
+  function transferModal(initialFrom) {
+    const c = child();
+    const pots = L.POTS[c.type];
+    const origins = pots.filter(k => k !== 'tithe' && k !== 'emergency');
+    const preferredFrom = ['free', 'spend', 'goals', 'save', 'emergency', 'invest'];
+    let from = origins.includes(initialFrom) ? initialFrom
+      : preferredFrom.find(k => origins.includes(k) && L.transferableBalance(c, k) > 0)
+        || origins.find(k => L.transferableBalance(c, k) > 0) || origins[0];
+    const preferredTo = ['goals', 'save', 'tithe', 'emergency', 'invest', 'free', 'spend'];
+    let to = preferredTo.find(k => pots.includes(k) && k !== from) || pots.find(k => k !== from);
+    const originOptions = origins.map(k =>
+      `<option value="${k}" ${k === from ? 'selected' : ''}>${POT_META[k].icon} ${T('pot_' + k)} — ${M(L.transferableBalance(c, k))}</option>`).join('');
+    const destOptions = pots.map(k =>
+      `<option value="${k}" ${k === to ? 'selected' : ''}>${POT_META[k].icon} ${T('pot_' + k)} — ${M(L.potDisplayBalance(c, k))}</option>`).join('');
+    const card = g.UI.openModal(`
+      <form class="sheet transfer-sheet" id="transfer-form">
+        <h2>🔁 ${T('transferTitle')}</h2>
+        <label class="lbl">${T('transferFrom')}<select class="input transfer-select" name="from">${originOptions}</select></label>
+        <div class="transfer-arrow"><button type="button" class="icon-btn" id="transfer-swap" aria-label="${T('transferSwap')}">⇅</button></div>
+        <label class="lbl">${T('transferTo')}<select class="input transfer-select" name="to">${destOptions}</select></label>
+        <p class="hint">⛪ ${T('transferTitheProtected')}${c.type === 'complete' ? '<br>🛟 ' + T('transferEmergencyProtected') : ''}</p>
+        <p class="hint" id="transfer-hint"></p>
+        <label class="lbl">${T('amount')}</label>${amountField('amount', 0, true)}
+        <div class="chips" id="transfer-chips"></div>
+        <div class="transfer-preview" id="transfer-preview" aria-live="polite"></div>
+        <div class="btn-row"><button type="button" class="btn ghost" data-close>${T('cancel')}</button><button class="btn primary" type="submit">${T('transferConfirmBtn')}</button></div>
+      </form>`);
+    const f = card.querySelector('form');
+    const preview = card.querySelector('#transfer-preview');
+    const hint = card.querySelector('#transfer-hint');
+    const chipsBox = card.querySelector('#transfer-chips');
+    function update() {
+      from = f.from.value; to = f.to.value;
+      const available = L.transferableBalance(c, from);
+      const v = g.i18n.parseMoney(f.amount.value) || 0;
+      const half = Math.floor(available / 2);
+      chipsBox.innerHTML = [100, 200, 500, 1000].filter(x => x <= available)
+        .map(x => `<button type="button" class="chip" data-transfer-chip="${x}">${M(x)}</button>`).join('')
+        + (half > 0 && half !== available ? `<button type="button" class="chip" data-transfer-chip="${half}">${T('transferHalf')} · ${M(half)}</button>` : '')
+        + (available > 0 ? `<button type="button" class="chip" data-transfer-chip="${available}">${T('transferAll')} · ${M(available)}</button>` : '');
+      chipsBox.querySelectorAll('[data-transfer-chip]').forEach(b => b.addEventListener('click', () => {
+        f.amount.value = g.i18n.moneyInput(Number(b.dataset.transferChip)); update();
+      }));
+      hint.textContent = from === 'invest' ? '🏦 ' + T('transferInvestHint')
+        : from === 'goals' ? '🎯 ' + T('transferGoalsHint') : '';
+      const fromBefore = L.transferableBalance(c, from);
+      const toBefore = to === 'invest' || to === 'goals' ? L.potBalance(c, to) : L.potDisplayBalance(c, to);
+      const valid = v > 0 && v <= available && from !== to;
+      let toAfter = valid ? toBefore + v : toBefore, fromAfter = valid ? fromBefore - v : fromBefore, division = '';
+      if (c.type === 'complete' && to === 'emergency' && valid) {
+        const room = Math.max(0, L.emergencyGoal(c) - c.pots.emergency);
+        const enters = Math.min(v, room), overflow = v - enters;
+        toAfter = toBefore + enters;
+        if (from === 'free') fromAfter = fromBefore - enters; // excedente volta ao Livre
+        if (overflow > 0) division = `<p class="hint">🛟 ${T('transferEmergencyOverflow', { emergency: M(enters), overflow: M(overflow) })}</p>`;
+      }
+      preview.innerHTML = `<h3>${T('transferPreview')}</h3>
+        <div class="transfer-row"><span>${POT_META[from].icon} ${T('pot_' + from)}</span><b>${M(fromBefore)} → ${M(fromAfter)}</b></div>
+        <div class="transfer-row"><span>${POT_META[to].icon} ${T('pot_' + to)}</span><b>${M(toBefore)} → ${M(toAfter)}</b></div>
+        ${division}
+        <small class="muted">${T('transferAvailable', { value: M(available) })}</small>`;
+    }
+    f.addEventListener('input', update);
+    f.addEventListener('change', () => {
+      if (f.from.value === f.to.value) {
+        const next = pots.find(k => k !== f.from.value);
+        if (next) f.to.value = next;
+      }
+      update();
+    });
+    card.querySelector('#transfer-swap').addEventListener('click', () => {
+      if (f.to.value === 'tithe') return g.UI.toast(T('transferTitheProtected'), 'error');
+      if (f.to.value === 'emergency') return g.UI.toast(T('transferEmergencyProtected'), 'error');
+      const oldFrom = f.from.value;
+      f.from.value = f.to.value; f.to.value = oldFrom; update();
+    });
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = g.i18n.parseMoney(f.amount.value);
+      if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
+      if (f.from.value === f.to.value) return g.UI.toast(T('transferSamePot'), 'error');
+      if (v > L.transferableBalance(c, f.from.value)) return g.UI.toast(T('notEnough'), 'error');
+      if (c.type === 'complete' && f.from.value === 'free' && f.to.value === 'emergency' &&
+          Math.max(0, L.emergencyGoal(c) - c.pots.emergency) === 0)
+        return g.UI.toast(T('transferEmergencyFull'), 'error');
+      const fromKey = f.from.value, toKey = f.to.value;
+      if (act(s => L.transferPot(s, c.id, fromKey, toKey, v))) {
+        g.UI.closeModal();
+        g.UI.toast(T('transferDone', { value: M(v), from: T('pot_' + fromKey), to: T('pot_' + toKey) }));
+        render();
+      }
+    });
+    update();
   }
 
   function lockModal(tier) {
@@ -1798,6 +1894,7 @@
     nav(d) { if (d.to === 'missions') ui.mission = null; go(d.to); },
     whatsNew() { whatsNewModal(); },
     withdraw(d) { withdrawModal(d.pot); },
+    transfer(d) { transferModal(d.pot); },
     async deliverTithe() {
       const c = child();
       if (!(c.pots.tithe > 0)) return g.UI.toast(T('titheNothing'));

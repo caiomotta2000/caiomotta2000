@@ -1,4 +1,4 @@
-# Mesada da Lili — v2.0.0
+# Mesada da Lili — v2.3.0
 
 App de mesada (PWA) para iPad (filhos) e iPhone (pai). HTML/CSS/JS puro, **sem build**.
 
@@ -47,6 +47,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 - v2 — Desafio dos irmãos: definição em `settings.challenges`; contribuições em `child.contribs` (por criança, por id). Cancelar devolve ao pote de origem.
 - v2 — Mercadinho: só grava `child.game.best` e medalhas especiais; nunca potes/histórico. Nível pela idade (`child.age` < 7 = fácil).
 - v2 — Missões nível 2: liberam com todas as medalhas do nível 1 ou com `child.level2` (interruptor no perfil).
+- v2.3 — Transferência entre potes pela criança: dízimo e emergência protegidos como origem (não saem por transferência, podem receber; saque de emergência intacto; transferência manual para Emergência completa até a meta e excedente vai para Livre, enquanto a divisão automática continua mandando excesso para Investir); Investir só saldo líquido; Objetivos só não alocado; histórico `transfer` sem distorcer o resumo e total invariante. Donut usa a mesma fonte dos cards/total, com legenda em valores e percentuais por maior resto fechando 100%; desafio dos irmãos fica fora do total/donut, no card próprio.
 - Trocar tipo Simples ↔ Completo preserva o total (Guardar→Objetivos, Gastar→Livre; e no sentido inverso Emergência+Objetivos+Banco→Guardar, Livre→Gastar, aplicações resgatadas sem multa).
 
 ## Testes
