@@ -425,3 +425,18 @@ venda interna não é fluxo. Cálculo puro
 continuam aparecendo e só a comparação fica indisponível. Versão
 2.5.0, `?v=20261230-7` nos dois index (v1 só o cache-busting, como
 manda a regra). Testes em `tests/carteira-cota-crescimento.test.js`.
+
+## Correção da versão no login (30/12/2026, v2.5.1)
+
+Na verificação pós-produção da v2.5.0, a tela de login oficial
+mostrou "Versão oficial ." em branco. Causa raiz: o bloco inteiro
+de controle de versão estava aninhado dentro de `UrlFetchApp.fetch`,
+então preencher `#gate-versao`, registrar o histórico e iniciar a
+checagem de atualização só aconteciam depois de um fetch posterior
+e podiam se repetir a cada fetch. Correção: bloco movido para a
+inicialização do script, executando uma vez; `UrlFetchApp.fetch`
+voltou a começar pelo ramo `if (DEMO)`. Regressão comportamental
+em `tests/carteira-versao.test.js` prova a abertura sem login e sem
+fetch com a versão já preenchida e listeners únicos. Versão 2.5.1,
+`?v=20261230-8` nos dois index (v1 só o cache-busting); nenhum
+número, cálculo, leitura da planilha ou login mudou.

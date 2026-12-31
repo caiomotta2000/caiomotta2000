@@ -82,7 +82,7 @@ test("reduced-motion desliga toda animação nova", () => {
 });
 
 test("módulos intocados: ?v= mantido, sem framework novo", () => {
-  assert.ok(html.includes('src="js/calculo.js?v=20261230-7"'));
+  assert.ok(html.includes('src="js/calculo.js?v=20261230-8"'));
   assert.ok(!/react|tailwind/i.test(html.replace(/React Bits|affectUI/g, "")),
     "nada de React/Tailwind");
 });
