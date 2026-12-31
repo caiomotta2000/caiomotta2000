@@ -322,6 +322,31 @@
   @keyframes mapa-pula{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
   .mapa-detalhe{margin-top:16px;border:3px dashed var(--roxo);border-radius:18px;background:#fff;
     padding:10px 14px;font-weight:800;text-align:center;min-height:52px}
+
+  /* ranking local de leitores (2.5) */
+  .rk-local-sub{font-weight:700;text-align:center}
+  .rk-periodos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+  .rk-periodo{font:inherit;font-weight:800;font-size:1rem;min-height:48px;padding:8px 4px;cursor:pointer;
+    border:3px solid var(--tinta);border-radius:16px;background:#fff;color:var(--tinta)}
+  .rk-periodo.sel{background:var(--amarelo);box-shadow:3px 3px 0 var(--tinta)}
+  .rk-podio{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:18px 0 8px;flex-wrap:wrap}
+  .rk-podio-item{flex:1 1 86px;max-width:150px;text-align:center;font-weight:800;line-height:1.15}
+  .rk-podio-item .av{font-size:2.6rem;line-height:1.05}
+  .rk-podio-item .nome{display:block;word-break:break-word}
+  .rk-podio-item .paginas{display:block;color:var(--roxo)}
+  .rk-degrau{margin-top:8px;border:4px solid var(--tinta);border-radius:16px 16px 8px 8px;
+    display:flex;align-items:center;justify-content:center;font-size:1.7rem;box-shadow:3px 3px 0 var(--tinta)}
+  .rk-degrau.p1{height:92px;background:#ffd23f}.rk-degrau.p2{height:68px;background:#d9f1ff}.rk-degrau.p3{height:50px;background:#ffd0a8}
+  .rk-local-linha{display:flex;align-items:center;gap:10px;background:#fff;border:3px solid var(--tinta);
+    border-radius:16px;padding:8px 12px;margin-top:8px;font-size:1.05rem;min-height:56px}
+  .rk-local-linha.eu{background:#fff3c4;box-shadow:0 0 0 3px var(--amarelo)}
+  .rk-local-linha .pos{font-size:1.35rem;width:42px;text-align:center;font-weight:800;flex-shrink:0}
+  .rk-local-linha .av{font-size:1.8rem;flex-shrink:0}
+  .rk-local-linha .quem{flex:1;min-width:0}.rk-local-linha .quem b{display:block;word-break:break-word}
+  .rk-local-linha .quem small{display:block;font-weight:700;opacity:.78}
+  .rk-local-linha .paginas{font-weight:800;color:var(--roxo);text-align:right;flex-shrink:0}
+  .rk-local-msg{margin-top:12px;font-weight:800;text-align:center}
+  @media (prefers-reduced-motion: reduce){.tela,.mascote,.mapa-ponto .voce{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -331,7 +356,7 @@
 <div class="app">
 
   <!-- LOGIN -->
-  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.3.1 · 31/12/2026</button>
+  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.5 · 31/12/2026</button>
   <div id="versoes-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;overflow:auto;padding:20px" onclick="if(event.target===this)this.style.display='none'">
     <div class="cartao" style="max-width:560px;margin:20px auto"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
     <button class="btn verde" onclick="document.getElementById('versoes-modal').style.display='none'">Fechar</button></div>
@@ -402,7 +427,7 @@
     <div class="atalhos">
       <button class="atalho" style="background:var(--verde)" data-ir="registrar"><span class="ic">📖</span><span>Registrar Leitura<small>Quantas páginas você leu?</small></span></button>
       <button class="atalho" style="background:#9ddcff" data-ir="crono"><span class="ic">⏱️</span><span>Ler com Cronômetro<small>Desafio de 10 a 30 minutos</small></span></button>
-      <button class="atalho" style="background:#ffc94d" data-ir="ranking"><span class="ic">🏆</span><span>Ranking da Semana<small id="rk-status">Quem leu mais esta semana?</small></span></button>
+      <button class="atalho" style="background:#ffc94d" data-ir="ranking"><span class="ic">🏆</span><span>Ranking de Leitores<small id="rk-status">Neste aparelho e na turma</small></span></button>
       <button class="atalho" style="background:#b8f1cc" data-ir="mapa"><span class="ic">🗺️</span><span>Mapa da Aventura<small>Veja onde você está na trilha!</small></span></button>
       <button class="atalho" style="background:#e3d4ff" data-ir="recomendar"><span class="ic">🔮</span><span>Recomendações<small>Livros que a Lili acha que você vai amar</small></span></button>
     </div>
@@ -579,6 +604,7 @@
   <section id="tela-ranking" class="tela">
     <button class="voltar" data-ir="painel">⬅ Voltar</button>
     <div class="mascote-area"><div class="mascote" id="m-ranking"></div><div class="balao" id="balao-ranking"></div></div>
+    <div class="cartao" id="ranking-local-caixa"></div>
     <div class="cartao" id="ranking-caixa"></div>
     <div class="cartao" id="trofeus-caixa"></div>
   </section>
@@ -2376,6 +2402,7 @@ function montarLog(){
 
 /* ============ HISTÓRICO DE VERSÕES ============ */
 const VERSOES=[
+ ['2.5','31/12/2026','🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉'],
  ['2.3.1','31/12/2026','⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉'],
  ['2.3','27/12/2026','👕 Versão 2.3! Chegou o guarda-roupa da Lili: na tela de Medalhas, toque em 🚫 Tirar para guardar um prêmio que você já ganhou e em 👕 Vestir para colocar de volta. Você escolhe como a Lili fica! 🦉'],
  ['2.2','27/12/2026','🗺️ Versão 2.2! Chegou o Mapa da Aventura: uma trilha com 20 lugares, um para cada nível, da Vila das Primeiras Páginas até o Reino dos Grandes Leitores. Veja onde você está, quanto falta para o próximo lugar e toque nos lugares para explorar! 🌟'],
@@ -2460,6 +2487,87 @@ function blocoPais(reg, livro){
   });
 }
 
+
+/* ============ RANKING LOCAL DE LEITORES (2.5) ============ */
+/* === RANKING-LOCAL-INICIO === */
+/* Leaderboard só entre perfis deste aparelho: nenhum dado sai daqui.
+   Métrica principal: páginas lidas no período. Empate em páginas =
+   mesma posição; dias de leitura e livros terminados só ordenam a
+   exibição dentro do empate e aparecem como informação extra. */
+function rankingLocal(leitores, periodo, hoje){
+  const DIA=864e5;
+  const num=iso=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||'')); if(!m) return null;
+    const t=Date.UTC(+m[1],+m[2]-1,+m[3]), d=new Date(t);
+    return (d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3])?t/DIA:null; };
+  const hojeN=num(hoje);
+  if(hojeN==null) return [];
+  let ini=-Infinity;
+  if(periodo==='semana') ini=hojeN-((new Date(hojeN*DIA).getUTCDay()+6)%7); // segunda-feira
+  else if(periodo==='mes'){ const d=new Date(hojeN*DIA); ini=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)/DIA; }
+  const noPeriodo=iso=>{ const n=num(iso); return n!=null&&n>=ini&&n<=hojeN; };
+  const lista=(Array.isArray(leitores)?leitores:[]).map(leitor=>{
+    const leituras=(leitor&&Array.isArray(leitor.leituras))?leitor.leituras:[];
+    const validas=leituras.filter(l=>l&&noPeriodo(l.data)&&(Number(l.paginas)||0)>0);
+    const paginas=validas.reduce((s,l)=>s+Math.max(0,Number(l.paginas)||0),0);
+    const dias=new Set(validas.map(l=>l.data)).size;
+    const livros=(leitor&&Array.isArray(leitor.livros))?leitor.livros:[];
+    const terminados=livros.filter(l=>l&&l.status==='terminado'&&
+      (periodo==='total' ? (!l.terminadoEm||noPeriodo(l.terminadoEm)) : noPeriodo(l.terminadoEm))).length;
+    return {nome:String((leitor&&leitor.nome)||''), avatar:(leitor&&leitor.avatar)||'🦉',
+      paginas, dias, terminados, posicao:1};
+  });
+  lista.sort((a,b)=>b.paginas-a.paginas||b.dias-a.dias||b.terminados-a.terminados||
+    (a.nome<b.nome?-1:a.nome>b.nome?1:0));
+  lista.forEach((item,i)=>{ item.posicao=(i&&item.paginas===lista[i-1].paginas)?lista[i-1].posicao:i+1; });
+  return lista;
+}
+/* === RANKING-LOCAL-FIM === */
+let rankingLocalPeriodo='semana';
+function montarRankingLocal(){
+  const cx=document.getElementById('ranking-local-caixa'); if(!cx) return;
+  const leitores=Object.entries(banco.usuarios).map(([nome,us])=>({nome,avatar:us.avatar,leituras:us.leituras,livros:us.livros}));
+  const lista=rankingLocal(leitores,rankingLocalPeriodo,hojeISO());
+  const medalha=pos=>['🥇','🥈','🥉'][pos-1]||`${pos}º`;
+  const podio=lista.filter(x=>x.paginas>0&&x.posicao<=3)
+    .slice().sort((a,b)=>(a.posicao===2?0:a.posicao===1?1:2)-(b.posicao===2?0:b.posicao===1?1:2)||
+      b.paginas-a.paginas||(a.nome<b.nome?-1:1));
+  const eu=lista.find(x=>x.nome===atual);
+  const empate=lista.some((x,i)=>i&&x.paginas>0&&x.paginas===lista[i-1].paginas);
+  let msg='';
+  if(lista.length<=1) msg='Só tem um leitor neste aparelho. Convide um irmão ou amigo para criar um perfil! 🦉';
+  else if(!lista.some(x=>x.paginas>0)) msg='Ainda ninguém leu neste período. Quem vai começar? 🚀';
+  else if(empate) msg='Empate! Todo mundo no mesmo lugar. 🤝';
+  else if(eu&&eu.posicao<=3&&eu.paginas>0) msg='Você está no pódio! Continue lendo! 🎉';
+  else msg='Todo mundo pode subir: cada página conta! 📖';
+  const periodos=[['semana','Esta semana'],['mes','Este mês'],['total','Total']];
+  cx.innerHTML=`<h2>🏆 Ranking de Leitores</h2>
+    <p class="rk-local-sub">Quem leu mais páginas?</p>
+    <p class="rk-local-sub">Só leitores deste aparelho. Nada sai daqui. 🔒</p>
+    <div class="rk-periodos" role="group" aria-label="Ranking de Leitores">
+      ${periodos.map(([k,rotulo])=>`<button type="button" class="rk-periodo ${rankingLocalPeriodo===k?'sel':''}" data-periodo="${k}" aria-pressed="${rankingLocalPeriodo===k}">${rotulo}</button>`).join('')}
+    </div>
+    ${podio.length?`<div class="rk-podio">${podio.map(x=>`<div class="rk-podio-item">
+      <span class="av" aria-hidden="true">${esc(x.avatar)}</span>
+      <span class="nome" data-notr="1">${esc(x.nome)}</span>
+      <span class="paginas"><b>${x.paginas}</b> <span>páginas</span></span>
+      <div class="rk-degrau p${x.posicao}"><span aria-hidden="true">${medalha(x.posicao)}</span><span>${x.posicao}º lugar</span></div>
+    </div>`).join('')}</div>`:''}
+    ${lista.map(x=>{ const us=banco.usuarios[x.nome]||{};
+      const seq=calcularSequencia(diasLidos(us),hojeISO()).atual;
+      let nivel=1; try{ nivel=nivelInfo(us).nivel; }catch(e){}
+      return `<div class="rk-local-linha ${x.nome===atual?'eu':''}">
+        <span class="pos">${x.paginas>0?medalha(x.posicao):'🌱'}</span>
+        <span class="av" aria-hidden="true">${esc(x.avatar)}</span>
+        <span class="quem"><b><span data-notr="1">${esc(x.nome)}</span>${x.nome===atual?' <small>(você)</small>':''}</b>
+        <small>📅 ${x.dias} <span>dias de leitura</span> · 🏁 ${x.terminados} <span>livros terminados</span> · 🔥 ${seq} · <span>Nível</span> ${nivel} · 🏆 ${(us.trofeus||[]).length}</small></span>
+        <span class="paginas"><b>${x.paginas}</b> <span>páginas</span></span>
+      </div>`; }).join('')}
+    <p class="rk-local-msg">${msg}</p>`;
+  cx.querySelectorAll('[data-periodo]').forEach(b=>b.onclick=()=>{
+    rankingLocalPeriodo=b.dataset.periodo; montarRankingLocal();
+  });
+}
+
 /* ============ RANKING DA SEMANA ENTRE IPADS (Firebase Realtime Database) ============ */
 const RANKING_DB='https://lili-leitura-default-rtdb.firebaseio.com';
 const semanaISO=(d)=>hojeISO(inicioSemana(d||new Date()));
@@ -2518,7 +2626,7 @@ async function rkSincronizar(){
 function atualizarRkStatus(){
   const el=document.getElementById('rk-status'); if(!el||!u()) return;
   const n=(u().trofeus||[]).length;
-  el.textContent = n ? `Você tem ${n} ${n===1?'troféu':'troféus'} 🏆` : (u().ranking ? `Turma ${u().ranking.turma}` : 'Quem leu mais esta semana?');
+  el.textContent = n ? `Você tem ${n} ${n===1?'troféu':'troféus'} 🏆` : (u().ranking ? `Turma ${u().ranking.turma}` : 'Neste aparelho e na turma');
 }
 const _montarPainelRk=montarPainel;
 montarPainel=function(){ _montarPainelRk.apply(this,arguments); atualizarRkStatus(); rkSincronizar(); };
@@ -2529,7 +2637,7 @@ function montarTrofeus(){
     ? `<div class="trofeus">${tr.map(t=>`<div class="trofeu"><b>🏆</b><div>Semana de ${fmtData(t.semana)}</div><small>${t.xp} XP · turma ${esc(t.turma)}</small></div>`).join('')}</div>`
     : `<p>Ainda sem troféus. Termine uma semana em 1º lugar para ganhar o primeiro!</p>`);
 }
-async function montarRanking(){
+async function montarRankingTurma(){
   const cx=document.getElementById('ranking-caixa'), us=u(), cfg=us.ranking, balao=document.getElementById('balao-ranking');
   montarTrofeus();
   if(!cfg){
@@ -2580,6 +2688,7 @@ async function montarRanking(){
   else if(pos>0){ const falta=lista[pos-1].xp-lista[pos].xp+1; balao.textContent=`Você está em ${pos+1}º lugar! Faltam ${falta} XP para passar ${lista[pos-1].nome}! 💪`; mascote('m-ranking','feliz'); }
   else { balao.textContent='Leia hoje para aparecer no ranking! 📖'; mascote('m-ranking','pensa'); }
 }
+function montarRanking(){ montarRankingLocal(); montarRankingTurma(); }
 
 /* ============ 2.0: RECOMENDAÇÕES DA LILI ============ */
 const normTit=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9\u3040-\u30ff\u3400-\u9fff]+/g,' ').trim();
@@ -2718,7 +2827,7 @@ function abrirApagarPerfil(nome){
 }
 function backupDoPerfil(nome){
   const us=banco.usuarios[nome];
-  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.3.1', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
+  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.5', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
 }
 function mostrarApagar(nome){
   const us=banco.usuarios[nome], cx=document.getElementById('apagar-caixa'); if(!us) return;
@@ -3183,6 +3292,24 @@ const EN={
 "Reino dos Grandes Leitores":"Kingdom of Great Readers",
 "🌟 Reino dos Grandes Leitores":"🌟 Kingdom of Great Readers",
 '⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉':'⭐ Version 2.3.1! Important fix: now every page you read really earns 1 XP, plus the chapter quiz XP. Pages you had already logged count too, without taking away any XP. Thanks for telling us, Pedro! 🦉',
+'Ranking de Leitores':'Readers Ranking',
+'Neste aparelho e na turma':'On this device and in your group',
+'🏆 Ranking de Leitores':'🏆 Readers Ranking',
+'Quem leu mais páginas?':'Who read the most pages?',
+'Só leitores deste aparelho. Nada sai daqui. 🔒':'Only readers on this device. Nothing leaves here. 🔒',
+'Esta semana':'This week',
+'Este mês':'This month',
+'Total':'Total',
+'páginas':'pages',
+'dias de leitura':'reading days',
+'livros terminados':'books finished',
+'Nível':'Level',
+'Só tem um leitor neste aparelho. Convide um irmão ou amigo para criar um perfil! 🦉':'There is only one reader on this device. Invite a sibling or friend to create a profile! 🦉',
+'Ainda ninguém leu neste período. Quem vai começar? 🚀':'Nobody has read in this period yet. Who will start? 🚀',
+'Empate! Todo mundo no mesmo lugar. 🤝':'It\'s a tie! Everyone shares the same place. 🤝',
+'Você está no pódio! Continue lendo! 🎉':'You are on the podium! Keep reading! 🎉',
+'Todo mundo pode subir: cada página conta! 📖':'Everyone can climb: every page counts! 📖',
+'🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉':'🏆 Version 2.5! The Readers Ranking on this device is here: a podium with medals, pages this week, this month and in total, reading days and books finished. If it\'s a tie, everyone shares the same place! The group ranking is still right below. Thanks for the idea, Pedro! 🦉',
 };
 const ES={
 "(opcional)":"(opcional)",
@@ -3783,6 +3910,24 @@ const ES={
 "Reino dos Grandes Leitores":"Reino de los Grandes Lectores",
 "🌟 Reino dos Grandes Leitores":"🌟 Reino de los Grandes Lectores",
 "⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉":"⭐ ¡Versión 2.3.1! Corrección importante: ahora cada página leída vale de verdad 1 XP, además del XP del quiz del capítulo. Las páginas que ya habías registrado también cuentan, sin quitar ningún XP. ¡Gracias por avisar, Pedro! 🦉",
+"Ranking de Leitores":"Ranking de lectores",
+"Neste aparelho e na turma":"En este dispositivo y en tu grupo",
+"🏆 Ranking de Leitores":"🏆 Ranking de lectores",
+"Quem leu mais páginas?":"¿Quién leyó más páginas?",
+"Só leitores deste aparelho. Nada sai daqui. 🔒":"Solo lectores de este dispositivo. Nada sale de aquí. 🔒",
+"Esta semana":"Esta semana",
+"Este mês":"Este mes",
+"Total":"Total",
+"páginas":"páginas",
+"dias de leitura":"días de lectura",
+"livros terminados":"libros terminados",
+"Nível":"Nivel",
+"Só tem um leitor neste aparelho. Convide um irmão ou amigo para criar um perfil! 🦉":"Solo hay un lector en este dispositivo. ¡Invita a un hermano o amigo a crear un perfil! 🦉",
+"Ainda ninguém leu neste período. Quem vai começar? 🚀":"Todavía nadie leyó en este período. ¿Quién va a empezar? 🚀",
+"Empate! Todo mundo no mesmo lugar. 🤝":"¡Empate! Todos comparten el mismo lugar. 🤝",
+"Você está no pódio! Continue lendo! 🎉":"¡Estás en el podio! ¡Sigue leyendo! 🎉",
+"Todo mundo pode subir: cada página conta! 📖":"Todos pueden subir: ¡cada página cuenta! 📖",
+"🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 ¡Versión 2.5! Llegó el Ranking de lectores en este dispositivo: podio con medallas, páginas de esta semana, de este mes y en total, días de lectura y libros terminados. Si hay empate, todos comparten el mismo lugar. El ranking del grupo sigue justo debajo. ¡Gracias por la idea, Pedro! 🦉",
 };
 const FR={
 "(opcional)":"(optionnel)",
@@ -4383,6 +4528,24 @@ const FR={
 "Reino dos Grandes Leitores":"Royaume des Grands Lecteurs",
 "🌟 Reino dos Grandes Leitores":"🌟 Royaume des Grands Lecteurs",
 "⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉":"⭐ Version 2.3.1 ! Correction importante : maintenant, chaque page lue vaut vraiment 1 XP, en plus de l'XP du quiz du chapitre. Les pages déjà enregistrées comptent aussi, sans retirer d'XP. Merci de nous l'avoir dit, Pedro ! 🦉",
+"Ranking de Leitores":"Classement des lecteurs",
+"Neste aparelho e na turma":"Sur cet appareil et dans ton groupe",
+"🏆 Ranking de Leitores":"🏆 Classement des lecteurs",
+"Quem leu mais páginas?":"Qui a lu le plus de pages ?",
+"Só leitores deste aparelho. Nada sai daqui. 🔒":"Uniquement les lecteurs de cet appareil. Rien ne sort d'ici. 🔒",
+"Esta semana":"Cette semaine",
+"Este mês":"Ce mois-ci",
+"Total":"Total",
+"páginas":"pages",
+"dias de leitura":"jours de lecture",
+"livros terminados":"livres terminés",
+"Nível":"Niveau",
+"Só tem um leitor neste aparelho. Convide um irmão ou amigo para criar um perfil! 🦉":"Il n'y a qu'un lecteur sur cet appareil. Invite un frère, une sœur ou un ami à créer un profil ! 🦉",
+"Ainda ninguém leu neste período. Quem vai começar? 🚀":"Personne n'a encore lu pendant cette période. Qui va commencer ? 🚀",
+"Empate! Todo mundo no mesmo lugar. 🤝":"Égalité ! Tout le monde partage la même place. 🤝",
+"Você está no pódio! Continue lendo! 🎉":"Tu es sur le podium ! Continue à lire ! 🎉",
+"Todo mundo pode subir: cada página conta! 📖":"Tout le monde peut monter : chaque page compte ! 📖",
+"🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 Version 2.5 ! Le Classement des lecteurs sur cet appareil est là : un podium avec des médailles, les pages de cette semaine, de ce mois et au total, les jours de lecture et les livres terminés. En cas d'égalité, tout le monde partage la même place ! Le classement du groupe est toujours juste en dessous. Merci pour l'idée, Pedro ! 🦉",
 };
 const JA={
 "(opcional)":"（えらべるよ）",
@@ -4983,6 +5146,24 @@ const JA={
 "Reino dos Grandes Leitores":"すごいよみびとのおうこく",
 "🌟 Reino dos Grandes Leitores":"🌟 すごいよみびとのおうこく",
 "⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉":"⭐ バージョン2.3.1だよ！たいせつな なおしだよ: よんだ ページは ほんとうに 1ページ 1 XP になるよ。しょうの クイズの XPも たされるよ。まえに きろくした ページも かぞえるよ。XPは へらないよ。おしえてくれて ありがとう、Pedro！🦉",
+"Ranking de Leitores":"どくしょランキング",
+"Neste aparelho e na turma":"このたんまつと グループ",
+"🏆 Ranking de Leitores":"🏆 どくしょランキング",
+"Quem leu mais páginas?":"だれが いちばん ページを よんだかな？",
+"Só leitores deste aparelho. Nada sai daqui. 🔒":"このたんまつの よみびとだけだよ。ここから なにも でていかないよ。🔒",
+"Esta semana":"こんしゅう",
+"Este mês":"こんげつ",
+"Total":"ぜんぶ",
+"páginas":"ページ",
+"dias de leitura":"どくしょの ひ",
+"livros terminados":"よみきった ほん",
+"Nível":"レベル",
+"Só tem um leitor neste aparelho. Convide um irmão ou amigo para criar um perfil! 🦉":"このたんまつには よみびとが ひとりだけだよ。きょうだいや ともだちを プロフィールづくりに さそってね！🦉",
+"Ainda ninguém leu neste período. Quem vai começar? 🚀":"このきかんは まだ だれも よんでないよ。だれが はじめるかな？🚀",
+"Empate! Todo mundo no mesmo lugar. 🤝":"ひきわけだよ！みんな おなじ じゅんいだよ。🤝",
+"Você está no pódio! Continue lendo! 🎉":"ひょうしょうだいに のったよ！このまま よんでね！🎉",
+"Todo mundo pode subir: cada página conta! 📖":"みんな のぼれるよ。1ページずつ かぞえるよ！📖",
+"🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 バージョン2.5だよ！このたんまつの どくしょランキングが できたよ。メダルの ひょうしょうだい、こんしゅう・こんげつ・ぜんぶの ページ、どくしょの ひ、よみきった ほんが みられるよ。ひきわけなら みんな おなじ じゅんいだよ。グループの ランキングも すぐ したにあるよ。アイデアを ありがとう、Pedro！🦉",
 };
 const DIC={en:EN, es:ES, fr:FR, ja:JA};
 // Modelos: {1} = trecho como está; {t1} = trecho traduzido pelo dicionário; {L1} = lista "emoji nome, emoji nome".
@@ -5104,6 +5285,8 @@ const PADROES=[
  [/^Você acertou (\d) de 3! Páginas \+(\d+) XP · Quiz \+(\d+) XP = \+(\d+) XP ⭐$/,{"en": "You got {1} of 3 right! Pages +{2} XP · Quiz +{3} XP = +{4} XP ⭐", "es": "¡Acertaste {1} de 3! Páginas +{2} XP · Quiz +{3} XP = +{4} XP ⭐", "fr": "Tu en as eu {1} sur 3 ! Pages +{2} XP · Quiz +{3} XP = +{4} XP ⭐", "ja": "3つ中 {1}つ正解したよ！ページ +{2} XP・クイズ +{3} XP ＝ +{4} XP ⭐"}],
  [/^Você ganhou \+(\d+) XP ⭐ \(páginas \+(\d+) XP\)$/,{"en": "You earned +{1} XP ⭐ (pages +{2} XP)", "es": "Ganaste +{1} XP ⭐ (páginas +{2} XP)", "fr": "Tu as gagné +{1} XP ⭐ (pages +{2} XP)", "ja": "+{1} XP をゲットしたよ ⭐（ページ +{2} XP）"}],
  [/^Páginas (\d+) XP \(quiz não respondido\)$/,{"en": "Pages {1} XP (quiz not answered)", "es": "Páginas {1} XP (quiz sin responder)", "fr": "Pages {1} XP (quiz sans réponse)", "ja": "ページ {1} XP（クイズに こたえてないよ）"}],
+
+ [/^(\d+)º lugar$/,{"en": "Place #{1}", "es": "Puesto n.º {1}", "fr": "{1}e place", "ja": "{1}い"}],
  [/^(\d+) feito\(s\)$/,{"en": "{1} done", "es": "{1} hecho(s)", "fr": "{1} fait(s)", "ja": "{1}こ できたよ"}]
 ];
 const trD=x=>{ const D=DIC[idiomaUI]; return (D&&D[x])||(EN[x]&&idiomaUI==='en'?EN[x]:x); };

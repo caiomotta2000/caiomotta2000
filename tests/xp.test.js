@@ -62,8 +62,9 @@ test("UI promete e mostra a mesma regra nos 5 idiomas", () => {
   assert.ok(!html.includes("Leituras novas (com xpQuiz) valem 10 XP por acerto; as antigas continuam"));
 });
 test("versão e cache sincronizados", () => {
-  assert.ok(html.includes("Lili 2.3.1"));
-  assert.ok(html.includes("appVersao:'2.3.1'"));
-  assert.ok(sw.includes("lili-2.3.1"));
+  assert.ok(html.includes("Lili 2.5"));
+  assert.ok(html.includes("appVersao:'2.5'"));
+  assert.ok(html.includes("['2.3.1'"));
+  assert.ok(sw.includes("lili-2.5"));
 });
 console.log(`\n${passed} testes passaram.`);
