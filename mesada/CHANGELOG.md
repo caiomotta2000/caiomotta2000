@@ -3,8 +3,8 @@
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
 ## v2.4.0 — 2026-12-31
-- Ideias da criança para melhorar o app: card “💡 Ideias para melhorar o app” na home e tela própria com categorias (coisa nova / não funcionou / adorei / outra ideia) e texto até 500 caracteres, sem pedir nome/contato. A criança só guarda: a ideia fica pendente em `settings.feedbackIdeas` (lista com id no documento meta, sincroniza entre aparelhos com merge por id; migração cria a lista vazia) e nunca sai sozinha.
-- Área do pai → Configurações ganha “Ideias das crianças”: revisão com prévia exata do texto, enviar ao desenvolvedor (FormSubmit para o e-mail já público no app de leitura), enviar por e-mail (mailto, só envia se confirmar no app de e-mail), copiar, marcar enviada, arquivar e apagar com confirmação. Metadados mínimos: categoria, app principal/amigo, versão, idioma e aparelho resumido — sem saldos, nomes ou histórico.
+- Ideias da criança para melhorar o app: card “💡 Ideias para melhorar o app” na home e tela própria com categorias (coisa nova / não funcionou / adorei / outra ideia) e texto até 500 caracteres, sem pedir nome/contato. A criança confere a ideia numa confirmação simples (com aviso para não escrever nome, endereço, telefone ou segredo) e envia DIRETO ao desenvolvedor via FormSubmit (e-mail já público no app de leitura), sem revisão do pai e sem abrir app de e-mail. Estados honestos: enviando, sucesso com som/confete, falha de rede guarda a ideia e oferece tentar de novo; toque repetido não duplica.
+- `settings.feedbackIdeas` é só histórico sincronizado de enviadas/falhas/rascunhos (lista com id no documento meta, merge por id; migração cria a lista vazia e converte o `pending` do preview com revisão para `failed`). Área do pai → Configurações mostra o histórico/status, permite tentar de novo uma que falhou e apagar — sem aprovar nada. Metadados mínimos no envio: categoria, texto, app principal/amigo, versão, idioma e aparelho resumido — sem saldos, nomes, histórico ou IDs.
 - Replicado em `amigo/`.
 
 ## v2.3.3 — 2026-12-31

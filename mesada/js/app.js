@@ -815,35 +815,28 @@
   }
   function ideasList() { return (S().settings && S().settings.feedbackIdeas) || []; }
 
-  // Área do pai: revisar as ideias da criança antes de qualquer envio.
-  function ideasReviewCardHTML() {
+  // Área do pai: só histórico/status das ideias (a criança envia direto,
+  // sem revisão). Dá para tentar de novo uma que falhou e apagar.
+  function ideasHistoryCardHTML() {
     if (!g.Feedback) return '';
-    const pending = g.Feedback.pendingIdeas(ideasList());
-    const items = pending.map(idea => {
-      const msg = g.Feedback.buildMessage(idea, ideaLabels());
-      return `
+    const ideas = g.Feedback.historyIdeas(ideasList());
+    const items = ideas.map(idea => `
           <article class="idea-item" data-idea="${esc(idea.id)}">
             <p class="idea-meta">${IDEA_EMOJI[idea.category] || '💡'} <b>${esc(T('ideaCat_' + idea.category))}</b>
+              <span class="idea-status ${esc(idea.status)}">${T('ideaStatus_' + idea.status)}</span>
               <small class="muted">${g.i18n.date(idea.ts)} · ${esc(idea.app)} · v${esc(idea.version)}</small></p>
             <p class="idea-text">${esc(idea.text)}</p>
-            <label class="lbl">${T('ideaPreview')}</label>
-            <pre class="fb-preview" tabindex="0">${esc(msg.subject + '\n\n' + msg.body)}</pre>
             <div class="btn-row left fb-actions">
-              <button class="btn primary" data-idea-send="${esc(idea.id)}">✉️ ${T('ideaSendDev')}</button>
-              <a class="btn ghost" href="${esc(g.Feedback.mailtoUrl(msg))}">📧 ${T('ideaEmail')}</a>
-              <button class="btn ghost" data-idea-copy="${esc(idea.id)}">📋 ${T('ideaCopy')}</button>
-              <button class="btn ghost" data-idea-sent="${esc(idea.id)}">✅ ${T('ideaMarkSent')}</button>
-              <button class="btn ghost" data-idea-archive="${esc(idea.id)}">🗂️ ${T('ideaArchive')}</button>
+              ${idea.status === 'failed' || idea.status === 'draft'
+                ? `<button class="btn primary" data-idea-retry="${esc(idea.id)}">🔁 ${T('ideaRetry')}</button>` : ''}
               <button class="btn ghost" data-idea-delete="${esc(idea.id)}">🗑️ ${T('ideaDelete')}</button>
             </div>
-          </article>`;
-    }).join('');
+          </article>`).join('');
     return `
         <section class="card" id="ideas-card">
-          <h3>💡 ${T('ideasParentTitle')}${pending.length ? ` <span class="badge">${pending.length}</span>` : ''}</h3>
+          <h3>💡 ${T('ideasParentTitle')}</h3>
           <p class="hint">${T('ideasParentHint')}</p>
-          ${pending.length ? items : `<p class="muted">${T('ideasEmpty')}</p>`}
-          <p class="hint">${T('ideaEmailHint')}</p>
+          ${ideas.length ? items : `<p class="muted">${T('ideasEmpty')}</p>`}
         </section>`;
   }
 
@@ -894,7 +887,7 @@
           <label class="switch-row"><input type="checkbox" id="music-enabled" ${!g.Sounds || g.Sounds.isMusicEnabled() ? 'checked' : ''}><span>🎵 ${T('music')}</span></label>
           <p class="hint">${T('musicHint')}</p>
         </section>
-        ${ideasReviewCardHTML()}
+        ${ideasHistoryCardHTML()}
         ${syncCardHTML()}
         <section class="card">
           <h3>💾 ${T('backup')}</h3>
@@ -935,8 +928,8 @@
       const setIdeaStatus = (id, status) => act(st => {
         st.settings.feedbackIdeas = g.Feedback.setStatus(st.settings.feedbackIdeas, id, status, L.now());
       });
-      ideasCard.querySelectorAll('[data-idea-send]').forEach(btn => btn.addEventListener('click', async () => {
-        const idea = findIdea(btn.dataset.ideaSend); if (!idea) return;
+      ideasCard.querySelectorAll('[data-idea-retry]').forEach(btn => btn.addEventListener('click', async () => {
+        const idea = findIdea(btn.dataset.ideaRetry); if (!idea || btn.disabled) return;
         btn.disabled = true;
         const original = btn.textContent;
         btn.textContent = T('ideaSending');
@@ -945,20 +938,10 @@
           setIdeaStatus(idea.id, 'sent');
           snd('success'); g.UI.toast(T('ideaSent')); render();
         } catch (err) {
+          setIdeaStatus(idea.id, 'failed');
           snd('error'); g.UI.toast(T('ideaSendFail'), 'error');
           btn.disabled = false; btn.textContent = original;
         }
-      }));
-      ideasCard.querySelectorAll('[data-idea-copy]').forEach(btn => btn.addEventListener('click', async () => {
-        const idea = findIdea(btn.dataset.ideaCopy); if (!idea) return;
-        try { await g.Feedback.copy(g.Feedback.buildMessage(idea, ideaLabels()), navigator.clipboard); snd('success'); g.UI.toast(T('ideaCopied')); }
-        catch (err) { snd('error'); g.UI.toast(T('ideaCopyError'), 'error'); }
-      }));
-      ideasCard.querySelectorAll('[data-idea-sent]').forEach(btn => btn.addEventListener('click', () => {
-        setIdeaStatus(btn.dataset.ideaSent, 'sent'); snd('success'); render();
-      }));
-      ideasCard.querySelectorAll('[data-idea-archive]').forEach(btn => btn.addEventListener('click', () => {
-        setIdeaStatus(btn.dataset.ideaArchive, 'archived'); render();
       }));
       ideasCard.querySelectorAll('[data-idea-delete]').forEach(btn => btn.addEventListener('click', async () => {
         if (!(await g.UI.confirmDialog(T('ideaDeleteConfirm'), { danger: true }))) return;
@@ -1729,7 +1712,8 @@
   };
 
   // ---- Ideias da criança para melhorar o app ----
-  // A criança só guarda a ideia (pendente); quem envia é o pai, na Área do pai.
+  // A criança confirma e envia direto ao desenvolvedor (FormSubmit), sem
+  // revisão do pai e sem abrir app de e-mail. Falha guarda rascunho p/ retry.
   SCREENS.ideas = function () {
     const cats = (g.Feedback ? g.Feedback.CATEGORIES : []).map((k, i) => `
           <label class="idea-cat"><input type="radio" name="idea-cat" value="${k}" ${i === 0 ? 'checked' : ''}>
@@ -1743,8 +1727,19 @@
           <label class="lbl" for="idea-text">${T('ideasTitle')}</label>
           <textarea class="input fb-msg" id="idea-text" rows="4" maxlength="${g.Feedback ? g.Feedback.MAX_TEXT : 500}" placeholder="${esc(T('ideaPlaceholder'))}"></textarea>
           <div class="fb-count"><span id="idea-count">0</span>/${g.Feedback ? g.Feedback.MAX_TEXT : 500}</div>
-          <button class="btn primary big" type="submit">💌 ${T('ideaSend')}</button>
+          <button class="btn primary big" type="submit">💌 ${T('ideaReview')}</button>
         </form>
+        <div id="idea-confirm" hidden>
+          <h3>💡 ${T('ideaConfirmTitle')}</h3>
+          <p class="idea-meta"><span id="idea-confirm-cat"></span></p>
+          <p class="idea-text" id="idea-confirm-text"></p>
+          <p class="hint">🔒 ${T('ideaPrivacy')}</p>
+          <p class="idea-state" id="idea-state" role="status" aria-live="polite"></p>
+          <div class="btn-row fb-actions">
+            <button class="btn primary big" type="button" id="idea-send">🚀 ${T('ideaSend')}</button>
+            <button class="btn ghost big" type="button" id="idea-back">✏️ ${T('ideaBack')}</button>
+          </div>
+        </div>
       </section>
       <div class="center"><button class="btn ghost" data-act="nav" data-to="kidHome">⬅ ${T('back')}</button></div>`, 'kidHome');
   };
@@ -1753,7 +1748,21 @@
     if (!form || !g.Feedback) return;
     const text = document.getElementById('idea-text');
     const count = document.getElementById('idea-count');
+    const confirmBox = document.getElementById('idea-confirm');
+    const confirmCat = document.getElementById('idea-confirm-cat');
+    const confirmText = document.getElementById('idea-confirm-text');
+    const state = document.getElementById('idea-state');
+    const sendBtn = document.getElementById('idea-send');
+    const backBtn = document.getElementById('idea-back');
+    let draft = null;
+    let sending = false;
+    let sent = false;
     text.addEventListener('input', () => { count.textContent = String(text.value.length); });
+    const record = status => {
+      if (!draft) return;
+      const rec = Object.assign({}, draft, { status, updatedAt: L.now() });
+      act(st => { st.settings.feedbackIdeas = g.Feedback.addIdea(st.settings.feedbackIdeas, rec); });
+    };
     form.addEventListener('submit', e => {
       e.preventDefault();
       const cat = form.querySelector('input[name="idea-cat"]:checked');
@@ -1761,18 +1770,54 @@
         { category: cat ? cat.value : 'other', text: text.value },
         { app: g.Feedback.appVariant(location.pathname), version: g.APP_VERSION,
           language: g.i18n.getLang(), platform: g.Feedback.platformSummary(navigator.userAgent) },
-        L.uid(), L.now());
+        draft && draft.text === text.value.trim() && draft.category === (cat && cat.value) ? draft.id : L.uid(),
+        draft && draft.text === text.value.trim() && draft.category === (cat && cat.value) ? draft.ts : L.now());
       if (!idea) { snd('error'); g.UI.toast(T('ideaNeedText'), 'error'); text.focus(); return; }
-      let saved = false;
-      act(st => {
-        const next = g.Feedback.addIdea(st.settings.feedbackIdeas, idea);
-        if (next) { st.settings.feedbackIdeas = next; saved = true; }
-      });
-      if (!saved) { snd('error'); g.UI.toast(T('ideaFull'), 'error'); return; }
-      text.value = ''; count.textContent = '0';
-      snd('success');
-      if (g.UI.confetti) g.UI.confetti();
-      g.UI.toast(T('ideaSaved'));
+      draft = idea; sent = false;
+      confirmCat.textContent = (IDEA_EMOJI[draft.category] || '💡') + ' ' + T('ideaCat_' + draft.category);
+      confirmText.textContent = draft.text;
+      state.textContent = '';
+      sendBtn.disabled = false;
+      sendBtn.textContent = '🚀 ' + T('ideaSend');
+      form.hidden = true;
+      confirmBox.hidden = false;
+      sendBtn.focus();
+    });
+    backBtn.addEventListener('click', () => {
+      if (sending) return;
+      confirmBox.hidden = true;
+      form.hidden = false;
+      text.focus();
+    });
+    sendBtn.addEventListener('click', async () => {
+      if (!draft || sending || sent) return; // toque repetido não duplica
+      sending = true;
+      sendBtn.disabled = true;
+      backBtn.disabled = true;
+      sendBtn.textContent = '⏳ ' + T('ideaSending');
+      state.textContent = T('ideaSending');
+      record('draft');
+      try {
+        await g.Feedback.send(draft, ideaLabels());
+        sent = true;
+        record('sent');
+        state.textContent = T('ideaSent');
+        sendBtn.textContent = '✅ ' + T('ideaSentShort');
+        snd('success');
+        if (g.UI.confetti) g.UI.confetti();
+        g.UI.toast(T('ideaSent'));
+        text.value = ''; count.textContent = '0';
+      } catch (err) {
+        record('failed');
+        state.textContent = T('ideaSendFail');
+        sendBtn.disabled = false;
+        sendBtn.textContent = '🔁 ' + T('ideaRetry');
+        snd('error');
+        g.UI.toast(T('ideaSendFail'), 'error');
+      } finally {
+        sending = false;
+        backBtn.disabled = false;
+      }
     });
   };
 

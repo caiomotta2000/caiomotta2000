@@ -8,12 +8,12 @@
       version: '2.4.0',
       date: '2026-12-31',
       pt: [
-        'Nova área “Ideias para melhorar o app” na tela da criança: ela escreve a sugestão e guarda. 💡',
-        'A ideia fica esperando na Área do pai, e só o adulto revisa e envia para quem fez o app. 💌'
+        'Nova área “Ideias para melhorar o app” na tela da criança: ela escreve a sugestão, confere e envia direto para quem fez o app. 💡💌',
+        'Antes de enviar, o app lembra: nada de nome, endereço, telefone ou segredo — só a ideia! 🔒'
       ],
       en: [
-        'New “Ideas to make the app better” area on the child screen: kids write a suggestion and save it. 💡',
-        'The idea waits in the Parent area, and only the adult reviews and sends it to the person who made the app. 💌'
+        'New “Ideas to make the app better” area on the child screen: kids write a suggestion, check it and send it straight to the person who made the app. 💡💌',
+        'Before sending, the app reminds them: no name, address, phone number or secrets — just the idea! 🔒'
       ]
     },
     {
