@@ -1,4 +1,4 @@
-/* Mesada v2.3.3: atualização automática/forçada de versão.
+/* Mesada v2.4.0: atualização automática/forçada de versão.
  * Rodar da raiz: node tests/mesada-update.test.js */
 "use strict";
 const assert = require("node:assert");
@@ -42,8 +42,8 @@ function carregarSW(rel, cacheAtual, prefixo) {
 
 (async () => {
   for (const [rel, cacheAtual, prefixo] of [
-    ["mesada/sw.js", "mesada-lili-v2.3.3", "mesada-lili-"],
-    ["mesada/amigo/sw.js", "mesada-amigo-v2.3.3", "mesada-amigo-"],
+    ["mesada/sw.js", "mesada-lili-v2.4.0", "mesada-lili-"],
+    ["mesada/amigo/sw.js", "mesada-amigo-v2.4.0", "mesada-amigo-"],
   ]) {
     await test(rel + ": install popula com reload, cache-busting e skipWaiting", async () => {
       const { handlers, estado } = carregarSW(rel, cacheAtual, prefixo);
@@ -52,9 +52,9 @@ function carregarSW(rel, cacheAtual, prefixo) {
       await espera;
       assert.ok(estado.added.length >= 20, "assets populados");
       assert.ok(estado.added.every(r => r.cache === "reload"), "HTTP cache ignorado");
-      assert.ok(estado.added.some(r => r.url === "./js/version.js?v=2.3.3"));
-      assert.ok(estado.added.some(r => r.url === "./js/sounds.js?v=2.3.3"));
-      assert.ok(estado.added.some(r => r.url === "./index.html?v=2.3.3"));
+      assert.ok(estado.added.some(r => r.url === "./js/version.js?v=2.4.0"));
+      assert.ok(estado.added.some(r => r.url === "./js/sounds.js?v=2.4.0"));
+      assert.ok(estado.added.some(r => r.url === "./index.html?v=2.4.0"));
       assert.strictEqual(estado.skipWaiting, 1, "ativa sem esperar clique");
     });
 
@@ -111,19 +111,19 @@ function carregarSW(rel, cacheAtual, prefixo) {
     }
   });
 
-  await test("versão/cache/index/amigo sincronizados v2.3.3", async () => {
+  await test("versão/cache/index/amigo sincronizados v2.4.0", async () => {
     for (const root of ["mesada", "mesada/amigo"]) {
-      assert.ok(ler(root + "/js/version.js").includes("APP_VERSION = '2.3.3'"), root);
-      assert.ok(ler(root + "/js/version.js").includes("version: '2.3.3'"), root);
-      assert.ok(ler(root + "/CHANGELOG.md").includes("## v2.3.3"), root);
-      assert.ok(ler(root + "/README.md").includes("v2.3.3"), root);
+      assert.ok(ler(root + "/js/version.js").includes("APP_VERSION = '2.4.0'"), root);
+      assert.ok(ler(root + "/js/version.js").includes("version: '2.4.0'"), root);
+      assert.ok(ler(root + "/CHANGELOG.md").includes("## v2.4.0"), root);
+      assert.ok(ler(root + "/README.md").includes("v2.4.0"), root);
       const index = ler(root + "/index.html");
       for (const asset of ["css/app.css", "js/version.js", "js/sounds.js", "js/app.js", "manifest.webmanifest"])
-        assert.ok(index.includes(asset + "?v=2.3.3"), root + " " + asset);
+        assert.ok(index.includes(asset + "?v=2.4.0"), root + " " + asset);
       assert.ok(!/src="js\/[^"]+\.js"/.test(index), root + " sem script sem cache-busting");
     }
-    assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.3"));
-    assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.3"));
+    assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.4.0"));
+    assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.4.0"));
     for (const f of ["index.html", "js/app.js", "js/i18n.js", "js/sounds.js", "js/version.js", "CHANGELOG.md", "README.md"])
       assert.strictEqual(ler("mesada/" + f), ler("mesada/amigo/" + f), f + " igual nos dois");
     for (const f of ["js/store.js", "js/sync.js", "sw.js"])

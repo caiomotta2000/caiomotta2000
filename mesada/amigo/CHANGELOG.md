@@ -2,6 +2,11 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.4.0 — 2026-12-31
+- Ideias da criança para melhorar o app: card “💡 Ideias para melhorar o app” na home e tela própria com categorias (coisa nova / não funcionou / adorei / outra ideia) e texto até 500 caracteres, sem pedir nome/contato. A criança confere a ideia numa confirmação simples (com aviso para não escrever nome, endereço, telefone ou segredo) e envia DIRETO ao desenvolvedor via FormSubmit (e-mail já público no app de leitura), sem revisão do pai e sem abrir app de e-mail. Estados honestos: enviando, sucesso com som/confete, falha de rede guarda a ideia e oferece tentar de novo; toque repetido não duplica.
+- `settings.feedbackIdeas` é só histórico sincronizado de enviadas/falhas/rascunhos (lista com id no documento meta, merge por id; migração cria a lista vazia e converte o `pending` do preview com revisão para `failed`). Área do pai → Configurações mostra o histórico/status, permite tentar de novo uma que falhou e apagar — sem aprovar nada. Metadados mínimos no envio: categoria, texto, app principal/amigo, versão, idioma e aparelho resumido — sem saldos, nomes, histórico ou IDs.
+- Replicado em `amigo/`.
+
 ## v2.3.3 — 2026-12-31
 - Correção do Mercadinho (bug relatado por Caio): no modo fácil de “Um mês depois...” (inflação), 3 estrelas eram impossíveis — preços inflados arredondados sempre para cima (passo de 50) davam total mínimo de 750 e sobra máxima de 50, abaixo do limiar de 3 estrelas (sobra ≥ 80 = 10% do orçamento de 800). Correção mínima: arredondar para o múltiplo de 50 mais próximo (como o normal já faz com passo de 10); total mínimo cai para 700, sobra máxima sobe para 100 e só a combinação mais econômica tira 3 estrelas. Auditoria de todos os cenários × dificuldades: era o único impossível; os demais já alcançavam 3 estrelas com jogo ótimo. XP/medalhas/estrelas salvas preservados, sem mudança de dados. Sai como v2.3.3 (e não na v2.3.2 já publicada) para o cache/versão mudarem e os aparelhos detectarem a atualização automática. Replicado em `amigo/`.
 

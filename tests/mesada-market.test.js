@@ -1,4 +1,4 @@
-/* Mesada v2.3.3: Mercadinho — 3 estrelas alcançáveis em todo cenário × dificuldade.
+/* Mesada v2.4.0: Mercadinho — 3 estrelas alcançáveis em todo cenário × dificuldade.
  * Bug: inflação fácil tinha sobra máxima 50 < limiar 80 (arredondamento sempre para cima).
  * Rodar da raiz: node tests/mesada-market.test.js */
 "use strict";
@@ -95,18 +95,18 @@ test("desempenho ruim continua abaixo em todo cenário de compra", () => {
   }
 });
 
-test("amigo replica market.js e versão 2.3.3 sincronizada", () => {
+test("amigo replica market.js e versão 2.4.0 sincronizada", () => {
   assert.strictEqual(ler("mesada/js/market.js"), ler("mesada/amigo/js/market.js"));
   const MarketAmigo = carregarMarket("mesada/amigo/js/market.js");
   assert.strictEqual(MarketAmigo.evaluate(MarketAmigo.resolve("inflation", "easy"), [1, 0]).stars, 3);
   for (const root of ["mesada", "mesada/amigo"]) {
-    assert.ok(ler(root + "/js/version.js").includes("APP_VERSION = '2.3.3'"), root);
-    assert.ok(ler(root + "/js/version.js").includes("version: '2.3.3'"), root);
-    assert.ok(ler(root + "/CHANGELOG.md").includes("## v2.3.3"), root);
-    assert.ok(ler(root + "/index.html").includes("js/market.js?v=2.3.3"), root);
+    assert.ok(ler(root + "/js/version.js").includes("APP_VERSION = '2.4.0'"), root);
+    assert.ok(ler(root + "/js/version.js").includes("version: '2.4.0'"), root);
+    assert.ok(ler(root + "/CHANGELOG.md").includes("## v2.4.0"), root);
+    assert.ok(ler(root + "/index.html").includes("js/market.js?v=2.4.0"), root);
   }
-  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.3"));
-  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.3"));
+  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.4.0"));
+  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.4.0"));
 });
 
 console.log("\n" + passed + " testes ok");

@@ -10,6 +10,7 @@
     tithe: { icon: '⛪', color: '#ffb300' }, save: { icon: '🐷', color: '#26a69a' }, spend: { icon: '🛍️', color: '#ff7043' },
     emergency: { icon: '🛟', color: '#e53935' }, invest: { icon: '🏦', color: '#43a047' }, goals: { icon: '🎯', color: '#8e24aa' }, free: { icon: '🎈', color: '#1e88e5' }
   };
+  const IDEA_EMOJI = { new: '✨', broken: '🛠️', love: '💜', other: '💡' };
   const AVATARS = ['🦁', '🐯', '🐼', '🦊', '🐸', '🐵', '🦄', '🐲', '🦖', '🐶', '🐱', '🐰', '🐧', '🚀', '⚽', '🎮'];
   const COLORS = ['#7c4dff', '#2979ff', '#00a896', '#ff6d00', '#e91e63', '#f9a825', '#43a047', '#6d4c41'];
   const H_ICON = { allowance: '💰', extra: '⭐', withdraw: '🛍️', tithe: '⛪', adjust: '🔧', interest: '📈', bankLock: '🔒', bankRedeem: '🔓', goalNew: '🎯', goalAlloc: '➕', goalUnalloc: '➖', goalBuy: '🎁', typeChange: '🔄', medal: '🏅', choreOk: '✅', wishBuy: '⭐', wishSkip: '🐢', challengeIn: '🤝', challengeBack: '↩️', challengeInterest: '📈', transfer: '🔁' };
@@ -367,6 +368,7 @@
       ${simpleTreeCard(c)}
       ${kidChoresCard(c)}
       <button class="card promo-card" data-act="nav" data-to="market"><span class="promo-emoji">🛒</span><span><b>${T('marketTitle')}</b><small>${T('marketPromo')}</small></span><span class="promo-go">▶</span></button>
+      <button class="card promo-card" data-act="nav" data-to="ideas"><span class="promo-emoji">💡</span><span><b>${T('ideasTitle')}</b><small>${T('ideasPromo')}</small></span><span class="promo-go">▶</span></button>
       ${footer()}`, 'kidHome');
   };
 
@@ -805,6 +807,39 @@
     </header>`;
   }
 
+  function ideaLabels() {
+    const categories = {};
+    (g.Feedback ? g.Feedback.CATEGORIES : []).forEach(k => { categories[k] = T('ideaCat_' + k); });
+    return { category: T('ideaCategory'), language: T('language'),
+      platform: g.i18n.getLang() === 'pt' ? 'Aparelho' : 'Device', categories };
+  }
+  function ideasList() { return (S().settings && S().settings.feedbackIdeas) || []; }
+
+  // Área do pai: só histórico/status das ideias (a criança envia direto,
+  // sem revisão). Dá para tentar de novo uma que falhou e apagar.
+  function ideasHistoryCardHTML() {
+    if (!g.Feedback) return '';
+    const ideas = g.Feedback.historyIdeas(ideasList());
+    const items = ideas.map(idea => `
+          <article class="idea-item" data-idea="${esc(idea.id)}">
+            <p class="idea-meta">${IDEA_EMOJI[idea.category] || '💡'} <b>${esc(T('ideaCat_' + idea.category))}</b>
+              <span class="idea-status ${esc(idea.status)}">${T('ideaStatus_' + idea.status)}</span>
+              <small class="muted">${g.i18n.date(idea.ts)} · ${esc(idea.app)} · v${esc(idea.version)}</small></p>
+            <p class="idea-text">${esc(idea.text)}</p>
+            <div class="btn-row left fb-actions">
+              ${idea.status === 'failed' || idea.status === 'draft'
+                ? `<button class="btn primary" data-idea-retry="${esc(idea.id)}">🔁 ${T('ideaRetry')}</button>` : ''}
+              <button class="btn ghost" data-idea-delete="${esc(idea.id)}">🗑️ ${T('ideaDelete')}</button>
+            </div>
+          </article>`).join('');
+    return `
+        <section class="card" id="ideas-card">
+          <h3>💡 ${T('ideasParentTitle')}</h3>
+          <p class="hint">${T('ideasParentHint')}</p>
+          ${ideas.length ? items : `<p class="muted">${T('ideasEmpty')}</p>`}
+        </section>`;
+  }
+
   SCREENS.parent = function () {
     const s = S();
     const kids = s.children.map(c => {
@@ -852,6 +887,7 @@
           <label class="switch-row"><input type="checkbox" id="music-enabled" ${!g.Sounds || g.Sounds.isMusicEnabled() ? 'checked' : ''}><span>🎵 ${T('music')}</span></label>
           <p class="hint">${T('musicHint')}</p>
         </section>
+        ${ideasHistoryCardHTML()}
         ${syncCardHTML()}
         <section class="card">
           <h3>💾 ${T('backup')}</h3>
@@ -886,6 +922,33 @@
     document.getElementById('unlock-all').addEventListener('change', e => { act(s => { s.settings.unlockAllMissions = e.target.checked; }); });
     document.getElementById('sounds-enabled').addEventListener('change', e => { if (g.Sounds) g.Sounds.setEnabled(e.target.checked); if (e.target.checked) snd('success'); });
     document.getElementById('music-enabled').addEventListener('change', e => { if (g.Sounds) g.Sounds.setMusicEnabled(e.target.checked); });
+    const ideasCard = document.getElementById('ideas-card');
+    if (ideasCard && g.Feedback) {
+      const findIdea = id => ideasList().find(i => String(i.id) === String(id));
+      const setIdeaStatus = (id, status) => act(st => {
+        st.settings.feedbackIdeas = g.Feedback.setStatus(st.settings.feedbackIdeas, id, status, L.now());
+      });
+      ideasCard.querySelectorAll('[data-idea-retry]').forEach(btn => btn.addEventListener('click', async () => {
+        const idea = findIdea(btn.dataset.ideaRetry); if (!idea || btn.disabled) return;
+        btn.disabled = true;
+        const original = btn.textContent;
+        btn.textContent = T('ideaSending');
+        try {
+          await g.Feedback.send(idea, ideaLabels());
+          setIdeaStatus(idea.id, 'sent');
+          snd('success'); g.UI.toast(T('ideaSent')); render();
+        } catch (err) {
+          setIdeaStatus(idea.id, 'failed');
+          snd('error'); g.UI.toast(T('ideaSendFail'), 'error');
+          btn.disabled = false; btn.textContent = original;
+        }
+      }));
+      ideasCard.querySelectorAll('[data-idea-delete]').forEach(btn => btn.addEventListener('click', async () => {
+        if (!(await g.UI.confirmDialog(T('ideaDeleteConfirm'), { danger: true }))) return;
+        act(st => { st.settings.feedbackIdeas = g.Feedback.removeIdea(st.settings.feedbackIdeas, btn.dataset.ideaDelete); });
+        render();
+      }));
+    }
     document.getElementById('import-file').addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
       const text = await file.text();
@@ -1646,6 +1709,116 @@
       <h2 class="section-title">⭐ ${T('wishlistTitle')}</h2>
       <section class="goal-list">${items || `<p class="empty">${T('wishEmpty')}</p>`}</section>
       <div class="center"><button class="btn ghost" data-act="nav" data-to="kidHome">⬅ ${T('back')}</button></div>`, 'kidHome');
+  };
+
+  // ---- Ideias da criança para melhorar o app ----
+  // A criança confirma e envia direto ao desenvolvedor (FormSubmit), sem
+  // revisão do pai e sem abrir app de e-mail. Falha guarda rascunho p/ retry.
+  SCREENS.ideas = function () {
+    const cats = (g.Feedback ? g.Feedback.CATEGORIES : []).map((k, i) => `
+          <label class="idea-cat"><input type="radio" name="idea-cat" value="${k}" ${i === 0 ? 'checked' : ''}>
+            <span>${IDEA_EMOJI[k]} ${T('ideaCat_' + k)}</span></label>`).join('');
+    return kidShell(`
+      <section class="kid-hero">${liliSays(T('ideasIntro'), 'happy', 110)}</section>
+      <section class="card">
+        <p class="hint">${T('ideasExamples')}</p>
+        <form id="idea-form" autocomplete="off">
+          <div class="idea-cats" role="radiogroup" aria-label="${esc(T('ideaCategory'))}">${cats}</div>
+          <label class="lbl" for="idea-text">${T('ideasTitle')}</label>
+          <textarea class="input fb-msg" id="idea-text" rows="4" maxlength="${g.Feedback ? g.Feedback.MAX_TEXT : 500}" placeholder="${esc(T('ideaPlaceholder'))}"></textarea>
+          <div class="fb-count"><span id="idea-count">0</span>/${g.Feedback ? g.Feedback.MAX_TEXT : 500}</div>
+          <button class="btn primary big" type="submit">💌 ${T('ideaReview')}</button>
+        </form>
+        <div id="idea-confirm" hidden>
+          <h3>💡 ${T('ideaConfirmTitle')}</h3>
+          <p class="idea-meta"><span id="idea-confirm-cat"></span></p>
+          <p class="idea-text" id="idea-confirm-text"></p>
+          <p class="hint">🔒 ${T('ideaPrivacy')}</p>
+          <p class="idea-state" id="idea-state" role="status" aria-live="polite"></p>
+          <div class="btn-row fb-actions">
+            <button class="btn primary big" type="button" id="idea-send">🚀 ${T('ideaSend')}</button>
+            <button class="btn ghost big" type="button" id="idea-back">✏️ ${T('ideaBack')}</button>
+          </div>
+        </div>
+      </section>
+      <div class="center"><button class="btn ghost" data-act="nav" data-to="kidHome">⬅ ${T('back')}</button></div>`, 'kidHome');
+  };
+  AFTER.ideas = function () {
+    const form = document.getElementById('idea-form');
+    if (!form || !g.Feedback) return;
+    const text = document.getElementById('idea-text');
+    const count = document.getElementById('idea-count');
+    const confirmBox = document.getElementById('idea-confirm');
+    const confirmCat = document.getElementById('idea-confirm-cat');
+    const confirmText = document.getElementById('idea-confirm-text');
+    const state = document.getElementById('idea-state');
+    const sendBtn = document.getElementById('idea-send');
+    const backBtn = document.getElementById('idea-back');
+    let draft = null;
+    let sending = false;
+    let sent = false;
+    text.addEventListener('input', () => { count.textContent = String(text.value.length); });
+    const record = status => {
+      if (!draft) return;
+      const rec = Object.assign({}, draft, { status, updatedAt: L.now() });
+      act(st => { st.settings.feedbackIdeas = g.Feedback.addIdea(st.settings.feedbackIdeas, rec); });
+    };
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const cat = form.querySelector('input[name="idea-cat"]:checked');
+      const idea = g.Feedback.createIdea(
+        { category: cat ? cat.value : 'other', text: text.value },
+        { app: g.Feedback.appVariant(location.pathname), version: g.APP_VERSION,
+          language: g.i18n.getLang(), platform: g.Feedback.platformSummary(navigator.userAgent) },
+        draft && draft.text === text.value.trim() && draft.category === (cat && cat.value) ? draft.id : L.uid(),
+        draft && draft.text === text.value.trim() && draft.category === (cat && cat.value) ? draft.ts : L.now());
+      if (!idea) { snd('error'); g.UI.toast(T('ideaNeedText'), 'error'); text.focus(); return; }
+      draft = idea; sent = false;
+      confirmCat.textContent = (IDEA_EMOJI[draft.category] || '💡') + ' ' + T('ideaCat_' + draft.category);
+      confirmText.textContent = draft.text;
+      state.textContent = '';
+      sendBtn.disabled = false;
+      sendBtn.textContent = '🚀 ' + T('ideaSend');
+      form.hidden = true;
+      confirmBox.hidden = false;
+      sendBtn.focus();
+    });
+    backBtn.addEventListener('click', () => {
+      if (sending) return;
+      confirmBox.hidden = true;
+      form.hidden = false;
+      text.focus();
+    });
+    sendBtn.addEventListener('click', async () => {
+      if (!draft || sending || sent) return; // toque repetido não duplica
+      sending = true;
+      sendBtn.disabled = true;
+      backBtn.disabled = true;
+      sendBtn.textContent = '⏳ ' + T('ideaSending');
+      state.textContent = T('ideaSending');
+      record('draft');
+      try {
+        await g.Feedback.send(draft, ideaLabels());
+        sent = true;
+        record('sent');
+        state.textContent = T('ideaSent');
+        sendBtn.textContent = '✅ ' + T('ideaSentShort');
+        snd('success');
+        if (g.UI.confetti) g.UI.confetti();
+        g.UI.toast(T('ideaSent'));
+        text.value = ''; count.textContent = '0';
+      } catch (err) {
+        record('failed');
+        state.textContent = T('ideaSendFail');
+        sendBtn.disabled = false;
+        sendBtn.textContent = '🔁 ' + T('ideaRetry');
+        snd('error');
+        g.UI.toast(T('ideaSendFail'), 'error');
+      } finally {
+        sending = false;
+        backBtn.disabled = false;
+      }
+    });
   };
 
   // ---- 5. Mercadinho da Lili ----

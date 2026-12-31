@@ -70,7 +70,7 @@
       updatedAt: now(),
       parent: { passwordHash: null, lang: 'pt' },
       bankRates: clone(DEFAULT_RATES),
-      settings: { unlockAllMissions: false, challenges: [] },
+      settings: { unlockAllMissions: false, challenges: [], feedbackIdeas: [] },
       children: []
     };
   }
@@ -860,6 +860,14 @@
     s.bankRates = Object.assign(clone(DEFAULT_RATES), s.bankRates || {});
     s.settings = Object.assign({ unlockAllMissions: false }, s.settings || {});
     if (!Array.isArray(s.settings.challenges)) s.settings.challenges = [];
+    // v2.4.0: histórico de ideias enviadas direto pela criança (lista com id,
+    // sincroniza no meta). 'pending' do preview com revisão vira 'failed'.
+    if (!Array.isArray(s.settings.feedbackIdeas)) s.settings.feedbackIdeas = [];
+    s.settings.feedbackIdeas = s.settings.feedbackIdeas
+      .filter(i => i && i.id !== undefined && typeof i.text === 'string')
+      .map(i => Object.assign({}, i, {
+        status: ['draft', 'sent', 'failed', 'archived'].includes(i.status) ? i.status : 'failed'
+      }));
     s.schemaVersion = Math.max(s.schemaVersion, SCHEMA_VERSION);
     s.children.forEach(c => {
       c.pots = Object.assign({ tithe: 0, save: 0, spend: 0, emergency: 0, goals: 0, free: 0 }, c.pots || {});
