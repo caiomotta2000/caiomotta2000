@@ -2132,6 +2132,10 @@
       if (document.visibilityState === 'visible') { let n = 0; act(st => { n = L.accrueAll(st); }); if (n) { snd('interest'); render(); } checkWishReadySounds(); }
     });
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !g.__NO_SW__) {
+      const hadController = !!navigator.serviceWorker.controller;
+      let reloaded = false;
+      let registration = null;
+      let lastUpdateCheck = 0;
       const showUpdateBanner = worker => {
         if (!worker || document.querySelector('.update-banner')) return;
         const b = document.createElement('button');
@@ -2140,21 +2144,55 @@
         b.setAttribute('role', 'status');
         b.setAttribute('aria-live', 'polite');
         b.textContent = T('updateAvailable');
-        b.onclick = () => { worker.postMessage('skipWaiting'); };
+        b.onclick = () => applyUpdate(worker);
         document.body.appendChild(b);
         if (g.Sounds) g.Sounds.notifyVisible();
       };
-      navigator.serviceWorker.register('sw.js').then(reg => {
-        if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
+      // Banner é só feedback: a versão nova aplica sozinha, sem esperar clique.
+      const applyUpdate = worker => {
+        if (!worker || !navigator.serviceWorker.controller) return;
+        showUpdateBanner(worker);
+        try { worker.postMessage('skipWaiting'); } catch (e) {}
+      };
+      const checkForUpdate = force => {
+        if (!registration || !registration.update) return;
+        const now = Date.now();
+        if (!force && now - lastUpdateCheck < 60000) return;
+        lastUpdateCheck = now;
+        try { const p = registration.update(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+      };
+      const registerSW = () => {
+        try { return navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); }
+        catch (e) { return navigator.serviceWorker.register('sw.js'); }
+      };
+      registerSW().then(reg => {
+        registration = reg;
+        if (reg.waiting) applyUpdate(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           nw && nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(nw);
+            if (nw.state === 'installed') applyUpdate(nw);
           });
         });
+        checkForUpdate(true);
       }).catch(() => {});
-      let reloaded = false;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded) { reloaded = true; location.reload(); } });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') checkForUpdate(false);
+      });
+      window.addEventListener('focus', () => checkForUpdate(false));
+      window.addEventListener('pageshow', () => checkForUpdate(false));
+      setInterval(() => checkForUpdate(false), 15 * 60 * 1000);
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController || reloaded) return;
+        try {
+          const key = 'mesada-sw-reloaded-at';
+          const last = Number(sessionStorage.getItem(key) || 0);
+          if (Date.now() - last < 60000) return;
+          sessionStorage.setItem(key, String(Date.now()));
+        } catch (e) {}
+        reloaded = true;
+        location.reload();
+      });
     }
   }
 

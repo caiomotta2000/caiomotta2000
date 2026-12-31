@@ -1,4 +1,4 @@
-/* Conceitos de UI na Mesada da Lili v2.3.1 (30/12/2026): NumberFlow,
+/* Conceitos de UI na Mesada da Lili v2.3.2 (30/12/2026): NumberFlow,
  * transição direcional + indicador deslizante, liquid glass, press
  * elástico, text-swap, donut dos potes, celebração. Só apresentação —
  * regra de negócio e store.js intocados; amigo/ replica respeitando as
@@ -110,12 +110,12 @@ test("press elástico, celebração e reduced-motion global", () => {
   assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
 });
 
-test("versão 2.3.1 sincronizada: APP_VERSION, changelog, CACHE_NAME x2", () => {
-  assert.ok(ler("mesada/js/version.js").includes("APP_VERSION = '2.3.1'"));
-  assert.ok(ler("mesada/js/version.js").includes("version: '2.3.1'"));
-  assert.ok(ler("mesada/CHANGELOG.md").includes("## v2.3.1"));
-  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.1"));
-  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.1"));
+test("versão 2.3.2 sincronizada: APP_VERSION, changelog, CACHE_NAME x2", () => {
+  assert.ok(ler("mesada/js/version.js").includes("APP_VERSION = '2.3.2'"));
+  assert.ok(ler("mesada/js/version.js").includes("version: '2.3.2'"));
+  assert.ok(ler("mesada/CHANGELOG.md").includes("## v2.3.2"));
+  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.2"));
+  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.2"));
 });
 
 test("amigo/ replica a UI e mantém só as 3 diferenças", () => {
