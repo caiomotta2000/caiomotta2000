@@ -1,4 +1,4 @@
-/* Mesada v2.3.0: transferência entre potes + double-check do donut.
+/* Mesada v2.3.1: transferência entre potes + double-check do donut.
  * Rodar da raiz: node tests/mesada-transferencia.test.js */
 "use strict";
 const assert = require("node:assert");
@@ -244,12 +244,12 @@ test("UI: botão, modal, histórico/filtro e donut por maior resto", () => {
   assert.ok(css.includes(".transfer-open { min-height: 52px; }"));
 });
 
-test("versão 2.3.0 e amigo replica mantendo só 3 diferenças", () => {
-  assert.ok(ler("mesada/js/version.js").includes("APP_VERSION = '2.3.0'"));
-  assert.ok(ler("mesada/js/version.js").includes("version: '2.3.0'"));
-  assert.ok(ler("mesada/CHANGELOG.md").includes("## v2.3.0"));
-  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.0"));
-  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.0"));
+test("versão 2.3.1 e amigo replica mantendo só 3 diferenças", () => {
+  assert.ok(ler("mesada/js/version.js").includes("APP_VERSION = '2.3.1'"));
+  assert.ok(ler("mesada/js/version.js").includes("version: '2.3.1'"));
+  assert.ok(ler("mesada/CHANGELOG.md").includes("## v2.3.1"));
+  assert.ok(ler("mesada/sw.js").includes("mesada-lili-v2.3.1"));
+  assert.ok(ler("mesada/amigo/sw.js").includes("mesada-amigo-v2.3.1"));
   for (const f of ["js/logic.js", "js/app.js", "js/i18n.js", "js/version.js", "css/app.css", "CHANGELOG.md", "README.md"])
     assert.strictEqual(ler("mesada/" + f), ler("mesada/amigo/" + f), f);
   for (const f of ["js/store.js", "js/sync.js", "sw.js"])

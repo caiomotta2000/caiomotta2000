@@ -4,6 +4,7 @@
   const L = g.Logic, T = (k, v) => g.t(k, v), M = c => g.i18n.money(c), esc = g.UI.esc;
   const $app = () => document.getElementById('app');
   const S = () => g.Store.get();
+  const snd = name => { try { if (g.Sounds) g.Sounds.play(name); } catch (e) {} };
 
   const POT_META = {
     tithe: { icon: '⛪', color: '#ffb300' }, save: { icon: '🐷', color: '#26a69a' }, spend: { icon: '🛍️', color: '#ff7043' },
@@ -16,7 +17,7 @@
 
   const ui = {
     screen: 'profiles', childId: null, parentOk: false, pChildId: null, pTab: 'money',
-    histFilter: 'all', chartMonths: 12, counts: {}, mission: null, liliMsg: null,
+    histFilter: 'all', chartMonths: 12, counts: {}, mission: null, liliMsg: null, wishReadySeen: null,
     histView: 'summary', sumMonth: null, game: null, gameLevel: null
   };
 
@@ -62,6 +63,17 @@
     const target = new Date(y, m - 1, d).getTime();
     const today = new Date(L.now()); today.setHours(0, 0, 0, 0);
     return Math.round((target - today.getTime()) / 864e5);
+  }
+
+
+  function checkWishReadySounds() {
+    const ready = new Set();
+    S().children.forEach(c => (c.wishlist || []).forEach(w => { if (L.wishReady(w)) ready.add(c.id + ':' + w.id); }));
+    if (!ui.wishReadySeen) { ui.wishReadySeen = ready; return; }
+    let fresh = false;
+    ready.forEach(id => { if (!ui.wishReadySeen.has(id)) fresh = true; });
+    ui.wishReadySeen = ready;
+    if (fresh) snd('wishReady');
   }
 
   // ---------------- sincronização: helpers de interface ----------------
@@ -265,6 +277,7 @@
     if (['profiles', 'parentLogin', 'parent', 'parentChild'].includes(ui.screen)) useLang(s.parent.lang);
     const fn = SCREENS[ui.screen] || SCREENS.profiles;
     document.body.dataset.screen = ui.screen;
+    if (g.Sounds) g.Sounds.setMusicScene(['kidHome', 'bank', 'goals', 'missions', 'mission', 'kidHistory', 'wishlist', 'market', 'marketPlay'].includes(ui.screen) ? 'kid' : ui.screen.startsWith('parent') ? 'parent' : 'other');
     document.body.style.setProperty('--kid', c && !ui.screen.startsWith('parent') && ui.screen !== 'profiles' ? c.color : '#7c4dff');
     $app().innerHTML = fn();
     g.UI.animateCounts($app());
@@ -834,6 +847,10 @@
         </section>
         <section class="card">
           <label class="switch-row"><input type="checkbox" id="unlock-all" ${s.settings.unlockAllMissions ? 'checked' : ''}><span>🦉 ${T('unlockAll')}</span></label>
+          <label class="switch-row"><input type="checkbox" id="sounds-enabled" ${!g.Sounds || g.Sounds.isEnabled() ? 'checked' : ''}><span>🔔 ${T('sounds')}</span></label>
+          <p class="hint">${T('soundsHint')}</p>
+          <label class="switch-row"><input type="checkbox" id="music-enabled" ${!g.Sounds || g.Sounds.isMusicEnabled() ? 'checked' : ''}><span>🎵 ${T('music')}</span></label>
+          <p class="hint">${T('musicHint')}</p>
         </section>
         ${syncCardHTML()}
         <section class="card">
@@ -864,14 +881,16 @@
         if (!(v >= 0 && v <= 20)) return g.UI.toast(T('invalidAmount'), 'error');
         vals[k] = v;
       }
-      act(s => { s.bankRates = vals; }); g.UI.toast(T('saved'));
+      act(s => { s.bankRates = vals; }); snd('success'); g.UI.toast(T('saved'));
     });
     document.getElementById('unlock-all').addEventListener('change', e => { act(s => { s.settings.unlockAllMissions = e.target.checked; }); });
+    document.getElementById('sounds-enabled').addEventListener('change', e => { if (g.Sounds) g.Sounds.setEnabled(e.target.checked); if (e.target.checked) snd('success'); });
+    document.getElementById('music-enabled').addEventListener('change', e => { if (g.Sounds) g.Sounds.setMusicEnabled(e.target.checked); });
     document.getElementById('import-file').addEventListener('change', async e => {
       const file = e.target.files[0]; if (!file) return;
       const text = await file.text();
       if (!(await g.UI.confirmDialog(T('importConfirm'), { danger: true }))) return;
-      try { await g.Store.importJSON(text); g.UI.toast(T('importDone')); render(); } catch (err) { g.UI.toast(T('importError'), 'error'); }
+      try { await g.Store.importJSON(text); snd('success'); g.UI.toast(T('importDone')); render(); } catch (err) { g.UI.toast(T('importError'), 'error'); }
       e.target.value = '';
     });
   };
@@ -941,7 +960,7 @@
         const v = g.i18n.parseMoney(f.amount.value);
         if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
         if (!(await g.UI.confirmDialog(T('payConfirm', { value: M(v), name: c.name })))) return;
-        if (act(s => L.payAllowance(s, c.id, v))) { g.UI.toast(T('paidDone', { value: M(v) })); g.UI.confetti(40); render(); }
+        if (act(s => L.payAllowance(s, c.id, v))) { snd('money'); g.UI.toast(T('paidDone', { value: M(v) })); g.UI.confetti(40); render(); }
       });
     }
     if (ui.pTab === 'profile') bindProfileForm(pChild());
@@ -1201,7 +1220,7 @@
       const fromKey = f.from.value, toKey = f.to.value;
       if (act(s => L.transferPot(s, c.id, fromKey, toKey, v))) {
         g.UI.closeModal();
-        g.UI.toast(T('transferDone', { value: M(v), from: T('pot_' + fromKey), to: T('pot_' + toKey) }));
+        snd('transfer'); g.UI.toast(T('transferDone', { value: M(v), from: T('pot_' + fromKey), to: T('pot_' + toKey) }));
         render();
       }
     });
@@ -1233,7 +1252,7 @@
       e.preventDefault();
       const v = g.i18n.parseMoney(f.amount.value);
       if (!(v > 0)) return g.UI.toast(T('invalidAmount'), 'error');
-      if (act(st => L.lockDeposit(st, c.id, tier, v))) { g.UI.closeModal(); g.UI.confetti(30); render(); }
+      if (act(st => L.lockDeposit(st, c.id, tier, v))) { snd('bankLock'); g.UI.closeModal(); g.UI.confetti(30); render(); }
     });
   }
 
@@ -1286,12 +1305,12 @@
       const res = act(s => L.allocateGoal(s, c.id, goalId, sign * v));
       if (!res) return;
       g.UI.closeModal(); render();
-      if (res.justReached) celebrate(T('liliGoalDone', { name: c.name }));
+      if (res.justReached) celebrate(T('liliGoalDone', { name: c.name }), 'goal');
     });
   }
 
-  function celebrate(text) {
-    g.UI.confetti(120); g.UI.vibrate(40);
+  function celebrate(text, sound) {
+    snd(sound || 'success'); g.UI.confetti(120); g.UI.vibrate(40);
     g.UI.openModal(`<div class="celebrate">${g.liliSVG({ size: 150, mood: 'wink' })}<h2>${esc(text)}</h2><button class="btn primary big" data-close>🎉 ${T('ok')}</button></div>`);
   }
 
@@ -1537,8 +1556,8 @@
       const res = act(st => L.contributeChallenge(st, c.id, chId, v));
       if (!res) return;
       g.UI.closeModal(); render();
-      if (res.justReached) celebrate(T('challengeReachedKid', { name: ch.name }));
-      else { g.UI.confetti(30); g.UI.toast(T('contributeDone', { value: M(res.amount) })); }
+      if (res.justReached) celebrate(T('challengeReachedKid', { name: ch.name }), 'goal');
+      else { snd('success'); g.UI.confetti(30); g.UI.toast(T('contributeDone', { value: M(res.amount) })); }
     });
   }
 
@@ -1811,14 +1830,14 @@
     kidDid(d, el) {
       const c = child();
       if (el) el.disabled = true;
-      if (act(s => L.requestChore(s, c.id, d.kind, d.id))) { g.UI.vibrate(20); g.UI.confetti(25); g.UI.toast(T('reqSent')); }
+      if (act(s => L.requestChore(s, c.id, d.kind, d.id))) { snd('choreSent'); g.UI.vibrate(20); g.UI.confetti(25); g.UI.toast(T('reqSent')); }
       render();
     },
     approveReq(d, el) {
       const c = pChild();
       if (el) el.disabled = true; // evita toque duplo
       const r = act(s => L.approveRequest(s, c.id, d.id));
-      if (r) g.UI.toast(r.value ? T('extraPaid', { name: r.name, value: M(r.value) }) : T('reqApproved', { name: r.name }));
+      if (r) { snd(r.value ? 'money' : 'choreApproved'); g.UI.toast(r.value ? T('extraPaid', { name: r.name, value: M(r.value) }) : T('reqApproved', { name: r.name })); }
       render();
     },
     rejectReq(d, el) {
@@ -1832,7 +1851,7 @@
     async wishBuy(d) {
       const c = child(); const w = c.wishlist.find(x => x.id === d.id); if (!w) return;
       if (!(await g.UI.confirmDialog(T('wishBuyConfirm', { name: w.name, value: M(w.price) })))) return;
-      if (act(s => L.buyWish(s, c.id, d.id))) { render(); celebrate(T('wishBought', { name: w.name })); }
+      if (act(s => L.buyWish(s, c.id, d.id))) { render(); celebrate(T('wishBought', { name: w.name }), 'goal'); }
     },
     wishDrop(d) {
       const c = child();
@@ -1851,7 +1870,7 @@
     async challengeDone(d) {
       const ch = L.getChallenge(S(), d.id);
       if (!(await g.UI.confirmDialog(T('challengeDoneConfirm', { name: ch.name })))) return;
-      if (act(s => L.completeChallenge(s, d.id))) { render(); celebrate(T('challengeDoneParent', { name: ch.name })); }
+      if (act(s => L.completeChallenge(s, d.id))) { render(); celebrate(T('challengeDoneParent', { name: ch.name }), 'goal'); }
     },
     async challengeCancel(d) {
       const ch = L.getChallenge(S(), d.id);
@@ -1875,7 +1894,7 @@
       st.res = ev; st.phase = 'result';
       st.earned = act(s => L.recordGame(s, c.id, st.id, ev.stars, { saver: ev.saver, allIds: g.Market.ids() })) || [];
       render();
-      setTimeout(() => g.UI.confetti(ev.stars === 3 ? 100 : 50), 150);
+      snd(st.earned.length ? 'medal' : ev.stars >= 2 ? 'correct' : 'wrong'); setTimeout(() => g.UI.confetti(ev.stars === 3 ? 100 : 50), 150);
     },
     histView(d) { ui.histView = d.v; render(); },
     sumMonth(d) { if (d.m) { ui.sumMonth = d.m; render(); } }
@@ -1899,7 +1918,7 @@
       const c = child();
       if (!(c.pots.tithe > 0)) return g.UI.toast(T('titheNothing'));
       if (!(await g.UI.confirmDialog(T('titheConfirm', { value: M(c.pots.tithe) }), { yes: '🙏 ' + T('yes'), no: T('no') }))) return;
-      if (act(s => L.deliverTithe(s, c.id))) { render(); celebrate(T('titheDelivered')); }
+      if (act(s => L.deliverTithe(s, c.id))) { render(); celebrate(T('titheDelivered'), 'success'); }
     },
     lock(d) { lockModal(d.tier); },
     async redeem(d) {
@@ -1911,7 +1930,7 @@
         if (!(await g.UI.confirmDialog(T('redeemEarlyWarn', { principal: M(dep.principal), lost: M(val - dep.principal) }), { lili: true, danger: true, yes: T('redeem'), no: T('cancel') }))) return;
       }
       const r = act(s => L.redeemDeposit(s, c.id, d.id));
-      if (r) { g.UI.toast(T('redeemDone', { value: M(r.value) })); if (!r.early) g.UI.confetti(50); render(); }
+      if (r) { snd('bankRedeem'); g.UI.toast(T('redeemDone', { value: M(r.value) })); if (!r.early) g.UI.confetti(50); render(); }
     },
     chartMonths(d) { ui.chartMonths = Number(d.m); const c = child(); document.getElementById('chart-area').innerHTML = chartHTML(c); },
     newGoal() { goalModal(); },
@@ -1920,7 +1939,7 @@
     async buyGoal(d) {
       const c = child(); const gl = c.goals.find(x => x.id === d.id);
       if (!(await g.UI.confirmDialog(T('buyConfirm', { name: gl.name, value: M(gl.saved) })))) return;
-      if (act(s => L.purchaseGoal(s, c.id, d.id))) { render(); celebrate(T('goalBoughtDone')); }
+      if (act(s => L.purchaseGoal(s, c.id, d.id))) { render(); celebrate(T('goalBoughtDone'), 'goal'); }
     },
     async deleteGoal(d) {
       const c = child(); const gl = c.goals.find(x => x.id === d.id);
@@ -1938,7 +1957,7 @@
           const c = child();
           st.result = act(s => L.awardMedal(s, c.id, m.id, right)) || null;
           st.phase = 'result';
-          if (st.result) setTimeout(() => g.UI.confetti(st.result.stars === 3 ? 120 : 60), 150);
+          if (st.result) { snd('medal'); setTimeout(() => g.UI.confetti(st.result.stars === 3 ? 120 : 60), 150); }
         }
       }
       render();
@@ -1946,7 +1965,7 @@
     missionAnswer(d) {
       const st = ui.mission; const m = g.findMission(st.id);
       st.answers[st.step] = Number(d.i); st.phase = 'feedback';
-      g.UI.vibrate(Number(d.i) === m.quiz[st.step].answer ? 20 : 60);
+      snd(Number(d.i) === m.quiz[st.step].answer ? 'correct' : 'wrong'); g.UI.vibrate(Number(d.i) === m.quiz[st.step].answer ? 20 : 60);
       render();
     },
     // pai
@@ -1963,7 +1982,7 @@
     async payExtra(d) {
       const c = pChild(); const x = c.chores.extra.find(e => e.id === d.id);
       if (!(await g.UI.confirmDialog(T('extraConfirm', { name: x.name, value: M(x.value), child: c.name })))) return;
-      if (act(s => L.payExtra(s, c.id, x.name, x.value))) { g.UI.toast(T('extraPaid', { name: x.name, value: M(x.value) })); render(); }
+      if (act(s => L.payExtra(s, c.id, x.name, x.value))) { snd('money'); g.UI.toast(T('extraPaid', { name: x.name, value: M(x.value) })); render(); }
     },
     oneOff() {
       const c = pChild();
@@ -1980,7 +1999,7 @@
         e.preventDefault();
         const v = g.i18n.parseMoney(f.value.value);
         if (!(v > 0) || !f.name.value.trim()) return g.UI.toast(T('invalidAmount'), 'error');
-        if (act(s => L.payExtra(s, c.id, f.name.value.trim(), v))) { g.UI.closeModal(); g.UI.toast(T('extraPaid', { name: f.name.value.trim(), value: M(v) })); render(); }
+        if (act(s => L.payExtra(s, c.id, f.name.value.trim(), v))) { g.UI.closeModal(); snd('money'); g.UI.toast(T('extraPaid', { name: f.name.value.trim(), value: M(v) })); render(); }
       });
     },
     addChore(d) { choreModal(d.kind, null); },
@@ -2092,12 +2111,14 @@
   }
 
   async function boot() {
+    if (g.Sounds) g.Sounds.arm(document);
     document.addEventListener('click', onClick);
     g.onStoreError = () => g.UI.toast(T('saveError'), 'error');
     await g.Store.init();
     useLang(S().parent.lang);
     // dados que chegam de outro aparelho (nuvem) ou de outra aba
-    g.Store.subscribe((st, meta) => { if (meta && meta.remote) remoteRender(); });
+    checkWishReadySounds();
+    g.Store.subscribe((st, meta) => { if (meta && meta.remote) { checkWishReadySounds(); remoteRender(); } });
     if (SYNC()) {
       SYNC().onStatus(refreshSyncUI);
       SYNC().start().catch(e => console.warn('sync start', e)); // sem conta conectada: não faz nada
@@ -2108,18 +2129,27 @@
     else if (!s.settings.lastSeenVersion) act(st => { st.settings.lastSeenVersion = g.APP_VERSION; });
     // recalcula juros quando o app volta ao primeiro plano (ex.: virou o mês)
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') { let n = 0; act(st => { n = L.accrueAll(st); }); if (n) render(); }
+      if (document.visibilityState === 'visible') { let n = 0; act(st => { n = L.accrueAll(st); }); if (n) { snd('interest'); render(); } checkWishReadySounds(); }
     });
     if ('serviceWorker' in navigator && location.protocol !== 'file:' && !g.__NO_SW__) {
+      const showUpdateBanner = worker => {
+        if (!worker || document.querySelector('.update-banner')) return;
+        const b = document.createElement('button');
+        b.className = 'update-banner';
+        b.type = 'button';
+        b.setAttribute('role', 'status');
+        b.setAttribute('aria-live', 'polite');
+        b.textContent = T('updateAvailable');
+        b.onclick = () => { worker.postMessage('skipWaiting'); };
+        document.body.appendChild(b);
+        if (g.Sounds) g.Sounds.notifyVisible();
+      };
       navigator.serviceWorker.register('sw.js').then(reg => {
+        if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner(reg.waiting);
         reg.addEventListener('updatefound', () => {
           const nw = reg.installing;
           nw && nw.addEventListener('statechange', () => {
-            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-              const b = document.createElement('button'); b.className = 'update-banner'; b.textContent = T('updateAvailable');
-              b.onclick = () => { nw.postMessage('skipWaiting'); };
-              document.body.appendChild(b);
-            }
+            if (nw.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(nw);
           });
         });
       }).catch(() => {});
