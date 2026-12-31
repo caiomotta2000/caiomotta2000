@@ -199,6 +199,35 @@
     if (key === 'invest') return child.bank.liquid.balance;
     return child.pots[key] || 0;
   }
+  /* Saldo que a criança pode mover numa transferência: dízimo e emergência
+   * nunca saem (emergência só é usada em emergência de verdade, pelo saque
+   * já existente); Investir só o líquido; Objetivos só o não alocado. */
+  function transferableBalance(child, key) {
+    if (key === 'tithe' || key === 'emergency') return 0;
+    return potBalance(child, key);
+  }
+  /* Saldo exibido no card/donut: Investir inclui aplicações travadas pelo
+   * valor atual; Objetivos inclui o já separado em objetivos abertos. */
+  function potDisplayBalance(child, key) {
+    if (key === 'invest') return bankTotal(child);
+    if (key === 'goals') return (child.pots.goals || 0) +
+      child.goals.filter(g => !g.purchasedAt).reduce((s, g) => s + g.saved, 0);
+    return child.pots[key] || 0;
+  }
+  function transferPot(state, childId, from, to, amount, note) {
+    const child = getChild(state, childId);
+    const pots = POTS[child.type];
+    if (!pots.includes(from) || !pots.includes(to)) throw new Error('pot');
+    if (from === to) throw new Error('samePot');
+    if (from === 'tithe') throw new Error('tithe');
+    if (from === 'emergency') throw new Error('emergency');
+    amount = Math.round(amount);
+    if (!Number.isFinite(amount) || !(amount > 0)) throw new Error('amount');
+    if (transferableBalance(child, from) < amount) throw new Error('balance');
+    addToPot(child, from, -amount);
+    addToPot(child, to, amount);
+    return addHistory(child, { kind: 'transfer', from, to, amount, note: note || '' });
+  }
 
   function applyIncome(state, childId, amount, kind, note, extra) {
     const child = getChild(state, childId);
@@ -462,8 +491,37 @@
   }
 
   function totalBalance(child) {
-    return POTS[child.type].reduce((s, k) => s + (k === 'invest' ? bankTotal(child) : child.pots[k]), 0)
-      + (child.type === 'complete' ? child.goals.filter(g => !g.purchasedAt).reduce((s, g) => s + g.saved, 0) : 0);
+    return POTS[child.type].reduce((s, k) => s + potDisplayBalance(child, k), 0);
+  }
+  /* Fatias do donut: mesma fonte dos cards e do total. Percentuais da
+   * legenda por maior resto (mínimo de 1% por fatia positiva), para
+   * fecharem 100% (Math.round fatia a fatia podia somar 99% ou 101%);
+   * os stops do desenho usam a fração exata. */
+  function donutSlices(child) {
+    const vals = POTS[child.type].map(k => ({ k, v: potDisplayBalance(child, k) }));
+    const total = vals.reduce((s, x) => s + x.v, 0);
+    const positive = vals.filter(x => x.v > 0);
+    const positiveTotal = positive.reduce((s, x) => s + x.v, 0);
+    const slices = [];
+    if (positiveTotal > 0) {
+      let acc = 0;
+      const raw = positive.map(x => ({ ...x, exact: x.v / positiveTotal * 100 }));
+      /* Maior resto com mínimo de 1% por fatia positiva: fecha 100% e
+       * nenhuma fatia visível aparece como 0% na legenda. */
+      const remaining = 100 - raw.length;
+      const quotas = raw.map(x => x.exact * remaining / 100);
+      const floors = quotas.map(x => Math.floor(x));
+      let rest = remaining - floors.reduce((s, x) => s + x, 0);
+      const order = raw.map((x, i) => i).sort((a, b) =>
+        (quotas[b] - floors[b]) - (quotas[a] - floors[a]) || raw[b].v - raw[a].v || a - b);
+      const pcts = floors.map(x => x + 1);
+      for (const i of order) { if (rest <= 0) break; pcts[i]++; rest--; }
+      raw.forEach((x, i) => {
+        const from = acc; acc += x.exact;
+        slices.push({ k: x.k, v: x.v, exactPct: x.exact, pct: pcts[i], from, to: acc });
+      });
+    }
+    return { vals, total, slices };
   }
 
   // ---------- missões ----------
@@ -814,7 +872,7 @@
     emptyState, createChild, getChild, addHistory, validatePcts, setPcts,
     emergencyGoal, emergencyReached, computeSplit, applyIncome, potBalance,
     choreRatio, allowanceDue, markStandard, payAllowance, payExtra,
-    withdraw, deliverTithe, adjustPot,
+    withdraw, deliverTithe, adjustPot, transferableBalance, potDisplayBalance, transferPot, donutSlices,
     depositValue, depositMatured, bankTotal, accrueChild, accrueAll, lockDeposit, redeemDeposit, projection,
     addGoal, allocateGoal, purchaseGoal, deleteGoal, changeType, totalBalance,
     weeksSince, missionUnlocked, awardMedal, migrate,

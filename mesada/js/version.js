@@ -2,8 +2,24 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.2.0';
+  g.APP_VERSION = '2.3.0';
   g.CHANGELOG = [
+    {
+      version: '2.3.0',
+      date: '2026-12-31',
+      pt: [
+        'Agora você pode transferir dinheiro entre os potes! 🔁 Toque em “Transferir entre potes”, escolha de onde sai, para onde vai e o valor.',
+        'O dízimo e a Emergência continuam protegidos: eles não saem por transferência, mas podem receber se você quiser colocar mais. ⛪🛟',
+        'Do Banco do Papai só sai o saldo líquido, e de Objetivos só o que ainda não foi separado para um objetivo.',
+        'A rosquinha dos potes ganhou os valores na legenda e os percentuais agora fecham 100%. 🍩'
+      ],
+      en: [
+        'Now you can transfer money between pots! 🔁 Tap “Transfer between pots”, choose where it comes from, where it goes and the amount.',
+        'The tithe and Emergency stay protected: they cannot leave by transfer, but they can receive if you want to add more. ⛪🛟',
+        'Only the daily-liquidity balance leaves Daddy\'s Bank, and only money not yet set aside for a goal leaves Goals.',
+        'The pot donut now shows values in the legend and its percentages add up to 100%. 🍩'
+      ]
+    },
     {
       version: '2.2.0',
       date: '2026-12-30',
