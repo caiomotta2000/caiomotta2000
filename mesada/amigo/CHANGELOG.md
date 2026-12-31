@@ -2,6 +2,9 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.3.3 — 2026-12-31
+- Correção do Mercadinho (bug relatado por Caio): no modo fácil de “Um mês depois...” (inflação), 3 estrelas eram impossíveis — preços inflados arredondados sempre para cima (passo de 50) davam total mínimo de 750 e sobra máxima de 50, abaixo do limiar de 3 estrelas (sobra ≥ 80 = 10% do orçamento de 800). Correção mínima: arredondar para o múltiplo de 50 mais próximo (como o normal já faz com passo de 10); total mínimo cai para 700, sobra máxima sobe para 100 e só a combinação mais econômica tira 3 estrelas. Auditoria de todos os cenários × dificuldades: era o único impossível; os demais já alcançavam 3 estrelas com jogo ótimo. XP/medalhas/estrelas salvas preservados, sem mudança de dados. Sai como v2.3.3 (e não na v2.3.2 já publicada) para o cache/versão mudarem e os aparelhos detectarem a atualização automática. Replicado em `amigo/`.
+
 ## v2.3.2 — 2026-12-31
 - Atualização automática/forçada de versão: novo service worker chama `skipWaiting` após popular o cache (assets buscados com `cache: 'reload'` e cache-busting `?v=2.3.2` no `index.html`), activate limpa só caches antigos do próprio app e faz `clients.claim`; app registra com `updateViaCache: 'none'`, chama `reg.update()` na abertura, ao voltar visível/foco/pageshow e a cada 15 min (com throttle), aplica worker waiting/installed automaticamente sem depender de clique no banner (banner vira feedback, com som uma vez), e recarrega no `controllerchange` só se já havia controller, uma vez e com anti-loop de sessão. Login, localStorage/IndexedDB/Firebase e dados preservados; nenhuma limpeza de storage do usuário. Replicado em `amigo/`.
 

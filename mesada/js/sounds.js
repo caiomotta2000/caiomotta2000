@@ -1,4 +1,4 @@
-/* Pacote de sons da Mesada (v2.3.2): WebAudio procedural, sem arquivos.
+/* Pacote de sons da Mesada (v2.3.3): WebAudio procedural, sem arquivos.
  * Família soft/glass, volume baixo, limiter no master, cooldown por cue e
  * deduplicação por prioridade. Inspirado por padrões públicos de earcons
  * WebAudio (foley/apsoundly/earcons/tiks/ZzFX/jsfxr), reimplementado aqui

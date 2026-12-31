@@ -72,7 +72,6 @@
     }
   ];
 
-  function roundUp(cents, step) { return Math.ceil(cents / step) * step; }
   function roundNear(cents, step) { return Math.round(cents / step) * step; }
 
   /* Monta a rodada para o nível: itens, opções e preços (com inflação aplicada). */
@@ -93,17 +92,22 @@
         const base = o.price[lv];
         if (sc.kind !== 'inflation') return { emoji: o.emoji, name: o.name, price: base };
         const up = base * (1 + sc.pct / 100);
-        return { emoji: o.emoji, name: o.name, oldPrice: base, price: lv === 'easy' ? roundUp(up, 50) : roundNear(up, 10) };
+        return { emoji: o.emoji, name: o.name, oldPrice: base, price: lv === 'easy' ? roundNear(up, 50) : roundNear(up, 10) };
       })
     }));
     return out;
+  }
+
+  /* Sobra mínima para 3 estrelas (choice: escolher já vale 3). */
+  function threeStarLeftover(round) {
+    return round.kind === 'choice' ? 0 : Math.round(round.budget * 0.1);
   }
 
   /* picks: índice da opção escolhida por item. */
   function evaluate(round, picks) {
     if (round.kind === 'choice') {
       const ok = Number.isInteger(picks[0]) && round.choices[picks[0]] !== undefined;
-      return { total: ok ? round.choices[picks[0]].price : 0, leftover: 0, complete: ok, within: ok, stars: ok ? 3 : 0, saver: false };
+      return { total: ok ? round.choices[picks[0]].price : 0, leftover: 0, complete: ok, within: ok, stars: ok ? 3 : 0, saver: false, threeStarLeftover: 0 };
     }
     let total = 0, complete = true;
     round.items.forEach((it, i) => {
@@ -114,8 +118,8 @@
     const leftover = round.budget - total;
     const within = leftover >= 0;
     let stars = 0;
-    if (complete && within) stars = leftover >= Math.round(round.budget * 0.1) ? 3 : 2;
-    return { total, leftover, complete, within, stars, saver: complete && within && leftover >= Math.round(round.budget * 0.25) };
+    if (complete && within) stars = leftover >= threeStarLeftover(round) ? 3 : 2;
+    return { total, leftover, complete, within, stars, saver: complete && within && leftover >= Math.round(round.budget * 0.25), threeStarLeftover: threeStarLeftover(round) };
   }
   /* Menor e maior total possíveis (usado nos testes para garantir que toda rodada tem solução e desafio). */
   function bounds(round) {
@@ -133,5 +137,5 @@
     market_all: { emoji: '🏪', name: { pt: 'Rei do Mercadinho', en: 'Market champion' } }
   };
 
-  g.Market = { SCENARIOS, resolve, evaluate, bounds, BADGES, ids: () => SCENARIOS.map(s => s.id) };
+  g.Market = { SCENARIOS, resolve, evaluate, bounds, threeStarLeftover, BADGES, ids: () => SCENARIOS.map(s => s.id) };
 })(typeof window !== 'undefined' ? window : globalThis);
