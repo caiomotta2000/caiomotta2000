@@ -2,8 +2,20 @@
  * Ao lançar uma nova versão: atualize APP_VERSION, adicione uma entrada no topo de CHANGELOG,
  * atualize CHANGELOG.md, mude CACHE_NAME em sw.js e crie a tag git (ex.: v1.1.0). */
 (function (g) {
-  g.APP_VERSION = '2.3.3';
+  g.APP_VERSION = '2.4.0';
   g.CHANGELOG = [
+    {
+      version: '2.4.0',
+      date: '2026-12-31',
+      pt: [
+        'Nova área “Ideias para melhorar o app” na tela da criança: ela escreve a sugestão e guarda. 💡',
+        'A ideia fica esperando na Área do pai, e só o adulto revisa e envia para quem fez o app. 💌'
+      ],
+      en: [
+        'New “Ideas to make the app better” area on the child screen: kids write a suggestion and save it. 💡',
+        'The idea waits in the Parent area, and only the adult reviews and sends it to the person who made the app. 💌'
+      ]
+    },
     {
       version: '2.3.3',
       date: '2026-12-31',

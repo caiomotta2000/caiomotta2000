@@ -2,6 +2,11 @@
 
 Formato: [SemVer](https://semver.org/lang/pt-BR/). A tela "Novidades" do app lê `js/version.js`.
 
+## v2.4.0 — 2026-12-31
+- Ideias da criança para melhorar o app: card “💡 Ideias para melhorar o app” na home e tela própria com categorias (coisa nova / não funcionou / adorei / outra ideia) e texto até 500 caracteres, sem pedir nome/contato. A criança só guarda: a ideia fica pendente em `settings.feedbackIdeas` (lista com id no documento meta, sincroniza entre aparelhos com merge por id; migração cria a lista vazia) e nunca sai sozinha.
+- Área do pai → Configurações ganha “Ideias das crianças”: revisão com prévia exata do texto, enviar ao desenvolvedor (FormSubmit para o e-mail já público no app de leitura), enviar por e-mail (mailto, só envia se confirmar no app de e-mail), copiar, marcar enviada, arquivar e apagar com confirmação. Metadados mínimos: categoria, app principal/amigo, versão, idioma e aparelho resumido — sem saldos, nomes ou histórico.
+- Replicado em `amigo/`.
+
 ## v2.3.3 — 2026-12-31
 - Correção do Mercadinho (bug relatado por Caio): no modo fácil de “Um mês depois...” (inflação), 3 estrelas eram impossíveis — preços inflados arredondados sempre para cima (passo de 50) davam total mínimo de 750 e sobra máxima de 50, abaixo do limiar de 3 estrelas (sobra ≥ 80 = 10% do orçamento de 800). Correção mínima: arredondar para o múltiplo de 50 mais próximo (como o normal já faz com passo de 10); total mínimo cai para 700, sobra máxima sobe para 100 e só a combinação mais econômica tira 3 estrelas. Auditoria de todos os cenários × dificuldades: era o único impossível; os demais já alcançavam 3 estrelas com jogo ótimo. XP/medalhas/estrelas salvas preservados, sem mudança de dados. Sai como v2.3.3 (e não na v2.3.2 já publicada) para o cache/versão mudarem e os aparelhos detectarem a atualização automática. Replicado em `amigo/`.
 

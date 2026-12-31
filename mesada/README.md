@@ -1,4 +1,4 @@
-# Mesada da Lili — v2.3.3
+# Mesada da Lili — v2.4.0
 
 App de mesada (PWA) para iPad (filhos) e iPhone (pai). HTML/CSS/JS puro, **sem build**.
 
@@ -32,6 +32,7 @@ No iPad/iPhone (Safari): Compartilhar → **Adicionar à Tela de Início**.
 | `js/adapters/firestore-adapter.js` | Transporte Firebase Auth + Firestore (SDK v12.6.0 carregado do gstatic sob demanda) |
 | `firestore.rules` | Regras de segurança do Firestore (colar no console) |
 | `js/ui.js` | Modais, toasts, confete, contagem animada, redução de fotos, hash |
+| `js/feedback.js` | Ideias da criança (pendentes p/ revisão do pai) e envio ao desenvolvedor |
 | `js/sounds.js` | Pacote de sons WebAudio procedural (soft/glass, limiter/cooldown/dedupe, mudo local; unlock no primeiro gesto no iOS) |
 | `js/app.js` | Telas e ações |
 | `tests/` | `logic.test.js`, `sync.test.js`, `i18n_check.js` (Node); `e2e.py`, `e2e_v2.py` (novidades v2; `a` = fluxo iPad, `b` = iPad retrato + iPhone), `e2e_sync.py` (Playwright + Chromium, nuvem simulada); `mock-adapter.js`; `live_smoke.py` (opcional, Firebase real, não cria nada); `make_icons.py` |

@@ -739,3 +739,25 @@ form.busy { opacity: .6; pointer-events: none; }
   .section-head .transfer-open { flex: 1 1 100%; }
   .transfer-row b { margin-left: auto; }
 }
+
+/* ---------- ideias da criança / revisão do pai ---------- */
+.idea-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.idea-cat input { position: absolute; opacity: 0; }
+.idea-cat span {
+  display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 12px 14px;
+  border: 2px solid #e4ddff; border-radius: 16px; background: #fff; font-weight: 800; cursor: pointer;
+}
+.idea-cat input:checked + span { border-color: var(--accent); background: #efeaff; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent); }
+.idea-cat input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.fb-msg { font-size: 16px; line-height: 1.45; resize: vertical; }
+.fb-count { text-align: right; color: var(--muted); font-size: .85rem; font-weight: 700; margin-top: -2px; }
+.fb-preview {
+  white-space: pre-wrap; word-break: break-word; background: #faf8ff; border: 2px solid #e4ddff;
+  border-radius: 16px; padding: 12px 14px; font: inherit; font-size: .95rem; margin: 6px 0 12px;
+}
+.fb-actions { flex-wrap: wrap; }
+.fb-actions .btn { min-height: 48px; text-decoration: none; }
+.idea-item { border-top: 2px solid #efeaff; padding-top: 14px; margin-top: 14px; }
+.idea-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.idea-text { font-size: 1.05rem; font-weight: 700; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 560px) { .idea-cats { grid-template-columns: 1fr; } }
