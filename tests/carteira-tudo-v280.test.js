@@ -153,8 +153,8 @@ test("UI agrupa 16 frentes sem nova aba primária e Hoje enxuta", () => {
   assert.ok(html.includes("Mais da Hoje"));
 });
 test("versão, cache e módulo novo coerentes", () => {
-  assert.ok(versao.includes('PAINEL_VERSAO = "2.8.0"'));
-  assert.ok(html.includes('js/pacote-v280.js?v=20270102-1'));
+  assert.ok(versao.includes('PAINEL_VERSAO = "2.9.0"'));
+  assert.ok(html.includes('js/pacote-v280.js?v=20270102-2'));
   assert.ok(!html.includes("20270101-2"));
 });
 test("privacidade, reduced motion e alvos nas superfícies novas", () => {

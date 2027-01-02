@@ -328,6 +328,34 @@
     font-variant-numeric:tabular-nums}
   .dia-valor small{display:block;color:var(--mut);font-weight:600;
     font-size:11px}
+  .atr-resumo{margin:2px 0 10px;line-height:1.5}
+  .atr-linha{display:grid;grid-template-columns:minmax(86px,150px) 1fr minmax(104px,132px);
+    gap:8px;align-items:center;width:100%;min-height:52px;padding:4px 2px;
+    border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;
+    font-size:13px;text-align:left;cursor:pointer}
+  .atr-linha:hover{background:var(--card2)}
+  .atr-nome{font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+  .atr-selo{display:inline-block;border:1px solid var(--line);border-radius:99px;
+    padding:0 6px;font-size:10px;font-weight:750;text-transform:uppercase;
+    letter-spacing:.04em;color:var(--mut);vertical-align:1px}
+  .atr-trilho{position:relative;height:14px;background:var(--card2);border-radius:5px;min-width:40px}
+  .atr-trilho::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;
+    width:1px;background:var(--line)}
+  .atr-fill{position:absolute;top:2px;bottom:2px;border-radius:4px;
+    transition:left .45s var(--spring),width .45s var(--spring)}
+  .atr-valor{text-align:right;font-weight:650;white-space:nowrap;
+    font-variant-numeric:tabular-nums}
+  .atr-valor small{display:block;color:var(--mut);font-weight:600;font-size:11px}
+  .atr-detalhe{margin:2px 0 10px;padding:10px 12px;border:1px solid var(--line);
+    border-radius:12px;background:var(--card2);font-size:13px;line-height:1.5}
+  .atr-detalhe p{margin:4px 0}
+  .atr-ativo{display:flex;justify-content:space-between;gap:12px;align-items:baseline;
+    padding:6px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+  .atr-ativo small{display:block;color:var(--mut);font-weight:600;font-size:11px}
+  .atr-ativo b{text-align:right;white-space:nowrap}
+  .atr-fecho{margin:10px 0 4px;line-height:1.5}
+  .atr-lacunas{margin:4px 0 0;font-size:12.5px;line-height:1.45}
+  @media (max-width:420px){.atr-linha{grid-template-columns:minmax(72px,104px) 1fr minmax(96px,118px)}}
   .rent-fill{position:absolute;top:1px;bottom:1px;border-radius:4px;
     transition:width .45s var(--spring),left .45s var(--spring)}
   .diverg{display:grid;gap:8px}
@@ -576,7 +604,7 @@
     .card.assentando,tr[data-ativo] td:first-child,.arrasta{transition:none}
     nav .nav-ind,nav button,.seg button,.btn,.olho,#pop,#info-pop,
     .info-btn,#toast,.bar i,
-    .diverg .fill,.conc .fill,.rent-fill,.dia-fill,.donut-leg div,.donut-wrap circle[data-pop],
+    .diverg .fill,.conc .fill,.rent-fill,.dia-fill,.atr-fill,.donut-leg div,.donut-wrap circle[data-pop],
     .aloc-item{transition:none}
     nav{scroll-behavior:auto}
     svg .draw{animation:none;stroke-dashoffset:0}
@@ -682,11 +710,11 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20270102-1"></script>
-<script src="js/contrato.js?v=20270102-1"></script>
-<script src="js/modelo.js?v=20270102-1"></script>
-<script src="js/calculo.js?v=20270102-1"></script>
-<script src="js/pacote-v280.js?v=20270102-1"></script>
+<script src="js/versao.js?v=20270102-2"></script>
+<script src="js/contrato.js?v=20270102-2"></script>
+<script src="js/modelo.js?v=20270102-2"></script>
+<script src="js/calculo.js?v=20270102-2"></script>
+<script src="js/pacote-v280.js?v=20270102-2"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -2648,6 +2676,262 @@
       "retorno composto anualizado do período.</p>");
   }
 
+  /* ---------- Atribuição de performance (v2.9) ----------
+   * Um toque abaixo do resumo de retornos: barras divergentes em
+   * p.p. (denominador rotulado) e R$, detalhe por classe/moeda no
+   * toque e lacunas declaradas atrás do (i). Nenhum cálculo novo de
+   * retorno: consome atribuicaoPerformance (calculo.js), que só usa
+   * séries já lidas. R$ sempre via sMoney/money (.money borra na
+   * privacidade). */
+  var ATR_PERIODO = "dia", ATR_GRUPO = "classe", ATR_ABERTA = null;
+  function ppTxt(v, d) {
+    if (v == null) return "—";
+    return (v > 0 ? "+" : v < 0 ? "−" : "") +
+      num(Math.abs(v), d == null ? 2 : d) + " p.p.";
+  }
+  function atribuicaoInfoHtml(A) {
+    return infoBtn("Atribuição de performance",
+      "<p><b>Dia:</b> impacto de cada classe (ou moeda) em pontos " +
+      "percentuais = contribuição em R$ da coluna <b>Resultado do " +
+      "Dia</b> dividida pelo patrimônio no início do dia (valor atual " +
+      "menos o resultado do dia). A soma dos impactos mais o resíduo " +
+      "(diferença para o resultado exibido, ex.: arredondamento) " +
+      "fecha com o retorno do dia, tolerância de 0,01 p.p. Caixa " +
+      "entra como classe, mesmo com impacto zero. Agrupar por moeda " +
+      "mostra preço e câmbio juntos das posições naquela moeda — " +
+      "não é o efeito câmbio puro.</p>" +
+      "<p><b>Mês/Ano:</b> só a cota total e os benchmarks existem na " +
+      "fonte, então a decomposição provada é retorno = CDI do " +
+      "período + excesso vs. CDI (p.p.). O excesso não é decomposto " +
+      "por classe: falta histórico de posições, preços e fluxos por " +
+      "classe. O R$ de mês/ano é aproximação sem fluxos (base " +
+      "implícita = patrimônio atual dividido por 1 + retorno), a " +
+      "mesma da Rentabilidade.</p>" +
+      "<p><b>Não separável com as séries lidas:</b> alocação " +
+      "(Brinson), seleção de ativo e câmbio puro, em qualquer " +
+      "período; e o arrasto do caixa em mês/ano. Para separar, " +
+      "seria preciso: valor por classe no início/fim de cada mês " +
+      "(ou diário), fluxos por classe, retorno do benchmark por " +
+      "classe (CDI para renda fixa e caixa, Ibovespa para renda " +
+      "variável) e série de câmbio com valor em moeda local. Sem " +
+      "isso, qualquer número seria estimativa disfarçada.</p>" +
+      "<p><b>Benchmarks:</b> no dia, só o Ibovespa do último " +
+      "fechamento é lido (referência; CDI/IPCA do dia aparecem —). " +
+      "Em mês/ano, CDI é a base, com Ibovespa, IPCA e ganho real " +
+      "ao lado; IPCA só até o último mês publicado. O peso vs. meta " +
+      "no detalhe da classe segue a meta governante escolhida e é " +
+      "contexto de alocação, não efeito Brinson.</p>");
+  }
+  function atribuicaoDetalheHtml(A, l) {
+    var partes = [];
+    if (A.periodo === "dia") {
+      partes.push("<p>Retorno do grupo no dia: <b>" +
+        (l.retornoGrupoPct == null ? "—" : pct(l.retornoGrupoPct, 2)) +
+        "</b> sobre o valor do grupo no início do dia · peso no " +
+        "início: <b>" + num(l.pesoInicioPct, 1) + "%</b> do patrimônio" +
+        (l.alvoPct != null
+          ? " · meta governante (" + esc(rotuloBase()) + "): <b>" +
+            num(l.alvoPct, 1) + "%</b> · desvio de peso: <b>" +
+            ppTxt(l.desvioPesoPp, 1) + "</b> (contexto, não efeito " +
+            "de alocação)"
+          : "") + ".</p>");
+      if (l.benchmark) {
+        partes.push("<p>Benchmark da classe: <b>" +
+          esc(l.benchmark.nome) + "</b> " +
+          (l.benchmark.retornoPct == null
+            ? "— (" + esc(l.benchmark.motivo || "sem dado") + ")"
+            : pct(l.benchmark.retornoPct, 2) +
+              " no dia · retorno do grupo menos benchmark: <b>" +
+              ppTxt(l.benchmark.excessoGrupoPp) + "</b> (descritivo, " +
+              "não é seleção pura)") + ".</p>");
+      }
+      if (A.agrupamento === "moeda") {
+        partes.push("<p>Contribuição das posições nesta moeda, " +
+          "preço e câmbio juntos. Câmbio puro exigiria série de " +
+          "câmbio e retorno em moeda local.</p>");
+      }
+      var ativos = (l.ativos || []).slice(0, 6).map(function (a) {
+        return '<div class="atr-ativo"><span>' + esc(a.ativo) +
+          "<small>" + esc(a.classe) + " · " + esc(a.moeda) +
+          "</small></span><b class=\"" + cls(a.contribuicaoRs) + "\">" +
+          sMoney(a.contribuicaoRs) + "<small>" + ppTxt(a.impactoPp) +
+          "</small></b></div>";
+      }).join("");
+      if (l.ativos && l.ativos.length > 6) {
+        var restantes = l.ativos.length - 6;
+        ativos += '<p class="mut">+ ' + restantes +
+          (restantes === 1 ? " posição" : " posições") +
+          " neste grupo (soma já incluída na barra).</p>";
+      }
+      partes.push(ativos);
+    } else {
+      partes.push(l.lacuna
+        ? "<p><b>Não decomposto:</b> " + esc(l.motivo || "") +
+          ". Série necessária: " + esc(A.serieNecessariaClasse || "") +
+          ".</p>"
+        : "<p>Base do período: CDI acumulado no mesmo período da " +
+          "cota. R$ aproximado sem fluxos, sobre a base implícita " +
+          "do início do período.</p>");
+      var ctx = A.contextoAtual || {};
+      partes.push("<p>Contexto de hoje (não é efeito do período): " +
+        "caixa " + (ctx.caixaPesoAtualPct == null ? "—"
+          : num(ctx.caixaPesoAtualPct, 1) + "%") +
+        " do patrimônio · moeda estrangeira " +
+        (ctx.moedaEstrangeiraPesoAtualPct == null ? "—"
+          : num(ctx.moedaEstrangeiraPesoAtualPct, 1) + "%") + ".</p>");
+    }
+    return '<div class="atr-detalhe">' + partes.join("") + "</div>";
+  }
+  function atribuicaoHtml() {
+    var A;
+    try {
+      var alvos = {};
+      try {
+        alocacaoAtual().nivel1.forEach(function (i) {
+          if (i.meta != null) alvos[i.classe] = i.meta;
+        });
+      } catch (e) { alvos = {}; }
+      A = window.CarteiraCalculo.atribuicaoPerformance(
+        D, MODELO, DIARIO, ATR_PERIODO, ATR_GRUPO,
+        { resultadoExibido: D && D.kpis ? D.kpis.resultado_dia : null,
+          alvosClasse: alvos });
+    } catch (e) {
+      return '<div class="card card-largo" data-card="atribuicao">' +
+        "<h2>Atribuição de performance</h2>" +
+        '<p class="vazio">Não foi possível montar a atribuição ' +
+        "nesta leitura. Os demais números da Performance seguem " +
+        "válidos.</p></div>";
+    }
+    ATR_PERIODO = A.periodo;
+    var segPeriodo = '<div class="seg" role="group" ' +
+      'aria-label="Período da atribuição">' +
+      (A.periodos.length ? A.periodos : [{ id: "dia", label: "Dia" }])
+        .map(function (p) {
+          return '<button type="button" data-atr-periodo="' + p.id +
+            '" aria-pressed="' + (p.id === A.periodo) + '">' +
+            esc(p.label) + "</button>";
+        }).join("") + "</div>";
+    var cab = '<div class="card card-largo" data-card="atribuicao">' +
+      "<h2>Atribuição de performance" + atribuicaoInfoHtml(A) +
+      "</h2>" + segPeriodo;
+    if (A.estado !== "ok") {
+      return cab + '<p class="vazio">Sem base para atribuir neste ' +
+        "período: " + esc(A.motivo || "fonte insuficiente") +
+        ". Nenhum efeito foi estimado.</p></div>";
+    }
+    var segGrupo = A.periodo === "dia"
+      ? '<div class="seg" role="group" aria-label="Agrupar por">' +
+        [["classe", "Classe"], ["moeda", "Moeda"]].map(function (b) {
+          return '<button type="button" data-atr-grupo="' + b[0] +
+            '" aria-pressed="' + (ATR_GRUPO === b[0]) + '">' + b[1] +
+            "</button>";
+        }).join("") + "</div>"
+      : "";
+    var b = A.benchmarks || {};
+    var resumo = '<p class="sub atr-resumo">Retorno ' +
+      esc(A.periodo === "dia" ? "do dia"
+        : "da cota (" + (A.de === A.ate ? mesRotulo(A.ate)
+            : mesRotulo(A.de) + "–" + mesRotulo(A.ate)) + ")") +
+      ' <b class="' + cls(A.retornoPp) + '">' + pct(A.retornoPp, 2) +
+      "</b> · " + sMoney(A.totalRs) +
+      (A.baseAproximada ? " aprox. sem fluxos" : "") +
+      (b.cdi != null ? " · CDI " + pct(b.cdi, 2) +
+        " · excesso vs. CDI <b class=\"" + cls(b.excessoCdiPp) + "\">" +
+        ppTxt(b.excessoCdiPp) + "</b>" : "") +
+      (A.periodo === "dia"
+        ? (b.ibov != null ? " · Ibovespa (últ. fechamento) " +
+            pct(b.ibov, 2) + " · excesso vs. Ibov <b class=\"" +
+            cls(b.excessoIbovPp) + "\">" + ppTxt(b.excessoIbovPp) +
+            "</b>" : " · Ibovespa do dia —") +
+          " · CDI/IPCA do dia —"
+        : (b.ibov != null ? " · Ibovespa " + pct(b.ibov, 2) +
+            " · excesso vs. Ibov <b class=\"" + cls(b.excessoIbovPp) +
+            "\">" + ppTxt(b.excessoIbovPp) + "</b>" : "") +
+          (b.ipca != null ? " · IPCA " + pct(b.ipca, 2) +
+            (b.ipcaAte && b.ipcaAte < A.ate
+              ? " até " + mesRotulo(b.ipcaAte) : "") +
+            " · ganho real " + pct(b.ganhoReal, 2) : " · IPCA —")) +
+      (A.completo === false
+        ? ' · <span class="selo">período parcial na série</span>' : "") +
+      "</p>";
+    var max = Math.max.apply(null, A.linhas.map(function (l) {
+      return Math.abs(l.impactoPp);
+    }).concat([0.01]));
+    var linhas = A.linhas.map(function (l, i) {
+      var w = Math.abs(l.impactoPp) / max * 50;
+      var esquerda = l.impactoPp < 0 ? 50 - w : 50;
+      var cor = l.lacuna ? "#c08a3e"
+        : l.impactoPp >= 0 ? "#4da167" : "#b23a2e";
+      var aberta = ATR_ABERTA === A.periodo + "|" + A.agrupamento +
+        "|" + l.nome;
+      return '<button type="button" class="atr-linha" data-atr-linha="' +
+        i + '" aria-expanded="' + aberta + '" aria-label="' +
+        esc("Detalhe de " + l.nome) + '">' +
+        '<span class="atr-nome">' + esc(l.nome) +
+        (l.lacuna ? ' <span class="atr-selo">lacuna</span>' : "") +
+        "</span>" +
+        '<span class="atr-trilho"><span class="atr-fill" style="left:' +
+        esquerda.toFixed(1) + "%;width:" + Math.max(w, l.impactoPp ? 1 : 0)
+          .toFixed(1) + "%;background:" + cor + '"></span></span>' +
+        '<span class="atr-valor ' + cls(l.impactoPp) + '">' +
+        ppTxt(l.impactoPp) + "<small>" +
+        (l.contribuicaoRs == null ? "R$ —" : sMoney(l.contribuicaoRs)) +
+        "</small></span></button>" +
+        (aberta ? atribuicaoDetalheHtml(A, l) : "");
+    }).join("");
+    var f = A.fechamento;
+    var fechamento = '<p class="sub atr-fecho">Fechamento: soma dos ' +
+      "impactos <b>" + ppTxt(f.somaPp) + "</b> + resíduo <b>" +
+      ppTxt(f.residuoPp) + "</b> = retorno <b>" + ppTxt(f.alvoPp) +
+      "</b> (" + esc(A.denominador) + "; tolerância 0,01 p.p.)" +
+      (A.periodo === "dia" && A.semMovimento
+        ? " · " + A.semMovimento + " de " + A.nPosicoes +
+          " posições sem movimento no dia" : "") + ".</p>";
+    var naoSep = '<p class="mut atr-lacunas">Não separável na fonte: ' +
+      A.efeitosNaoSeparaveis.map(function (e) {
+        return esc(e.nome);
+      }).join(" · ") + " — detalhe no (i).</p>";
+    return cab + segGrupo + resumo + linhas + fechamento + naoSep +
+      "</div>";
+  }
+  function ligarAtribuicao(el) {
+    Array.prototype.forEach.call(
+      el.querySelectorAll("[data-atr-periodo]"), function (btn) {
+        btn.addEventListener("click", function () {
+          ATR_PERIODO = btn.dataset.atrPeriodo;
+          ATR_ABERTA = null;
+          renderPerformance();
+          var novo = el.querySelector(
+            '[data-atr-periodo="' + ATR_PERIODO + '"]');
+          if (novo) novo.focus();
+        });
+      });
+    Array.prototype.forEach.call(
+      el.querySelectorAll("[data-atr-grupo]"), function (btn) {
+        btn.addEventListener("click", function () {
+          ATR_GRUPO = btn.dataset.atrGrupo;
+          ATR_ABERTA = null;
+          renderPerformance();
+          var novo = el.querySelector(
+            '[data-atr-grupo="' + ATR_GRUPO + '"]');
+          if (novo) novo.focus();
+        });
+      });
+    Array.prototype.forEach.call(
+      el.querySelectorAll("[data-atr-linha]"), function (btn) {
+        btn.addEventListener("click", function () {
+          var nome = btn.getAttribute("aria-label")
+            .replace(/^Detalhe de /, "");
+          var chave = ATR_PERIODO + "|" + ATR_GRUPO + "|" + nome;
+          ATR_ABERTA = ATR_ABERTA === chave ? null : chave;
+          renderPerformance();
+          var novo = el.querySelector(
+            '[data-atr-linha="' + btn.dataset.atrLinha + '"]');
+          if (novo) novo.focus();
+        });
+      });
+  }
+
   function renderPerformance() {
     var P = window.CarteiraCalculo.performanceResumo(
       D, MODELO, CRESC, PERF_PERIODO);
@@ -2855,7 +3139,7 @@
       "<th scope='col'>Ibov</th><th scope='col'>IPCA</th>" +
       "<th scope='col'>Ganho real</th><th scope='col'>Excesso vs. CDI</th>" +
       "</tr></thead><tbody>" + tabela + "</tbody></table></div>" +
-      listaTabela + "</div>" +
+      listaTabela + "</div>" + atribuicaoHtml() +
       '<div class="card"><h2>Risco — carteira total' +
       riscoInfo(P.total.risco) + "</h2>" +
       riscoHtml(P.total.risco, sel.label) + "</div>" + ddHtml +
@@ -2880,10 +3164,10 @@
       infoBtn("Comparativo",
         "<p>Mesmos períodos para os três; Crescimento só entra " +
         "onde a série dele cobre o período.</p>" +
-        "<p>Contribuição por classe/objetivo não entra: as abas " +
-        "trazem a posição atual e as movimentações, mas não o " +
-        "histórico de posições e preços por classe — sem isso, " +
-        "seria estimativa disfarçada.</p>") +
+        "<p>Contribuição por classe no período longo não entra aqui: " +
+        "o card Atribuição de performance, acima, mostra o que a " +
+        "fonte sustenta (dia por classe/moeda; mês/ano contra o " +
+        "CDI) e declara o resto como lacuna.</p>") +
       '</h2><div class="scrollx tabela-desktop"><table>' +
       "<thead><tr><th scope='col'>Período</th><th scope='col'>Carteira total</th>" +
       "<th scope='col'>Crescimento</th><th scope='col'>CDI</th></tr></thead>" +
@@ -2900,6 +3184,7 @@
           if (novo) novo.focus();
         });
       });
+    ligarAtribuicao(el);
     ligarLeitura(el);
     if (P.crescimento) {
       var kpiC = $("kpi-cresc-ret");

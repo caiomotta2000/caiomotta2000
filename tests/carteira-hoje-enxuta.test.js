@@ -103,11 +103,11 @@ test("tabelas largas têm pista de rolagem", () => {
     "sombra interna indica conteúdo à direita");
 });
 
-test("versão 2.8.0, changelog e cache-busting coerentes", () => {
-  assert.ok(versao.includes('PAINEL_VERSAO = "2.8.0"'));
-  assert.ok(versao.includes('versao: "2.8.0"'));
+test("versão 2.9.0, changelog e cache-busting coerentes", () => {
+  assert.ok(versao.includes('PAINEL_VERSAO = "2.9.0"'));
+  assert.ok(versao.includes('versao: "2.9.0"'));
   const queries = [...html.matchAll(/js\/\w+\.js\?v=([\d-]+)/g)].map((m) => m[1]);
-  assert.ok(queries.length >= 4 && queries.every((q) => q === "20270102-1"));
+  assert.ok(queries.length >= 4 && queries.every((q) => q === "20270102-2"));
 });
 
 console.log("\n" + passed + " testes da Hoje enxuta passaram");

@@ -2393,6 +2393,265 @@ function testePainel() {
     };
   }
 
+  /* ================= Atribuição de performance (v2.9) =================
+   * Explica de onde veio o retorno SOMENTE onde a fonte sustenta:
+   *
+   * - Dia: a Swing traz Resultado do Dia e Valor Atual por posição
+   *   aberta (classe/objetivo/moeda). Impacto de cada grupo em p.p. =
+   *   contribuição R$ / patrimônio no início do dia (valor atual menos
+   *   resultado do dia) x 100. A soma dos impactos + resíduo (diferença
+   *   para o resultado exibido, ex.: arredondamento do KPI) fecha com
+   *   o retorno do dia exibido. Caixa é uma classe como outra qualquer
+   *   (inclusive com impacto zero). Agrupar por moeda mostra a
+   *   contribuição das posições naquela moeda — preço e câmbio JUNTOS,
+   *   porque não há série de câmbio nem retorno em moeda local.
+   * - Mês/Ano: só há cota total (retorno_mensal) e benchmarks
+   *   (CDI/Ibov/IPCA). A decomposição provada é aritmética:
+   *   retorno = CDI do período + excesso vs. CDI (p.p.). O excesso NÃO
+   *   é decomposto por classe: as abas não trazem histórico de
+   *   posições/preços/fluxos por classe, e Movimentações (sem preços
+   *   históricos, proventos nem câmbio) não reconstrói isso sem
+   *   estimativa. R$ do mês/ano é a mesma aproximação sem fluxos já
+   *   usada na Rentabilidade: base implícita = patrimônio atual /
+   *   (1 + retorno); cada componente em R$ = base x p.p./100.
+   * - Alocação (Brinson), seleção e câmbio puro não são separáveis em
+   *   nenhum período com as séries lidas: faltam pesos e retornos de
+   *   benchmark por classe no início do período, retorno local x
+   *   câmbio e fluxos por classe. Eles voltam como lacuna declarada
+   *   com a série necessária — nunca como número fabricado.
+   * - Benchmark do dia: só Ibovespa do último fechamento (referência
+   *   para Renda Variável e para o excesso total); CDI/IPCA do dia não
+   *   são lidos pelo painel -> null.
+   *
+   * Fechamento: somaPp + residuoPp = retornoPp, tolerância de
+   * 0,01 p.p. (declarada em fechamento.toleranciaPp). Perto de zero o
+   * impacto em p.p. continua válido: o denominador é o patrimônio no
+   * início do período, não o resultado líquido. */
+  var ATR_TOL_PP = 0.01;
+  function atribuicaoPerformance(D, modelo, diario, periodoId, agrupamento, opcoes) {
+    D = D || {}; opcoes = opcoes || {};
+    var periodo = ["dia", "mes", "ano"].indexOf(periodoId) >= 0
+      ? periodoId : "dia";
+    var grupo = agrupamento === "moeda" ? "moeda" : "classe";
+    var posicoes = ((modelo && modelo.posicoes) || []).filter(function (p) {
+      return p && isFinite(num(p.valor));
+    });
+    var rm = (D.retorno_mensal || []).filter(function (r) {
+      return r && r.mes;
+    });
+    var periodos = [];
+    if (posicoes.length) periodos.push({ id: "dia", label: "Dia" });
+    if (rm.length) {
+      periodos.push({ id: "mes", label: "Mês" });
+      periodos.push({ id: "ano", label: "Ano" });
+    }
+    function lacunasEfeitos(mesAno) {
+      return [
+        { nome: "Alocação (Brinson)", estado: "lacuna",
+          motivo: "sem pesos de benchmark por classe no início do período",
+          serieNecessaria: "peso-alvo/benchmark e retorno do benchmark por classe em cada período" },
+        { nome: "Seleção de ativo", estado: "lacuna",
+          motivo: "sem retorno do benchmark de cada classe para separar do efeito peso",
+          serieNecessaria: "retorno do benchmark por classe (CDI p/ RF e caixa, Ibov p/ RV) no período" },
+        { nome: "Câmbio puro", estado: "lacuna",
+          motivo: "resultado em R$ mistura preço em moeda local e câmbio",
+          serieNecessaria: "série de câmbio (ex.: PTAX) e valor/retorno em moeda local por posição" },
+        { nome: mesAno ? "Caixa (arrasto no período)" : "Caixa vs. CDI do dia",
+          estado: "lacuna",
+          motivo: mesAno
+            ? "sem peso histórico do caixa nem rendimento do caixa no período"
+            : "CDI do dia não é lido pelo painel",
+          serieNecessaria: mesAno
+            ? "valor do caixa no início/fim (ou diário) e CDI do período"
+            : "CDI diário da carteira total" }
+      ];
+    }
+    function contextoAtual() {
+      var total = posicoes.reduce(function (s, p) { return s + num(p.valor); }, 0);
+      function peso(filtro) {
+        return total > 0 ? posicoes.filter(filtro).reduce(function (s, p) {
+          return s + num(p.valor);
+        }, 0) / total * 100 : null;
+      }
+      return { patrimonioAtual: total,
+        caixaPesoAtualPct: peso(function (p) { return p.classe === "Caixa"; }),
+        moedaEstrangeiraPesoAtualPct: peso(function (p) {
+          var m = txt(p.moeda).toLowerCase();
+          return m && m.indexOf("real") !== 0 && m !== "brl";
+        }) };
+    }
+    if (!periodos.length || !periodos.some(function (p) {
+      return p.id === periodo;
+    })) {
+      return { estado: "vazio", periodo: periodo, periodos: periodos,
+        agrupamento: grupo, linhas: [], retornoPp: null,
+        fechamento: null, efeitosNaoSeparaveis: lacunasEfeitos(periodo !== "dia"),
+        contextoAtual: contextoAtual(),
+        motivo: "sem posições abertas nem série mensal para atribuir" };
+    }
+
+    if (periodo === "dia") {
+      var totalRs = posicoes.reduce(function (s, p) {
+        return s + num(p.resultadoDia);
+      }, 0);
+      var base = posicoes.reduce(function (s, p) {
+        return s + num(p.valor) - num(p.resultadoDia);
+      }, 0);
+      if (!(base > 0)) {
+        return { estado: "lacuna", periodo: periodo, periodos: periodos,
+          agrupamento: grupo, linhas: [], retornoPp: null,
+          fechamento: null, efeitosNaoSeparaveis: lacunasEfeitos(false),
+          contextoAtual: contextoAtual(),
+          motivo: "patrimônio no início do dia não positivo nas posições lidas" };
+      }
+      var exibido = opcoes.resultadoExibido == null
+        ? totalRs : num(opcoes.resultadoExibido);
+      var retornoPp = exibido / base * 100;
+      var alvos = opcoes.alvosClasse || {};
+      if (!Object.keys(alvos).length && modelo && modelo.alvos) {
+        (modelo.alvos.classes || []).forEach(function (a) {
+          var v = num(a.alvo);
+          alvos[a.classe] = v > 0 && v <= 1.5 ? v * 100 : v;
+        });
+      }
+      var ibovDia = diario && diario.ibovHoje != null
+        ? num(diario.ibovHoje) : null;
+      var mapa = {}, ordem = [];
+      posicoes.forEach(function (p) {
+        var nome = grupo === "moeda"
+          ? (txt(p.moeda) || "Moeda não informada")
+          : (txt(p.classe) || "—");
+        if (!mapa[nome]) {
+          mapa[nome] = { nome: nome, contribuicaoRs: 0, valor: 0,
+            valorInicio: 0, n: 0, ativos: [] };
+          ordem.push(nome);
+        }
+        var l = mapa[nome];
+        l.contribuicaoRs += num(p.resultadoDia);
+        l.valor += num(p.valor);
+        l.valorInicio += num(p.valor) - num(p.resultadoDia);
+        l.n++;
+        l.ativos.push({ ativo: p.ativo, classe: p.classe || "—",
+          moeda: txt(p.moeda) || "Moeda não informada",
+          objetivo: p.objetivo || "—", valor: num(p.valor),
+          contribuicaoRs: num(p.resultadoDia),
+          impactoPp: num(p.resultadoDia) / base * 100 });
+      });
+      var linhas = ordem.map(function (k) {
+        var l = mapa[k];
+        l.impactoPp = l.contribuicaoRs / base * 100;
+        l.pesoInicioPct = l.valorInicio / base * 100;
+        l.retornoGrupoPct = l.valorInicio > 0
+          ? l.contribuicaoRs / l.valorInicio * 100 : null;
+        l.alvoPct = grupo === "classe" && alvos[l.nome] != null
+          ? num(alvos[l.nome]) : null;
+        l.desvioPesoPp = l.alvoPct == null
+          ? null : l.pesoInicioPct - l.alvoPct;
+        if (grupo === "classe" && l.nome === "Renda Variável" &&
+            ibovDia != null) {
+          l.benchmark = { nome: "Ibovespa (último fechamento)",
+            retornoPct: ibovDia,
+            excessoGrupoPp: l.retornoGrupoPct == null
+              ? null : l.retornoGrupoPct - ibovDia };
+        } else if (grupo === "classe" &&
+            ["Renda Fixa", "Caixa", "Previdência"].indexOf(l.nome) >= 0) {
+          l.benchmark = { nome: "CDI do dia", retornoPct: null,
+            excessoGrupoPp: null,
+            motivo: "CDI do dia não é lido pelo painel" };
+        } else {
+          l.benchmark = null;
+        }
+        l.ativos.sort(function (a, b) {
+          return b.contribuicaoRs - a.contribuicaoRs;
+        });
+        return l;
+      }).sort(function (a, b) { return b.impactoPp - a.impactoPp; });
+      var somaPp = linhas.reduce(function (s, l) {
+        return s + l.impactoPp;
+      }, 0);
+      var residuoPp = retornoPp - somaPp;
+      return { estado: "ok", periodo: periodo, periodos: periodos,
+        agrupamento: grupo,
+        rotuloPeriodo: "Dia" + (diario && diario.ultimoFechamento
+          ? " · último fechamento " + diario.ultimoFechamento : ""),
+        denominador: "p.p. do patrimônio no início do dia",
+        baseRs: base, totalRs: totalRs, resultadoExibidoRs: exibido,
+        retornoPp: retornoPp, linhas: linhas,
+        benchmarks: { ibov: ibovDia, cdi: null, ipca: null,
+          excessoIbovPp: ibovDia == null ? null : retornoPp - ibovDia,
+          excessoCdiPp: null },
+        fechamento: { somaPp: somaPp, residuoPp: residuoPp,
+          alvoPp: retornoPp, toleranciaPp: ATR_TOL_PP,
+          fecha: Math.abs(somaPp + residuoPp - retornoPp) <= ATR_TOL_PP },
+        semMovimento: posicoes.filter(function (p) {
+          return !num(p.resultadoDia);
+        }).length,
+        nPosicoes: posicoes.length,
+        efeitosNaoSeparaveis: lacunasEfeitos(false),
+        contextoAtual: contextoAtual() };
+    }
+
+    /* Mês / Ano: decomposição aritmética contra o CDI, excesso sem
+     * decomposição por classe (lacuna declarada). */
+    var ultimoMes = rm[rm.length - 1].mes;
+    var de = periodo === "mes" ? ultimoMes : ultimoMes.slice(0, 4) + "-01";
+    var esperados = periodo === "mes"
+      ? 1 : +ultimoMes.slice(5, 7);
+    var r = periodoResumo(D, de, ultimoMes);
+    if (r.carteira == null) {
+      return { estado: "lacuna", periodo: periodo, periodos: periodos,
+        agrupamento: grupo, linhas: [], retornoPp: null,
+        fechamento: null, efeitosNaoSeparaveis: lacunasEfeitos(true),
+        contextoAtual: contextoAtual(),
+        motivo: "série mensal sem retorno no período" };
+    }
+    var patrimonio = num((D.kpis || {}).patrimonio);
+    var baseImp = patrimonio > 0 && r.carteira > -100
+      ? patrimonio / (1 + r.carteira / 100) : null;
+    function rsAprox(pp) {
+      return baseImp == null || pp == null ? null : baseImp * pp / 100;
+    }
+    var linhasMA = [];
+    if (r.cdi != null) {
+      linhasMA.push({ nome: "CDI no período (base)",
+        impactoPp: r.cdi, contribuicaoRs: rsAprox(r.cdi),
+        rsAproximado: true, lacuna: false, ativos: [] });
+      linhasMA.push({ nome: "Excesso vs. CDI — não decomposto",
+        impactoPp: r.carteira - r.cdi,
+        contribuicaoRs: rsAprox(r.carteira - r.cdi),
+        rsAproximado: true, lacuna: true, ativos: [],
+        motivo: "sem histórico de posições/preços/fluxos por classe no período" });
+    } else {
+      linhasMA.push({ nome: "Retorno da cota — não decomposto",
+        impactoPp: r.carteira, contribuicaoRs: rsAprox(r.carteira),
+        rsAproximado: true, lacuna: true, ativos: [],
+        motivo: "CDI do período indisponível na série lida" });
+    }
+    var somaMA = linhasMA.reduce(function (s, l) {
+      return s + l.impactoPp;
+    }, 0);
+    var residuoMA = r.carteira - somaMA;
+    return { estado: "ok", periodo: periodo, periodos: periodos,
+      agrupamento: grupo, de: de, ate: ultimoMes,
+      meses: r.meses, mesesEsperados: esperados,
+      completo: r.meses >= esperados && de >= rm[0].mes,
+      rotuloPeriodo: (periodo === "mes" ? "Mês " : "Ano até ") + ultimoMes,
+      denominador: "p.p. do retorno da cota no período",
+      baseRs: baseImp, baseAproximada: true,
+      totalRs: rsAprox(r.carteira), retornoPp: r.carteira,
+      linhas: linhasMA,
+      benchmarks: { cdi: r.cdi, ibov: r.ibov, ipca: r.ipca,
+        ipcaAte: r.ipcaAte, ganhoReal: r.ganhoReal,
+        excessoCdiPp: r.cdi == null ? null : r.carteira - r.cdi,
+        excessoIbovPp: r.ibov == null ? null : r.carteira - r.ibov },
+      fechamento: { somaPp: somaMA, residuoPp: residuoMA,
+        alvoPp: r.carteira, toleranciaPp: ATR_TOL_PP,
+        fecha: Math.abs(somaMA + residuoMA - r.carteira) <= ATR_TOL_PP },
+      efeitosNaoSeparaveis: lacunasEfeitos(true),
+      serieNecessariaClasse: "valor por classe no início/fim de cada mês (ou diário), fluxos por classe, retorno do benchmark por classe e câmbio do período",
+      contextoAtual: contextoAtual() };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
@@ -2405,7 +2664,8 @@ function testePainel() {
     alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,
     riscoPortfolio: riscoPortfolio,
     rentabilidadeResumo: rentabilidadeResumo,
-    atribuicaoDia: atribuicaoDia, frescorDados: frescorDados,
+    atribuicaoDia: atribuicaoDia, atribuicaoPerformance: atribuicaoPerformance,
+    frescorDados: frescorDados,
     simularAporteDecisao: simularAporteDecisao };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
