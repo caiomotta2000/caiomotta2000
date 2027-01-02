@@ -71,7 +71,7 @@ test("Hoje linka para a aba certa e leitura segue intacta", () => {
   assert.ok(html.includes('data-ir="cenarios"'));
   assert.ok(html.includes('"' + "'Cenários'!A1:AZ400" + '"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20270101-2"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270102-1"'),
     "cache-busting na versão desta entrega");
 });
 

@@ -90,10 +90,10 @@ test("checador: throttle de 30 min e dispensa não repete na sessão", () => {
   c.registrar(t0);
   assert.strictEqual(c.deveChecar(t0 + 5 * 60 * 1000), false, "voltar logo não recheca");
   assert.strictEqual(c.deveChecar(t0 + 30 * 60 * 1000), true, "após 30 min recheca");
-  assert.strictEqual(c.deveAvisar("2.8.0", PV.versao), true);
-  c.dispensar("2.8.0");
-  assert.strictEqual(c.deveAvisar("2.8.0", PV.versao), false, "dispensado não repete");
-  assert.strictEqual(c.deveAvisar("2.9.0", PV.versao), true, "versão mais nova volta a avisar");
+  assert.strictEqual(c.deveAvisar("2.9.0", PV.versao), true);
+  c.dispensar("2.9.0");
+  assert.strictEqual(c.deveAvisar("2.9.0", PV.versao), false, "dispensado não repete");
+  assert.strictEqual(c.deveAvisar("3.0.0", PV.versao), true, "versão mais nova volta a avisar");
   assert.strictEqual(c.deveAvisar(PV.versao, PV.versao), false, "igual não avisa");
   assert.strictEqual(c.deveAvisar("lixo", PV.versao), false, "formato inválido não avisa");
 });

@@ -7,8 +7,18 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.7.0";
+  var PAINEL_VERSAO = "2.8.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.8.0", data: "2027-01-02",
+      itens: [
+        "Fila de decisões, bandas de rebalanceamento e simulação com custo/IR estimado e resumo exportável, sem execução.",
+        "Risco em linguagem simples com choques editáveis, concentração, liquidez e exposição por moeda.",
+        "Liberdade sem gratificação e plano de aportes do ano com entradas salvas só no aparelho.",
+        "Radar de mudanças, qualidade de dados, fechamento mensal, renda sustentada pela fonte, central de impostos e relatório mensal.",
+        "Busca universal, diário de tese na ficha e backup local exportável/importável."
+      ]
+    },
     {
       versao: "2.7.0", data: "2027-01-01",
       itens: [
