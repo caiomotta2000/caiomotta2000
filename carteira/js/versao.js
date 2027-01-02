@@ -7,8 +7,16 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.5.3";
+  var PAINEL_VERSAO = "2.6.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.6.0", data: "2027-01-01",
+      itens: [
+        "Hoje enxuta: patrimônio, foco de hoje, rentabilidade por período e origem do dia na frente; patrimônio x aportado, alocação, visita, alertas e resumo recolhidos em Mais da Hoje.",
+        "Navegação com cinco destinos visíveis — Hoje, Alocação, Performance, Decisões e Mais — sem rolagem escondida; Cenários, Upside, Crescimento e Histórico dentro de Mais.",
+        "Acabamento: alvos de toque de 44px, cabeçalho em uma linha, reordenação explícita dos detalhes e privacidade borrando também a cota em R$."
+      ]
+    },
     {
       versao: "2.5.3", data: "2026-12-31",
       itens: [

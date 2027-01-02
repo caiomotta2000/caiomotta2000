@@ -163,7 +163,7 @@ test("bloco na Alocação: superfície limpa, metodologia no (i)", () => {
     "benchmark indisponível declarado");
   const versoes = [...html.matchAll(/\?v=([\d-]+)/g)].map((m) => m[1]);
   assert.ok(versoes.length >= 3 &&
-    versoes.every((v) => v === "20261231-1"),
+    versoes.every((v) => v === "20270101-1"),
     "cache-busting subiu com calculo.js");
 });
 
@@ -205,7 +205,7 @@ test("8 abas sem NaN, bloco de risco na Alocação", () => {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       body: elemento("body")

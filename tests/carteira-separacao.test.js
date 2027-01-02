@@ -14,19 +14,17 @@ function trecho(inicio, fim) {
   return html.slice(a, b);
 }
 
-test("barra de 8 itens com rolagem horizontal e indicador deslizante", () => {
+test("barra de 5 destinos sem rolagem escondida e indicador deslizante", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
-    ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
-    ["historico", "Histórico"]
+    ["hoje", "Hoje"], ["alocacao", "Alocação"],
+    ["performance", "Performance"], ["decisoes", "Decisões"]
   ]);
-  assert.ok(html.includes("overflow-x:auto"), "barra rola na horizontal");
-  assert.ok(html.includes("min-width:60px"), "área de toque decente");
-  assert.ok(html.includes("b.offsetLeft"), "indicador segue o botão real");
+  assert.ok(html.includes("data-mais"), "quinto destino abre Mais");
+  assert.ok(html.includes("min-height:44px"), "área de toque de 44px");
+  assert.ok(html.includes("alvo.offsetLeft"), "indicador segue o botão real");
   assert.ok(html.includes('id="tab-alocacao"'));
   assert.ok(html.includes('id="tab-cenarios"'));
   assert.ok(!html.includes('id="tab-carteira"'), "aba Portfólio saiu");
@@ -73,7 +71,7 @@ test("Hoje linka para a aba certa e leitura segue intacta", () => {
   assert.ok(html.includes('data-ir="cenarios"'));
   assert.ok(html.includes('"' + "'Cenários'!A1:AZ400" + '"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261231-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
     "cache-busting na versão desta entrega");
 });
 

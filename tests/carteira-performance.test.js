@@ -233,15 +233,13 @@ test("performanceResumo sobre a fixture bate com a caracterização", () => {
   perto(p.crescimento.cdi, 4.58, 0.01, "fixture: CDI do Crescimento");
 });
 
-test("aba Performance na barra de 8 itens, Histórico coerente", () => {
+test("aba Performance na barra de 5 destinos itens, Histórico coerente", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
-    ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
-    ["historico", "Histórico"]
+    ["hoje", "Hoje"], ["alocacao", "Alocação"],
+    ["performance", "Performance"], ["decisoes", "Decisões"]
   ]);
   assert.ok(html.includes('id="tab-performance"'));
   assert.ok(html.includes("CarteiraCalculo.performanceResumo"));

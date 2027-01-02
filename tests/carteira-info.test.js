@@ -27,7 +27,7 @@ test("popover (i): vidro, spring, microinteração, fallback", () => {
     "width:min(340px,90vw)"])
     assert.ok(pop.includes(decl), "#info-pop contém " + decl);
   const btn = html.match(/\.info-btn\{[^}]*\}/)[0];
-  assert.ok(btn.includes("width:36px") && btn.includes("height:36px"),
+  assert.ok(btn.includes("width:44px") && btn.includes("height:44px"),
     "área de toque confortável");
   assert.ok(html.includes(".info-btn:active{transform:scale(.9)}"),
     "microinteração elástica");
@@ -99,7 +99,7 @@ test("8 abas limpas, (i) funcional, essenciais visíveis", () => {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener(ev, fn) {
         (ouvintesDoc[ev] = ouvintesDoc[ev] || []).push(fn);
       },
