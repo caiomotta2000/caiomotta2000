@@ -333,7 +333,7 @@ function renderizar(baseSalva) {
     },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       body: elemento("body")

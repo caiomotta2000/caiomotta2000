@@ -72,7 +72,7 @@ test("reduced-motion respeitado", () => {
 test("leitura, login e módulos intocados; bug do caixa corrigido", () => {
   assert.ok(html.includes('"Swing!A1:BZ"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('<script src="js/calculo.js?v=20261231-1"></script>'),
+  assert.ok(html.includes('<script src="js/calculo.js?v=20270101-1"></script>'),
     "cache-busting na versão desta entrega");
   assert.ok(html.includes("s.num(caixa.alvo, 1)"), "alvo do caixa sem NaN");
   assert.ok(!html.includes("caixa.alvoPct"));
@@ -95,7 +95,7 @@ test("barra de abas opaca e legível sobre o conteúdo", () => {
   const nav = html.match(/\n  nav\{[^}]*\}/)[0];
   for (const decl of ["background:color-mix(in srgb,var(--card) 88%,transparent)",
     "backdrop-filter:blur(22px)", "border:1px solid", "box-shadow:",
-    "z-index:50", "env(safe-area-inset-bottom)", "overflow-x:auto"])
+    "z-index:50", "env(safe-area-inset-bottom)", "overflow:visible"])
     assert.ok(nav.includes(decl), "nav contém " + decl);
   assert.ok(!html.includes("scroll-behavior:smooth}\n    background:"),
     "sem chave fechando a regra antes do fundo (bug da barra transparente)");

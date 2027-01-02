@@ -36,7 +36,7 @@ test("transitions.dev: alerta e selo entram animados", () => {
 test("transitions.dev: text-states swap nos botões com estado", () => {
   assert.ok(html.includes("@keyframes troca-in"));
   assert.ok(html.includes("function trocarTextoBotao"));
-  assert.ok(html.includes('<span class="troca">Ocultar valores</span>'));
+  assert.ok(html.includes('<span class="troca">Ocultar</span>'));
   assert.ok(html.includes('<span class="troca">Copiar lista de ordens</span>'));
   assert.ok(html.includes('s.trocarTextoBotao(b, "✓ Copiado")'));
 });
@@ -82,7 +82,7 @@ test("reduced-motion desliga toda animação nova", () => {
 });
 
 test("módulos intocados: ?v= mantido, sem framework novo", () => {
-  assert.ok(html.includes('src="js/calculo.js?v=20261231-1"'));
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'));
   assert.ok(!/react|tailwind/i.test(html.replace(/React Bits|affectUI/g, "")),
     "nada de React/Tailwind");
 });
@@ -122,7 +122,7 @@ test("8 abas em DOM falso, clique a partir de seção oculta, toast", () => {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       body: elemento("body")

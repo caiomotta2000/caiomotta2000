@@ -110,15 +110,13 @@ test("notional de put e caixa dele ficam fora do ajuste", () => {
   assert.strictEqual(caixa.ajusteRs, null, "caixa é referência");
 });
 
-test("aba Fernando na barra de 8, leitura opcional e privacidade", () => {
+test("aba Fernando na barra de 5 destinos, leitura opcional e privacidade", () => {
   const nav = html.match(/<nav id="nav"[\s\S]*?<\/nav>/)[0];
   const rotulos = [...nav.matchAll(/data-tab="(\w+)"[^>]*>([^<]+)</g)]
     .map((m) => [m[1], m[2]]);
   assert.deepStrictEqual(rotulos, [
-    ["hoje", "Hoje"], ["alocacao", "Alocação"], ["cenarios", "Cenários"],
-    ["performance", "Perf."], ["upside", "Upside"],
-    ["fernando", "Crescimento"], ["decisoes", "Decisões"],
-    ["historico", "Histórico"]
+    ["hoje", "Hoje"], ["alocacao", "Alocação"],
+    ["performance", "Performance"], ["decisoes", "Decisões"]
   ]);
   assert.ok(html.includes('id="tab-fernando"'));
   assert.ok(html.includes("CarteiraCalculo.fernandoResumo"));
@@ -129,7 +127,7 @@ test("aba Fernando na barra de 8, leitura opcional e privacidade", () => {
   assert.ok(html.includes("Você tem, ele não tem"));
   assert.ok(html.includes("Ele tem, você não tem"));
   assert.ok(html.includes("Renda fixa do Fernando (referência)"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261231-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
     "cache-busting subiu junto com os módulos");
 });
 
@@ -165,7 +163,7 @@ test("renderiza a aba Fernando em DOM falso, sem NaN/undefined", () => {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       body: elemento("body")

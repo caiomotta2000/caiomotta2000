@@ -152,7 +152,7 @@ test("blocos na aba Crescimento, privacidade e leitura intacta", () => {
   assert.ok(html.includes("\"'Cota Crescimento'!A1:H\""));
   assert.ok(html.includes("\"'Fluxos Crescimento'!A1:E\""));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20261231-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
     "cache-busting subiu junto com os módulos");
 });
 
@@ -188,7 +188,7 @@ function renderizarDemo(comFernando) {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       body: elemento("body")

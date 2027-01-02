@@ -25,7 +25,7 @@ function test(name, fn) { fn(); passed++; console.log("ok -", name); }
 test("Motion: troca de aba desliza na direção da barra", () => {
   assert.ok(html.includes("@keyframes entra-dir"));
   assert.ok(html.includes("@keyframes entra-esq"));
-  assert.ok(html.includes('destino > atual ? "entra-dir" : "entra-esq"'));
+  assert.ok(html.includes('destino > anterior ? "entra-dir" : "entra-esq"'));
 });
 
 test("Motion: FLIP ao ordenar/filtrar/trocar base", () => {
@@ -67,7 +67,7 @@ test("dnd kit: arrastar cards da Hoje, persistência e teclado", () => {
   assert.ok(html.includes('alca.className = "arrasta"'));
   assert.ok(html.includes('"ArrowUp"') && html.includes('"ArrowDown"'),
     "alternativa por teclado");
-  for (const id of ["spark", "donut", "visita", "alertas", "decisao",
+  for (const id of ["spark", "donut", "visita", "alertas", "foco",
     "resumo"])
     assert.ok(html.includes('data-card="' + id + '"'), "card " + id);
 });
@@ -91,7 +91,7 @@ test("reduced-motion desliga o que é novo; módulos intocados", () => {
   for (const sel of ["section.entra-dir", "section.entra-esq",
     ".vazio::after", ".card.assentando", ".arrasta"])
     assert.ok(bloco.includes(sel), "reduced-motion cobre " + sel);
-  assert.ok(html.includes('src="js/calculo.js?v=20261231-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
     "?v= mantido, js/*.js intocados");
   assert.ok(!/react|tailwind/i.test(html.replace(/React Bits|affectUI/g, "")),
     "nada de React/Tailwind");
@@ -133,7 +133,7 @@ test("8 abas em DOM falso, direção da troca, sem NaN", () => {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     document: {
       getElementById: elemento,
-      querySelectorAll: (sel) => sel === "#nav button" ? navBtns : [],
+      querySelectorAll: (sel) => sel === "#nav button[data-tab]" ? navBtns : [],
       addEventListener() {},
       createEvent: () => ({ initEvent() {} }),
       createElement: () => elemento("criado"),
