@@ -7,8 +7,17 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.6.0";
+  var PAINEL_VERSAO = "2.7.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.7.0", data: "2027-01-01",
+      itens: [
+        "Frescor na Hoje: hora da leitura da planilha e último fechamento da série, com selo de leitura parcial, defasada ou erro preservando a última leitura boa.",
+        "Meta governante única em todos os sinais, padrão meta oficial, com seletor Meta oficial x Meta do simulador, selo de divergência e resumo do alinhamento sem alterar a planilha.",
+        "Decisão assistida de aporte com meta governante, caixa excedente, classes a não mexer, ordem mínima, ordens por classe/subclasse, desvio antes/depois e sobra/caixa; simulação sem execução.",
+        "Performance, Decisões e Histórico com lista empilhada no iPhone, iPad em duas colunas e gate com identidade e somente leitura da planilha."
+      ]
+    },
     {
       versao: "2.6.0", data: "2027-01-01",
       itens: [

@@ -171,7 +171,7 @@ test("aba Upside na barra de 5 destinos itens, leitura e privacidade intactas", 
   assert.ok(html.includes("Melhores risco/retorno"));
   assert.ok(html.includes('"Swing!A1:BZ"'), "mesmo intervalo lido");
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-2"'),
     "cache-busting subiu junto com os módulos");
 });
 

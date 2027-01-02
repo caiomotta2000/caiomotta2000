@@ -50,7 +50,7 @@ test("textos migrados: fora da superfície, dentro do (i)", () => {
     "Volatilidade: desvio-padrão dos retornos mensais",
     "Não é apuração oficial",
     "Capturado = lucro aberto sobre o custo",
-    "Base desta aba:",
+    "Todos os sinais desta aba seguem",
     "Contribuição por classe/objetivo não entra",
     "Teto estimado: supõe caixa rendendo zero",
     "filtro de sanidade (upside plausível entre -80% e ",
@@ -159,7 +159,7 @@ test("8 abas limpas, (i) funcional, essenciais visíveis", () => {
   const tudo = tabs.map((t) => superficie[t]).join("");
   for (const frase of ["sem impostos e sem aportes",
     "Volatilidade: desvio-padrão", "Não é apuração oficial",
-    "Capturado = lucro aberto", "Base desta aba:",
+    "Capturado = lucro aberto", "Todos os sinais desta aba seguem",
     "Contribuição por classe/objetivo não entra",
     "Teto estimado: supõe", "Toque numa posição para ver os lotes",
     "filtro de sanidade"])
@@ -207,7 +207,7 @@ test("8 abas limpas, (i) funcional, essenciais visíveis", () => {
   clique(btn);
   assert.strictEqual(pop.hidden, false, "popover abre");
   assert.ok(pop.classList.contains("on"), "popover com spring (.on)");
-  assert.ok(pop.innerHTML.includes("Base de meta"), "título no popover");
+  assert.ok(pop.innerHTML.includes("Meta governante"), "título no popover");
   assert.ok(pop.innerHTML.includes("Referência Portfólio"),
     "texto integral no popover");
   assert.strictEqual(btn.getAttribute("aria-expanded"), "true");

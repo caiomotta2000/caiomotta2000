@@ -2211,6 +2211,188 @@ function testePainel() {
         : total - num(resultadoExibido) };
   }
 
+
+  /* Frescor honesto: separa hora da leitura da planilha da data do
+   * último fechamento sustentada pela série. Não inventa timestamp
+   * de preço por posição, porque as abas lidas não o trazem. */
+  function frescorDados(entrada) {
+    entrada = entrada || {};
+    function dataISO(v) {
+      var t = txt(v), m;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
+      m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      return m ? m[3] + "-" + m[2] + "-" + m[1] : null;
+    }
+    function diasEntre(a, b) {
+      if (!a || !b) return null;
+      return Math.round((Date.parse(b + "T12:00:00Z") -
+        Date.parse(a + "T12:00:00Z")) / 86400000);
+    }
+    var lidaEm = entrada.lidaEm == null ? null : Number(entrada.lidaEm);
+    if (!isFinite(lidaEm)) lidaEm = null;
+    var fechamento = dataISO(entrada.ultimoFechamento || entrada.asof);
+    var hoje = dataISO(entrada.hoje) ||
+      (lidaEm ? new Date(lidaEm).toISOString().slice(0, 10) : null);
+    var idade = diasEntre(fechamento, hoje);
+    var parciais = (entrada.parciais || []).filter(Boolean);
+    var estado = "ok";
+    if (entrada.erro) estado = "erro";
+    else if (parciais.length) estado = "parcial";
+    else if (idade != null && (idade > 4 || idade < 0)) estado = "defasado";
+    else if (!lidaEm || !fechamento) estado = "parcial";
+    return {
+      estado: estado,
+      lidaEm: lidaEm,
+      ultimoFechamento: fechamento,
+      idadeDias: idade,
+      parciais: parciais,
+      erro: entrada.erro || null,
+      temPrecoComTimestamp: false
+    };
+  }
+
+  /* Decisão assistida de aporte: simulação de compras por classe e
+   * subclasse usando a meta governante escolhida. Não há meta por
+   * ativo nas fontes lidas, portanto não inventa ordem por ativo.
+   * Sobra permanece em caixa; classe marcada como não mexer não
+   * recebe compra e apenas dilui com o patrimônio maior. */
+  function simularAporteDecisao(D, modelo, aporte, base, opcoes) {
+    opcoes = opcoes || {};
+    var A = alocacaoTopDown(D, modelo, base);
+    var patr = A.patrimonio || 0;
+    aporte = Math.max(0, Math.round(num(aporte)));
+    var caixaItem = A.nivel1.filter(function (i) {
+      return i.classe === "Caixa";
+    })[0] || { valor: 0, atual: 0, meta: null };
+    var caixaMetaRs = caixaItem.meta == null ? null
+      : caixaItem.meta / 100 * (patr + aporte);
+    var caixaExcedente = caixaMetaRs == null ? 0
+      : Math.max(0, Math.round(caixaItem.valor - caixaMetaRs));
+    var caixaUsado = opcoes.usarCaixaExcedente
+      ? Math.min(caixaExcedente,
+          Math.max(0, Math.round(num(opcoes.caixaUsado == null
+            ? caixaExcedente : opcoes.caixaUsado))))
+      : 0;
+    var totalCompras = aporte + caixaUsado;
+    var patrimonioDepois = patr + aporte;
+    var naoMexer = {};
+    (opcoes.naoMexerClasses || []).forEach(function (n) {
+      naoMexer[txt(n)] = true;
+    });
+    var minimo = Math.max(0, Math.round(num(opcoes.minimoOrdem)));
+    function valorInicial(it) {
+      return it.valor - (it.classe === "Caixa" ? caixaUsado : 0);
+    }
+    function distribuir(itens, teto) {
+      var candidatos = itens.map(function (it) {
+        var inicial = valorInicial(it);
+        var necessidade = it.meta == null || naoMexer[it.classe]
+          ? 0 : Math.max(0, it.meta / 100 * patrimonioDepois - inicial);
+        return { item: it, inicial: inicial, necessidade: necessidade,
+          comprar: 0 };
+      });
+      var somaNec = candidatos.reduce(function (s, c) {
+        return s + c.necessidade;
+      }, 0);
+      var disponivel = Math.min(teto, somaNec);
+      candidatos.forEach(function (c) {
+        c.comprar = somaNec > 0
+          ? Math.floor(disponivel * c.necessidade / somaNec) : 0;
+        if (minimo && c.comprar > 0 && c.comprar < minimo) c.comprar = 0;
+      });
+      var soma = candidatos.reduce(function (s, c) {
+        return s + c.comprar;
+      }, 0);
+      var resto = Math.round(disponivel) - soma;
+      candidatos.slice().sort(function (a, b) {
+        return b.necessidade - a.necessidade;
+      }).forEach(function (c) {
+        if (resto <= 0 || !c.necessidade) return;
+        if (minimo && c.comprar === 0 && resto < minimo) return;
+        var extra = Math.min(resto,
+          Math.ceil(c.necessidade) - c.comprar);
+        if (extra > 0) { c.comprar += extra; resto -= extra; }
+      });
+      return candidatos;
+    }
+    var classes = distribuir(A.nivel1, totalCompras);
+    var comprado = classes.reduce(function (s, c) {
+      return s + c.comprar;
+    }, 0);
+    function ordem(c, nivel) {
+      var it = c.item, depois = c.inicial + c.comprar;
+      return {
+        nome: it.nome, classe: it.classe, nivel: nivel,
+        valorAntes: Math.round(c.inicial),
+        atual: patr ? c.inicial / patr * 100 : 0,
+        alvo: it.meta, comprar: c.comprar,
+        valorDepois: Math.round(depois),
+        pctDepois: patrimonioDepois
+          ? depois / patrimonioDepois * 100 : 0,
+        desvioAntes: it.meta == null ? null
+          : (patr ? c.inicial / patr * 100 : 0) - it.meta,
+        desvioDepois: it.meta == null ? null
+          : (patrimonioDepois ? depois / patrimonioDepois * 100 : 0) -
+            it.meta,
+        naoMexer: !!naoMexer[it.classe],
+        semMeta: it.meta == null
+      };
+    }
+    var ordensClasse = classes.filter(function (c) {
+      return c.comprar > 0;
+    }).map(function (c) { return ordem(c, "classe"); })
+      .sort(function (a, b) { return b.comprar - a.comprar; });
+    var ordensSubclasse = [], classesSemSubclasseConsistente = [];
+    classes.forEach(function (c) {
+      if (!c.comprar) return;
+      var folhas = A.nivel2.filter(function (f) {
+        return f.classe === c.item.classe && !f.complemento &&
+          f.meta != null;
+      });
+      if (!folhas.length) {
+        classesSemSubclasseConsistente.push(c.item.nome);
+        return;
+      }
+      var somaValorFolhas = folhas.reduce(function (t, f) {
+        return t + f.valor;
+      }, 0);
+      var somaMetaFolhas = folhas.reduce(function (t, f) {
+        return t + f.meta;
+      }, 0);
+      if (Math.abs(somaValorFolhas - c.item.valor) >
+            Math.max(1000, patr * 0.01) ||
+          (c.item.meta != null &&
+            Math.abs(somaMetaFolhas - c.item.meta) > 1)) {
+        classesSemSubclasseConsistente.push(c.item.nome);
+        return;
+      }
+      distribuir(folhas, c.comprar).forEach(function (f) {
+        if (f.comprar > 0) ordensSubclasse.push(ordem(f, "subclasse"));
+      });
+    });
+    ordensSubclasse.sort(function (a, b) {
+      return b.comprar - a.comprar;
+    });
+    var caixaDepois = Math.max(0, caixaItem.valor - caixaUsado) +
+      Math.max(0, totalCompras - comprado);
+    return {
+      base: A.base, temSimulador: A.temSimulador,
+      aporte: aporte, caixaDisponivel: Math.round(caixaItem.valor),
+      caixaExcedente: caixaExcedente, caixaUsado: caixaUsado,
+      totalCompras: totalCompras, comprado: comprado,
+      sobra: Math.max(0, totalCompras - comprado),
+      caixaDepois: Math.round(caixaDepois),
+      patrimonio: patr, patrimonioDepois: patrimonioDepois,
+      minimoOrdem: minimo,
+      naoMexerClasses: Object.keys(naoMexer),
+      ordensClasse: ordensClasse,
+      ordensSubclasse: ordensSubclasse,
+      classesSemSubclasseConsistente: classesSemSubclasseConsistente,
+      classes: classes.map(function (c) { return ordem(c, "classe"); }),
+      ativoIndividualSustentado: false
+    };
+  }
+
   var api = { criar: criar, comporRetornos: comporRetornos,
     periodoResumo: periodoResumo, diarioResumo: diarioResumo,
     crescimentoResumo: crescimentoResumo, simularAporte: simularAporte,
@@ -2223,7 +2405,8 @@ function testePainel() {
     alocacaoTopDown: alocacaoTopDown, fernandoResumo: fernandoResumo,
     riscoPortfolio: riscoPortfolio,
     rentabilidadeResumo: rentabilidadeResumo,
-    atribuicaoDia: atribuicaoDia };
+    atribuicaoDia: atribuicaoDia, frescorDados: frescorDados,
+    simularAporteDecisao: simularAporteDecisao };
   raiz.CarteiraCalculo = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -34,7 +34,7 @@ test("barra de 5 destinos sem rolagem escondida e indicador deslizante", () => {
 test("Alocação: top-down com uma base de meta, sem projeção futura", () => {
   const aloc = trecho("function renderAlocacao", "function renderCenarios");
   assert.ok(aloc.includes("alocacaoTopDown(D, MODELO, BASE_META)"));
-  assert.ok(aloc.includes("data-base-meta"), "seletor de base de meta");
+  assert.ok(aloc.includes("seletorMetaHtml()"), "seletor de meta governante");
   assert.ok(aloc.includes("Nível 1 · Grandes classes"));
   assert.ok(aloc.includes("Nível 2 · Subclasses"));
   assert.ok(aloc.includes("Nível 3 · Posições · top5"));
@@ -71,7 +71,7 @@ test("Hoje linka para a aba certa e leitura segue intacta", () => {
   assert.ok(html.includes('data-ir="cenarios"'));
   assert.ok(html.includes('"' + "'Cenários'!A1:AZ400" + '"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-2"'),
     "cache-busting na versão desta entrega");
 });
 
