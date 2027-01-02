@@ -581,6 +581,36 @@
     nav{scroll-behavior:auto}
     svg .draw{animation:none;stroke-dashoffset:0}
     .skel i{animation:none}}
+
+  /* Pacote v2.8: decisão, risco, liberdade, renda, impostos e busca. */
+  .busca-btn{min-height:44px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-weight:650;padding:8px 14px;cursor:pointer}
+  #busca{width:min(560px,calc(100vw - 28px));max-height:calc(100dvh - 80px);overflow:auto}
+  .busca-campo{width:100%;min-height:52px;font-size:17px}
+  .busca-resultados{display:grid;gap:8px;margin-top:12px}
+  .busca-resultados button{min-height:56px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;padding:10px 12px;cursor:pointer}
+  .busca-resultados small{display:block;color:var(--mut);margin-top:2px}
+  .v280-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .v280-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+  .v280-form label{display:grid;gap:6px;font-weight:650;font-size:13.5px}
+  .v280-form input,.v280-form textarea,.v280-form select{min-height:48px;font-size:16px;width:100%;box-sizing:border-box}
+  .v280-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .v280-lista{display:grid;gap:8px;margin:12px 0}
+  .v280-item{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card2)}
+  .v280-item h3{margin:0 0 4px;font-size:16px}
+  .v280-item p{margin:4px 0;color:var(--mut);line-height:1.45}
+  .v280-selo{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:2px 8px;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+  .v280-selo.alta{color:var(--bad)} .v280-selo.media{color:#c08a3e}
+  details.v280-details{padding:0;overflow:hidden}
+  details.v280-details>summary{min-height:60px;cursor:pointer;list-style:none;padding:16px;font-size:18px;font-weight:750;display:flex;justify-content:space-between;gap:12px;align-items:center}
+  details.v280-details>summary::-webkit-details-marker{display:none}
+  details.v280-details>summary span{color:var(--mut);font-size:13px;font-weight:550;text-align:right}
+  .v280-corpo{padding:0 16px 16px}
+  .v280-texto{white-space:pre-wrap;word-break:break-word;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:320px;overflow:auto}
+  .v280-check{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .v280-check input{width:22px;height:22px;flex:none;accent-color:var(--s-carteira)}
+  @media (max-width:640px){.topo-titulo .sub{display:none}}
+  @media print{body>*{display:none!important}body>#relatorio-print{display:block!important;color:#000;background:#fff;padding:24px}body.priv #relatorio-print{filter:none}}
+  #relatorio-print{display:none;white-space:pre-wrap;font:14px/1.55 -apple-system,BlinkMacSystemFont,sans-serif}
 </style>
 </head>
 <body>
@@ -596,7 +626,7 @@
 
 <header class="topo">
   <div class="topo-titulo"><h1>Carteira</h1><span class="sub" id="asof">—</span></div>
-  <div class="topo-acoes">
+  <div class="topo-acoes"><button class="busca-btn" id="busca-btn" type="button" aria-haspopup="dialog">Buscar</button>
     <button class="olho" id="olho" type="button" aria-pressed="false" aria-label="Ocultar valores"><span class="troca">Ocultar</span></button>
   </div>
 </header>
@@ -622,15 +652,25 @@
 </nav>
 <dialog id="mais" aria-label="Mais seções">
   <h2 style="margin:0;font-size:20px">Mais</h2>
-  <p class="mut" style="margin:6px 0 0">Cenários, Upside, Crescimento e Histórico continuam aqui, sem rolagem escondida na barra.</p>
+  <p class="mut" style="margin:6px 0 0">Cenários, Upside, Crescimento, Histórico e os atalhos novos continuam aqui, sem rolagem escondida na barra.</p>
   <div class="mais-lista">
     <button type="button" data-mais-tab="cenarios"><b>Cenários</b><span>Retorno esperado e simulação por cenário</span></button>
     <button type="button" data-mais-tab="upside"><b>Upside</b><span>Potencial, consenso e stop gain</span></button>
     <button type="button" data-mais-tab="fernando"><b>Crescimento</b><span>Cota, fluxos e comparação com Fernando</span></button>
     <button type="button" data-mais-tab="historico"><b>Histórico e IR</b><span>Histórico, patrimônio e imposto estimado</span></button>
+    <button type="button" data-ir="decisoes" data-ancora="fila-v280"><b>Fila de decisões</b><span>Desvios, stops, concentração e dado suspeito</span></button>
+    <button type="button" data-ir="decisoes" data-ancora="liberdade-v280"><b>Liberdade e aportes</b><span>Sem gratificação e plano do ano</span></button>
+    <button type="button" data-ir="decisoes" data-ancora="risco-v280"><b>Risco, liquidez e moeda</b><span>Choques em linguagem simples</span></button>
+    <button type="button" data-ir="historico" data-ancora="renda-v280"><b>Renda e impostos</b><span>Calendário sustentado e central de IR</span></button>
+    <button type="button" data-ir="historico" data-ancora="fechamento-v280"><b>Fechamento e qualidade</b><span>Checklist, lacunas, radar e relatório</span></button>
   </div>
   <form method="dialog"><button class="btn" type="submit">Fechar</button></form>
 </dialog>
+<dialog id="busca" aria-label="Busca universal"><h2 style="margin-top:0">Buscar</h2>
+  <label>Ativo, classe ou tela<input class="busca-campo" id="busca-campo" type="search" autocomplete="off" placeholder="Ex.: SWING1, Renda Fixa, impostos"></label>
+  <div class="busca-resultados" id="busca-resultados" aria-live="polite"></div>
+  <form method="dialog"><button class="btn" type="submit">Fechar</button></form></dialog>
+<div id="relatorio-print" aria-hidden="true"></div>
 <div id="pop" role="tooltip" hidden></div>
 <div id="info-pop" role="dialog" aria-label="Informações" hidden></div>
 <div id="toast" role="status" aria-live="polite" hidden></div>
@@ -642,10 +682,11 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20270101-2"></script>
-<script src="js/contrato.js?v=20270101-2"></script>
-<script src="js/modelo.js?v=20270101-2"></script>
-<script src="js/calculo.js?v=20270101-2"></script>
+<script src="js/versao.js?v=20270102-1"></script>
+<script src="js/contrato.js?v=20270102-1"></script>
+<script src="js/modelo.js?v=20270102-1"></script>
+<script src="js/calculo.js?v=20270102-1"></script>
+<script src="js/pacote-v280.js?v=20270102-1"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -2031,6 +2072,7 @@
       (movs ? "<h3>Movimentações recentes</h3><table><thead><tr><th>Data</th>" +
         "<th>Operação</th><th>Qtd</th><th>Líquido</th></tr></thead><tbody>" +
         movs + "</tbody></table>" : "");
+    if (window.__v280Tese) window.__v280Tese(p);
     var dlg = $("ficha");
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
   }
@@ -2083,6 +2125,7 @@
       "</div>" + '<div id="decisoes-extra"></div>';
     ligarSeletorMeta($("tab-decisoes"));
     if (window.__v2Decisoes) window.__v2Decisoes();
+    if (window.__v280Decisoes) window.__v280Decisoes();
   }
 
   /* ---------- Performance ---------- */
@@ -3667,6 +3710,7 @@
       listaParidade + "</div>";
     ligarLeitura($("tab-historico"));
     if (window.__v2HistoricoIr) window.__v2HistoricoIr();
+    if (window.__v280Historico) window.__v280Historico();
   }
 
 
@@ -3751,7 +3795,7 @@
       animarNumero: animarNumero, mesRotulo: mesRotulo,
       mostrarToast: mostrarToast, trocarTextoBotao: trocarTextoBotao,
       infoBtn: infoBtn, listaEmpilhadaHtml: listaEmpilhadaHtml,
-      alocacaoAtual: alocacaoAtual, rotuloBase: rotuloBase,
+      alocacaoAtual: alocacaoAtual, rotuloBase: rotuloBase, ativarAba: ativarAba, ficha: ficha,
       baseMeta: function () { return BASE_META; },
       frescorAtual: frescorAtual };
     try {
@@ -4309,5 +4353,465 @@
   };
 
   if (window.__v2) { window.__v2Decisoes(); window.__v2HistoricoIr(); }
+})();
+</script>
+<script>
+/* Pacote v2.8 — superfícies das 16 frentes, agrupadas em Decisões,
+ * Histórico, Mais, busca e ficha. Hoje continua enxuta. */
+(function () {
+  "use strict";
+  var P = window.CarteiraPacoteV280;
+  if (!P) return;
+  var CHAVE = "carteira-v280-local";
+  var local = P.padraoLocal();
+  try {
+    var bruto = window.__V2_DEMO__ && window.__V2_DEMO__.v280Local
+      ? window.__V2_DEMO__.v280Local
+      : JSON.parse(localStorage.getItem(CHAVE) || "null");
+    local = P.migrarLocal(bruto);
+  } catch (e) {}
+  function salvar() {
+    try { localStorage.setItem(CHAVE, JSON.stringify(local)); } catch (e) {}
+  }
+  function s() { return window.__v2; }
+  function hojeISO() {
+    return window.__V2_DEMO__ ? "2026-03-16" : new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  }
+  function privacidade() { return document.body.classList.contains("priv"); }
+  function contexto() {
+    var x = s(); if (!x) return null;
+    var A = x.alocacaoAtual();
+    var ir = window.CarteiraCalculo.irSwingResumo(x.modelo);
+    var frescor = x.frescorAtual();
+    var eventos = (x.modelo.movimentacoes || []).filter(function (m) {
+      return /provento|dividendo|jcp|cupom|vencimento/i.test(m.operacao || "");
+    }).map(function (m) { return { data: m.data, ativo: m.ativo,
+      classe: "Movimentações", tipo: m.operacao, valor: Math.abs(m.liquido) }; });
+    var renda = P.rendaCarteira(eventos, x.D.kpis.patrimonio, hojeISO());
+    var qualidade = P.qualidadeDados({ classes: A.nivel1,
+      subclasses: A.nivel2.map(function (i) { return { nome: i.nome,
+        consistente: i.consistente !== false }; }),
+      posicoes: x.modelo.posicoes, parciais: frescor.parciais,
+      frescor: frescor, temRenda: renda.sustentado, temDarfPago: false });
+    var rent = x.modelo.rentabilidade || [];
+    var ano = hojeISO().slice(0, 4);
+    var doAno = rent.filter(function (r) { return r.data.slice(0, 4) === ano && r.aporteTotal != null; });
+    var antesAno = rent.filter(function (r) { return r.data.slice(0, 4) < ano && r.aporteTotal != null; }).pop();
+    var aportadoAno = doAno.length && antesAno
+      ? doAno[doAno.length - 1].aporteTotal - antesAno.aporteTotal : null;
+    var aportesMes = rent.length >= 2 && rent[rent.length - 1].aporteTotal != null &&
+      rent[rent.length - 2].aporteTotal != null
+      ? rent[rent.length - 1].aporteTotal - rent[rent.length - 2].aporteTotal : null;
+    var caixa = A.nivel1.filter(function (c) { return /caixa/i.test(c.nome); })[0];
+    return { x: x, A: A, ir: ir, frescor: frescor, renda: renda,
+      qualidade: qualidade, aportadoAno: aportadoAno, aportesMes: aportesMes,
+      caixa: caixa ? caixa.valor : 0,
+      fernando: x.modelo.fernando ? x.modelo.fernando.acoes : [] };
+  }
+  function campo(id, rotulo, valor, passo) {
+    return '<label>' + rotulo + '<input type="number" inputmode="decimal" id="' + id +
+      '" step="' + (passo || "any") + '" value="' + (valor || 0) + '"></label>';
+  }
+  function valor(id) { var el = document.getElementById(id); return el ? parseFloat(el.value) || 0 : 0; }
+  function baixar(nome, texto) {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
+    a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+  function copiar(texto, btn) {
+    function pronto() { if (s()) s().mostrarToast("Texto copiado"); if (btn) btn.textContent = "✓ Copiado"; }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(texto).then(pronto, function () { window.prompt("Copie o texto:", texto); });
+    else window.prompt("Copie o texto:", texto);
+  }
+  function ir(destino, ancora, ativo) {
+    var x = s(); if (!x) return;
+    if (ativo) { x.ficha(ativo); return; }
+    if (destino && x.ativarAba) x.ativarAba(destino);
+    if (ancora) setTimeout(function () {
+      var el = document.getElementById(ancora);
+      if (el) { if (el.tagName === "DETAILS") el.open = true;
+        el.scrollIntoView({ behavior: "smooth", block: "start" }); }
+    }, 80);
+  }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("[data-ancora]") : null;
+    if (!b) return;
+    var mais = document.getElementById("mais");
+    if (mais && mais.open && mais.close) mais.close();
+    ir(b.getAttribute("data-ir"), b.getAttribute("data-ancora"));
+  });
+
+  function filaHtml(C) {
+    var x = C.x;
+    var fila = P.filaDecisoes({ classes: C.A.nivel1, bandas: local.bandas,
+      posicoes: x.modelo.posicoes, patrimonio: x.D.kpis.patrimonio,
+      concentracao: x.D.concentracao, qualidade: C.qualidade });
+    var itens = fila.length ? fila.map(function (i, idx) {
+      return '<div class="v280-item"><span class="v280-selo ' +
+        (i.urgencia === "alta" ? "alta" : "media") + '">' + x.esc(i.urgencia) +
+        '</span><h3>' + x.esc(i.titulo) + '</h3><p>' + x.esc(i.detalhe) + '</p>' +
+        (i.impacto != null ? '<p>Impacto: <b>' + x.money(i.impacto) + '</b></p>' : '') +
+        '<button class="btn" type="button" data-fila="' + idx + '">Abrir</button></div>';
+    }).join("") : '<p class="ok">Nenhuma decisão pendente pelos critérios atuais. Bandas, stops, concentração e dados suspeitos estão limpos.</p>';
+    return '<div class="card card-largo" id="fila-v280"><h2>Fila de decisões' +
+      x.infoBtn("Fila de decisões", "<p>Uma fila só: classe fora da banda, caixa acima da meta, stop perto, alvo atingido, concentração e dado suspeito de severidade alta. Impacto em R$ quando a fonte sustenta; urgência é triagem, não ordem.</p>") +
+      '</h2><div class="v280-lista">' + itens + '</div></div>';
+  }
+  function bandasRebalanceHtml(C) {
+    var x = C.x;
+    var bandas = P.bandas(C.A.nivel1, local.bandas);
+    var linhas = bandas.map(function (b) {
+      return '<div class="v280-item"><h3>' + x.esc(b.nome) + '</h3><p>Atual ' +
+        x.num(b.atual, 1) + '% · meta ' + (b.meta == null ? "—" : x.num(b.meta, 1) + "%") +
+        ' · desvio ' + (b.desvio == null ? "—" : x.pct(b.desvio) + " p.p.") + '</p><p>' +
+        (b.fora ? '<b class="neg">Fora da banda</b> · ajuste mínimo ' + x.money(Math.abs(b.ajusteMinimo || 0))
+          : '<span class="ok">Dentro da banda</span>') +
+        '</p><label>Tolerância (p.p.)<input type="number" min="0" max="20" step="0.5" data-banda="' +
+        x.esc(b.nome) + '" value="' + b.tolerancia + '"></label></div>';
+    }).join("");
+    return '<details class="card v280-details" id="bandas-v280"><summary>Bandas e rebalanceamento com custo <span>ajuste mínimo, IR estimado e ordens preparadas</span></summary><div class="v280-corpo">' +
+      '<p class="mut">Padrão conservador: ±3 p.p. por classe, salvo tolerância salva neste aparelho. Só chama fora da banda.</p>' +
+      '<div class="v280-lista">' + linhas + '</div>' +
+      '<div class="v280-form">' + campo("reb-aliquota", "Alíquota estimada (%)", 15, "0.5") +
+      campo("reb-minimo", "Ordem mínima (R$)", 1000, "100") +
+      campo("reb-lote", "Lote mínimo em R$ (se sustentado)", 0, "100") +
+      '<label class="check-linha"><input type="checkbox" id="reb-nao-prejuizo" checked><span>Não vender classe no prejuízo</span></label></div>' +
+      '<p class="mut">Prejuízo a compensar sustentado pela estimativa do swing: ' + x.money(C.ir.prejuizoAcumulado) + '. IR é estimativa rotulada; lote mínimo só entra se você informar um valor sustentado.</p>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="reb-salvar-bandas">Salvar bandas</button>' +
+      '<button class="btn" type="button" id="reb-simular">Simular rebalanceamento</button></div>' +
+      '<div id="reb-resultado"></div></div></details>';
+  }
+  function riscoHtml(C) {
+    var x = C.x, r = local.risco;
+    var R = P.riscoChoque(C.A.nivel1, x.modelo.posicoes, r);
+    var moedas = R.moedas.map(function (m) { return '<div class="kpi"><b>' + x.money(m.valor) +
+      '</b><span>' + x.esc(m.moeda) + ' · ' + (m.pct == null ? "—" : x.num(m.pct, 1) + "%") + '</span></div>'; }).join("");
+    return '<details class="card v280-details" id="risco-v280"><summary>Risco, liquidez e moeda <span>choque simples, sem VaR acadêmico</span></summary><div class="v280-corpo">' +
+      x.infoBtn("Risco em linguagem simples", "<p>Choque aplicado sobre o valor atual de cada classe. Câmbio incide só sobre exposição em moeda diferente de Real/BRL; moeda não informada fica rotulada e fora do choque cambial. Liquidez é classificação operacional por tipo/classe: caixa 1 dia, mercado líquido 7 dias, previdência 30 dias, crédito privado no vencimento e desconhecido separado. Não é promessa de resgate.</p>") +
+      '<div class="v280-form">' + campo("risco-bolsa", "Bolsa / Renda Variável (%)", r.bolsa, "1") +
+      campo("risco-rf", "Renda Fixa (%)", r.rendaFixa, "1") +
+      campo("risco-multi", "Multimercado (%)", r.multimercado, "1") +
+      campo("risco-prev", "Previdência (%)", r.previdencia, "1") +
+      campo("risco-caixa", "Caixa (%)", r.caixa, "1") +
+      campo("risco-cambio", "Câmbio sobre exposição externa (%)", r.cambio, "1") + '</div>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="risco-aplicar">Aplicar choque</button></div>' +
+      '<div class="v280-grid"><div class="kpi"><b class="' + x.cls(R.impactoTotal) + '">' + x.sMoney(R.impactoTotal) +
+      '</b><span>Impacto total · ' + (R.impactoPct == null ? "—" : x.pct(R.impactoPct)) + ' do patrimônio</span></div>' +
+      '<div class="kpi"><b>' + (R.top5 == null ? "—" : x.num(R.top5, 1) + "%") + '</b><span>Concentração top 5</span></div>' +
+      '<div class="kpi"><b>' + x.money(R.exposicaoCambial) + '</b><span>Exposição cambial</span></div>' +
+      '<div class="kpi"><b class="' + x.cls(R.impactoCambio) + '">' + x.sMoney(R.impactoCambio) + '</b><span>Efeito câmbio</span></div></div>' +
+      '<h3>Liquidez estimada</h3><div class="v280-grid">' +
+      [["1 dia", R.liquidez.d1], ["7 dias", R.liquidez.d7], ["30 dias", R.liquidez.d30],
+       ["No vencimento", R.liquidez.vencimento], ["Desconhecido", R.liquidez.desconhecido]]
+       .map(function (i) { return '<div class="kpi"><b>' + x.money(i[1]) + '</b><span>' + i[0] + '</span></div>'; }).join("") +
+      '</div><h3>Moeda</h3><div class="v280-grid">' + moedas + '</div></div></details>';
+  }
+  function liberdadeHtml(C) {
+    var x = C.x, e = local.liberdade;
+    var L = P.liberdade(e, x.D.kpis.patrimonio, +hojeISO().slice(0, 4));
+    function ano(c) { return c.ano ? String(c.ano) : "não cruza no horizonte"; }
+    return '<details class="card v280-details" id="liberdade-v280"><summary>Liberdade sem gratificação <span>entradas só neste aparelho</span></summary><div class="v280-corpo">' +
+      '<p class="mut">Salário, custo e premissas ficam salvos só neste aparelho, nunca no código nem na planilha. Apagar o app pode apagar esses dados; exporte o backup local em Histórico.</p>' +
+      '<div class="v280-form">' + campo("lib-salario", "Salário-base mensal (R$)", e.salarioBase, "100") +
+      campo("lib-custo", "Custo estrutural mensal (R$)", e.custoEstrutural, "100") +
+      campo("lib-grat", "Gratificação sobre salário-base (%)", e.gratificacaoPct, "1") +
+      campo("lib-aporte", "Aporte mensal (R$)", e.aporteMensal, "100") +
+      campo("lib-retorno", "Retorno real base (% a.a.)", e.retornoReal, "0.5") +
+      campo("lib-horizonte", "Horizonte (anos)", e.horizonteAnos, "1") +
+      campo("lib-retirada", "Taxa de retirada (% a.a.)", e.retiradaPct, "0.5") + '</div>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="lib-salvar">Salvar e calcular</button></div>' +
+      (L.configurado ? '<div class="v280-grid"><div class="kpi"><b>' +
+        (L.coberturaSalarioBase == null ? "—" : x.num(L.coberturaSalarioBase, 1) + "%") +
+        '</b><span>Do custo cabe no salário-base</span></div><div class="kpi"><b>' + x.money(L.faltaMensal) +
+        '</b><span>Renda mensal que a carteira precisa cobrir</span></div><div class="kpi"><b>' + x.money(L.patrimonioAlvo) +
+        '</b><span>Patrimônio-alvo pela retirada</span></div><div class="kpi"><b>' + x.num(L.progresso, 1) +
+        '%</b><span>Progresso sobre o alvo</span></div></div>' +
+        '<p>Gratificação estimada: ' + x.money(L.gratificacao) + '/mês. Cruzamento: conservador <b>' +
+        ano(L.cenarios.conservador) + '</b> · base <b>' + ano(L.cenarios.base) +
+        '</b> · otimista <b>' + ano(L.cenarios.otimista) + '</b>.</p>'
+        : '<p class="mut">Preencha salário-base e custo estrutural para calcular. Nenhum número real vem embutido.</p>') +
+      '</div></details>';
+  }
+  function aportesHtml(C) {
+    var x = C.x, e = local.aportes;
+    var A = P.planoAportes(e, C.aportadoAno || 0, +hojeISO().slice(5, 7));
+    return '<details class="card v280-details" id="aportes-v280"><summary>Plano de aportes do ano <span>meta local, sem número presumido</span></summary><div class="v280-corpo">' +
+      '<p class="mut">Meta e piso são entradas locais. O painel não assume número ainda não decidido.</p>' +
+      '<div class="v280-form">' + campo("apo-meta", "Meta anual (R$)", e.metaAnual, "1000") +
+      campo("apo-piso", "Piso mensal (R$)", e.pisoMensal, "100") +
+      campo("apo-simulado", "Simular aporte mensal (R$)", e.aporteSimulado, "100") + '</div>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="apo-salvar">Salvar e calcular</button></div>' +
+      '<div class="v280-grid"><div class="kpi"><b>' +
+      (C.aportadoAno == null ? "—" : x.money(A.aportadoAno)) +
+      '</b><span>Aportado no ano sustentado pela série</span></div><div class="kpi"><b>' +
+      (A.progresso == null ? "—" : x.num(A.progresso, 1) + "%") +
+      '</b><span>Progresso da meta</span></div><div class="kpi"><b>' + x.money(A.ritmoNecessario) +
+      '</b><span>Ritmo mensal necessário</span></div><div class="kpi"><b>' + x.money(A.projecaoSimulado) +
+      '</b><span>Projeção com aporte simulado</span></div></div>' +
+      (C.aportadoAno == null ? '<p class="mut">A série lida não sustenta o aportado do ano; o cálculo usa zero declarado, não inventa fluxo.</p>' : '') +
+      '</div></details>';
+  }
+  window.__v280Decisoes = function () {
+    var C = contexto(), alvo = document.getElementById("decisoes-extra");
+    if (!C || !alvo || document.getElementById("fila-v280")) return;
+    var caixa = document.createElement("div");
+    caixa.id = "v280-decisoes";
+    caixa.innerHTML = filaHtml(C) + bandasRebalanceHtml(C) + riscoHtml(C) +
+      liberdadeHtml(C) + aportesHtml(C);
+    var secao = document.getElementById("tab-decisoes");
+    if (secao) secao.insertBefore(caixa, secao.firstChild); else alvo.insertBefore(caixa, alvo.firstChild);
+    var fila = P.filaDecisoes({ classes: C.A.nivel1, bandas: local.bandas,
+      posicoes: C.x.modelo.posicoes, patrimonio: C.x.D.kpis.patrimonio,
+      concentracao: C.x.D.concentracao, qualidade: C.qualidade });
+    Array.prototype.forEach.call(caixa.querySelectorAll("[data-fila]"), function (b) {
+      b.addEventListener("click", function () { var i = fila[+b.dataset.fila]; ir(i.destino, i.ancora, i.ativo); });
+    });
+    document.getElementById("reb-salvar-bandas").addEventListener("click", function () {
+      Array.prototype.forEach.call(caixa.querySelectorAll("[data-banda]"), function (i) {
+        local.bandas[i.dataset.banda] = parseFloat(i.value) || 0; });
+      salvar(); caixa.remove(); window.__v280Decisoes();
+      C.x.mostrarToast("Bandas salvas neste aparelho");
+    });
+    document.getElementById("reb-simular").addEventListener("click", function () {
+      var sim = P.rebalanceamentoCusto(C.A.nivel1, C.x.modelo.posicoes, {
+        aliquota: valor("reb-aliquota"), minimoOrdem: valor("reb-minimo"),
+        loteMinimo: valor("reb-lote"),
+        naoVenderPrejuizo: document.getElementById("reb-nao-prejuizo").checked,
+        prejuizoCompensar: C.ir.prejuizoAcumulado });
+      var texto = P.resumoDecisao(sim, { meta: C.x.rotuloBase(), privacidade: privacidade() });
+      var destino = document.getElementById("reb-resultado");
+      destino.innerHTML = '<div class="v280-grid"><div class="kpi"><b>' + C.x.money(sim.totalVendas) +
+        '</b><span>Vendas preparadas</span></div><div class="kpi"><b>' + C.x.money(sim.totalCompras) +
+        '</b><span>Compras preparadas</span></div><div class="kpi"><b>' + C.x.money(sim.impostoEstimado) +
+        '</b><span>IR estimado (' + C.x.num(sim.aliquota, 1) + '%)</span></div><div class="kpi"><b>' +
+        C.x.sMoney(sim.caixaLiquido) + '</b><span>Caixa líquido estimado</span></div></div>' +
+        (sim.bloqueadas.length ? '<p class="mut">Bloqueado por não vender no prejuízo: ' +
+          C.x.esc(sim.bloqueadas.map(function (b) { return b.nome; }).join(", ")) + '.</p>' : '') +
+        '<div class="v280-texto" id="reb-texto">' + C.x.esc(texto) + '</div>' +
+        '<div class="v280-acoes"><button class="btn" type="button" id="reb-copiar">Copiar resumo</button>' +
+        '<button class="btn" type="button" id="reb-baixar">Baixar resumo</button></div>' +
+        '<p class="mut">Simulação com custo estimado, sem execução. Lucro por classe é proporcional ao lucro consolidado; não substitui apuração por lote.</p>';
+      document.getElementById("reb-copiar").addEventListener("click", function () { copiar(texto, this); });
+      document.getElementById("reb-baixar").addEventListener("click", function () { baixar("resumo-decisao-carteira.txt", texto); });
+    });
+    document.getElementById("risco-aplicar").addEventListener("click", function () {
+      local.risco = { bolsa: valor("risco-bolsa"), rendaFixa: valor("risco-rf"),
+        multimercado: valor("risco-multi"), previdencia: valor("risco-prev"),
+        caixa: valor("risco-caixa"), cambio: valor("risco-cambio") };
+      salvar(); caixa.remove(); window.__v280Decisoes();
+      var el = document.getElementById("risco-v280"); if (el) el.open = true;
+    });
+    document.getElementById("lib-salvar").addEventListener("click", function () {
+      local.liberdade = { salarioBase: valor("lib-salario"), custoEstrutural: valor("lib-custo"),
+        gratificacaoPct: valor("lib-grat"), aporteMensal: valor("lib-aporte"),
+        retornoReal: valor("lib-retorno"), horizonteAnos: valor("lib-horizonte"),
+        retiradaPct: valor("lib-retirada") };
+      salvar(); caixa.remove(); window.__v280Decisoes();
+      var el = document.getElementById("liberdade-v280"); if (el) el.open = true;
+    });
+    document.getElementById("apo-salvar").addEventListener("click", function () {
+      local.aportes = { metaAnual: valor("apo-meta"), pisoMensal: valor("apo-piso"),
+        aporteSimulado: valor("apo-simulado") };
+      salvar(); caixa.remove(); window.__v280Decisoes();
+      var el = document.getElementById("aportes-v280"); if (el) el.open = true;
+    });
+    C.x.ligarPops(caixa);
+  };
+
+  function historicoHtml(C) {
+    var x = C.x;
+    var atual = P.snapshotAtual({ patrimonio: x.D.kpis.patrimonio, caixa: C.caixa,
+      classes: C.A.nivel1, posicoes: x.modelo.posicoes, fernando: C.fernando });
+    var anterior = local.snapshots[local.snapshots.length - 1] || null;
+    var radar = P.radarMudancas(atual, anterior);
+    var radarItens = radar.primeiraVisita
+      ? '<p class="mut">Primeira visita registrada para o radar neste aparelho. Salve um snapshot para comparar depois; nenhuma mudança é inventada.</p>'
+      : radar.mudancas.length ? radar.mudancas.map(function (m) {
+          return '<div class="v280-item"><h3>' + x.esc(m.titulo) + '</h3><p>' + x.esc(m.detalhe) + '</p></div>'; }).join("")
+        : '<p class="ok">Nenhuma mudança relevante desde o último snapshot local.</p>';
+    var qualidade = C.qualidade.length ? C.qualidade.map(function (q) {
+      return '<div class="v280-item"><span class="v280-selo ' + (q.severidade === "alta" ? "alta" : "media") + '">' +
+        x.esc(q.severidade) + '</span><h3>' + x.esc(q.titulo) + '</h3><p>' + x.esc(q.detalhe) +
+        '</p><p><b>Onde corrigir:</b> ' + x.esc(q.onde) + '</p></div>'; }).join("")
+      : '<p class="ok">Nenhuma lacuna detectada nas fontes lidas.</p>';
+    var mes = hojeISO().slice(0, 7);
+    var fech = P.fechamentoMensal({ temCaixa: C.caixa != null, temRenda: C.renda.sustentado,
+      temIr: C.ir.meses.length > 0, aportesMes: C.aportesMes,
+      metasDivergem: C.A.nivel1.some(function (c) { return c.conflito; }),
+      temSnapshot: local.snapshots.some(function (sn) { return String(sn.em).slice(0, 7) === mes; }) },
+      local.fechamentos[mes] || {});
+    var checks = fech.itens.map(function (i) {
+      return '<label class="v280-check"><input type="checkbox" data-fechamento="' + i.id + '"' +
+        (i.pronto ? " checked" : "") + '><span><b>' + x.esc(i.titulo) + '</b><br><span class="mut">' +
+        x.esc(i.detalhe) + '</span></span></label>'; }).join("");
+    var renda = C.renda.sustentado
+      ? '<div class="v280-grid"><div class="kpi"><b>' + x.money(C.renda.total12m) +
+        '</b><span>Renda próximos 12 meses</span></div><div class="kpi"><b>' +
+        (C.renda.yield12m == null ? "—" : x.num(C.renda.yield12m, 1) + "%") +
+        '</b><span>Yield sobre patrimônio</span></div></div>' +
+        C.renda.eventos.map(function (e) { return '<div class="v280-item"><h3>' +
+          x.esc(e.ativo || e.tipo) + '</h3><p>' + x.dm(e.data) + ' · ' + x.esc(e.tipo) +
+          ' · ' + x.money(e.valor) + '</p></div>'; }).join("")
+      : '<p class="mut">Sem calendário sustentado: proventos, cupons e vencimentos futuros não estão nas abas lidas. Nenhum evento foi inventado.</p>';
+    var imp = P.centralImpostos(C.ir);
+    var relatorio = P.relatorioMensal({ mes: mes, patrimonio: x.D.kpis.patrimonio,
+      rentabilidadeMes: (x.D.retorno_mensal || []).length ? x.D.retorno_mensal[x.D.retorno_mensal.length - 1].carteira : null,
+      aportesMes: C.aportesMes, resultadoDia: x.D.kpis.resultado_dia,
+      desvios: C.A.nivel1, pendencias: P.filaDecisoes({ classes: C.A.nivel1, bandas: local.bandas,
+        posicoes: x.modelo.posicoes, patrimonio: x.D.kpis.patrimonio,
+        concentracao: x.D.concentracao, qualidade: C.qualidade }).map(function (i) { return i.titulo; }),
+      lacunas: C.qualidade.map(function (q) { return q.titulo; }) },
+      { privacidade: privacidade() });
+    return '<details class="card v280-details" id="radar-v280"><summary>Radar de mudanças <span>snapshot local versionado</span></summary><div class="v280-corpo">' +
+      '<div class="v280-lista">' + radarItens + '</div><div class="v280-acoes">' +
+      '<button class="btn" type="button" id="snapshot-salvar">Salvar snapshot agora</button></div></div></details>' +
+      '<details class="card v280-details" id="qualidade-v280"><summary>Qualidade de dados <span>' + C.qualidade.length + ' lacuna(s)</span></summary><div class="v280-corpo"><div class="v280-lista">' + qualidade + '</div></div></details>' +
+      '<details class="card v280-details" id="fechamento-v280"><summary>Fechamento mensal guiado <span>' + fech.prontos + '/' + fech.total + ' pronto(s)</span></summary><div class="v280-corpo">' + checks +
+      '<p class="mut">Marcação fica só neste aparelho e não escreve na planilha.</p></div></details>' +
+      '<details class="card v280-details" id="renda-v280"><summary>Renda da carteira <span>calendário só com fonte</span></summary><div class="v280-corpo">' + renda + '</div></details>' +
+      '<details class="card v280-details" id="impostos-v280"><summary>Central de impostos <span>estimativa rotulada</span></summary><div class="v280-corpo">' +
+      '<div class="v280-grid"><div class="kpi"><b>' + x.money(imp.darfTotalEstimado) +
+      '</b><span>DARF total estimado do swing</span></div><div class="kpi"><b>' + x.money(imp.prejuizoCompensar) +
+      '</b><span>Prejuízo a compensar estimado</span></div><div class="kpi"><b>' +
+      (imp.darfMesEstimado == null ? "—" : x.money(imp.darfMesEstimado)) +
+      '</b><span>DARF estimado do último mês</span></div><div class="kpi"><b>' +
+      (imp.vencimentoEstimado ? x.dm(imp.vencimentoEstimado) : "—") +
+      '</b><span>Vencimento estimado</span></div></div><p class="mut">' +
+      x.esc(imp.lacunas.join(" ")) + ' Não é apuração oficial.</p></div></details>' +
+      '<details class="card v280-details" id="relatorio-v280"><summary>Relatório mensal <span>copiar, baixar ou imprimir</span></summary><div class="v280-corpo">' +
+      '<div class="v280-texto" id="relatorio-texto">' + x.esc(relatorio) + '</div>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="relatorio-copiar">Copiar relatório</button>' +
+      '<button class="btn" type="button" id="relatorio-baixar">Baixar relatório</button>' +
+      '<button class="btn" type="button" id="relatorio-imprimir">Imprimir / PDF</button></div></div></details>' +
+      '<details class="card v280-details" id="backup-v280"><summary>Dados locais e backup <span>schemaVersion 1</span></summary><div class="v280-corpo">' +
+      '<p class="mut">Liberdade, aportes, bandas, teses, fechamentos e snapshots vivem só neste aparelho. Exporte para guardar; importar substitui a configuração local; apagar remove só esses dados.</p>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="local-exportar">Exportar JSON</button>' +
+      '<label class="btn">Importar JSON<input type="file" id="local-importar" accept="application/json" hidden></label>' +
+      '<button class="btn" type="button" id="local-apagar">Apagar dados locais</button></div></div></details>';
+  }
+  window.__v280Historico = function () {
+    var C = contexto(), alvo = document.getElementById("historico-ir");
+    if (!C || !alvo || document.getElementById("radar-v280")) return;
+    var caixa = document.createElement("div"); caixa.id = "v280-historico";
+    caixa.innerHTML = historicoHtml(C); alvo.appendChild(caixa);
+    document.getElementById("snapshot-salvar").addEventListener("click", function () {
+      local.snapshots.push(P.snapshotAtual({ patrimonio: C.x.D.kpis.patrimonio,
+        caixa: C.caixa, classes: C.A.nivel1, posicoes: C.x.modelo.posicoes,
+        fernando: C.fernando }));
+      local.snapshots = local.snapshots.slice(-24); salvar();
+      caixa.remove(); window.__v280Historico();
+      C.x.mostrarToast("Snapshot local salvo");
+    });
+    Array.prototype.forEach.call(caixa.querySelectorAll("[data-fechamento]"), function (i) {
+      i.addEventListener("change", function () {
+        var mes = hojeISO().slice(0, 7);
+        local.fechamentos[mes] = local.fechamentos[mes] || {};
+        local.fechamentos[mes][i.dataset.fechamento] = i.checked; salvar();
+      });
+    });
+    var relatorio = document.getElementById("relatorio-texto").textContent;
+    document.getElementById("relatorio-copiar").addEventListener("click", function () { copiar(relatorio, this); });
+    document.getElementById("relatorio-baixar").addEventListener("click", function () { baixar("relatorio-carteira.txt", relatorio); });
+    document.getElementById("relatorio-imprimir").addEventListener("click", function () {
+      document.getElementById("relatorio-print").textContent = relatorio; window.print(); });
+    document.getElementById("local-exportar").addEventListener("click", function () {
+      baixar("carteira-dados-locais.json", P.exportarLocal(local)); });
+    document.getElementById("local-importar").addEventListener("change", function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      f.text().then(function (t) {
+        try { local = P.importarLocal(t); salvar(); location.reload(); }
+        catch (e) { C.x.mostrarToast(e.message); }
+      });
+    });
+    document.getElementById("local-apagar").addEventListener("click", function () {
+      if (!window.confirm("Apagar liberdade, aportes, bandas, teses, fechamentos e snapshots deste aparelho?")) return;
+      local = P.padraoLocal(); try { localStorage.removeItem(CHAVE); } catch (e) {}
+      location.reload();
+    });
+    C.x.ligarPops(caixa);
+  };
+
+  window.__v280Tese = function (p) {
+    var corpo = document.getElementById("ficha-corpo"); if (!corpo || !p) return;
+    var t = local.teses[p.ativo] || {};
+    var div = document.createElement("div");
+    div.innerHTML = '<h3>Diário de tese</h3><p class="mut">Salvo só neste aparelho, com backup em Histórico.</p>' +
+      '<div class="v280-form"><label>Tese<textarea id="tese-texto" rows="3">' +
+      (s() ? s().esc(t.tese || "") : "") + '</textarea></label>' +
+      campo("tese-alvo", "Alvo pessoal (R$)", t.alvo || 0, "any") +
+      campo("tese-stop", "Stop pessoal (R$)", t.stop || 0, "any") +
+      '<label>Data de revisão<input type="date" id="tese-revisao" value="' + (t.revisao || "") + '"></label>' +
+      '<label>Condição de venda<textarea id="tese-venda" rows="2">' +
+      (s() ? s().esc(t.condicaoVenda || "") : "") + '</textarea></label></div>' +
+      '<div class="v280-acoes"><button class="btn" type="button" id="tese-salvar">Salvar tese</button></div>';
+    corpo.appendChild(div);
+    div.querySelector("#tese-salvar").addEventListener("click", function () {
+      local.teses[p.ativo] = { tese: div.querySelector("#tese-texto").value,
+        alvo: valor("tese-alvo"), stop: valor("tese-stop"),
+        revisao: div.querySelector("#tese-revisao").value,
+        condicaoVenda: div.querySelector("#tese-venda").value,
+        atualizadoEm: new Date().toISOString() };
+      salvar(); if (s()) s().mostrarToast("Tese salva neste aparelho");
+    });
+  };
+
+  function indiceBusca() {
+    var C = contexto(); if (!C) return [];
+    var telas = [["Hoje", "hoje", null], ["Alocação", "alocacao", null],
+      ["Performance", "performance", null], ["Decisões", "decisoes", null],
+      ["Cenários", "cenarios", null], ["Upside", "upside", null],
+      ["Crescimento e Fernando", "fernando", null], ["Histórico e IR", "historico", null],
+      ["Fila de decisões", "decisoes", "fila-v280"], ["Bandas e rebalanceamento", "decisoes", "bandas-v280"],
+      ["Risco, liquidez e moeda", "decisoes", "risco-v280"],
+      ["Liberdade sem gratificação", "decisoes", "liberdade-v280"],
+      ["Plano de aportes", "decisoes", "aportes-v280"],
+      ["Radar de mudanças", "historico", "radar-v280"],
+      ["Qualidade de dados", "historico", "qualidade-v280"],
+      ["Fechamento mensal", "historico", "fechamento-v280"],
+      ["Renda da carteira", "historico", "renda-v280"],
+      ["Central de impostos", "historico", "impostos-v280"],
+      ["Relatório mensal", "historico", "relatorio-v280"]];
+    return telas.map(function (t) { return { titulo: t[0], subtitulo: "Tela",
+      tipo: "tela", destino: t[1], ancora: t[2] }; })
+      .concat(C.A.nivel1.map(function (c) { return { titulo: c.nome,
+        subtitulo: "Classe", tipo: "classe", destino: "alocacao" }; }))
+      .concat(C.x.modelo.posicoes.map(function (p) { return { titulo: p.ativo,
+        subtitulo: p.classe + " · " + p.objetivo, tipo: "ativo", ativo: p.ativo }; }));
+  }
+  var buscaBtn = document.getElementById("busca-btn");
+  var buscaDlg = document.getElementById("busca");
+  var buscaCampo = document.getElementById("busca-campo");
+  var buscaResultados = document.getElementById("busca-resultados");
+  function renderBusca() {
+    var q = buscaCampo.value.trim();
+    if (!s()) { buscaResultados.innerHTML = '<p class="mut">Entre no painel para buscar ativos, classes e telas.</p>'; return; }
+    if (!q) { buscaResultados.innerHTML = '<p class="mut">Digite um ativo, classe ou tela.</p>'; return; }
+    var achados = P.buscaUniversal(indiceBusca(), q, 12);
+    buscaResultados.innerHTML = achados.length ? achados.map(function (i, idx) {
+      return '<button type="button" data-busca="' + idx + '"><b>' + s().esc(i.titulo) +
+        '</b><small>' + s().esc(i.subtitulo) + '</small></button>'; }).join("")
+      : '<p class="mut">Nenhum resultado para “' + s().esc(q) + '”.</p>';
+    Array.prototype.forEach.call(buscaResultados.querySelectorAll("[data-busca]"), function (b) {
+      b.addEventListener("click", function () {
+        var i = achados[+b.dataset.busca];
+        if (buscaDlg.close) buscaDlg.close();
+        ir(i.destino, i.ancora, i.ativo);
+      });
+    });
+  }
+  if (buscaBtn) buscaBtn.addEventListener("click", function () {
+    if (buscaDlg.showModal) buscaDlg.showModal(); else buscaDlg.setAttribute("open", "");
+    renderBusca(); setTimeout(function () { buscaCampo.focus(); }, 50);
+  });
+  if (buscaCampo) {
+    buscaCampo.addEventListener("input", renderBusca);
+    buscaCampo.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { var primeiro = buscaResultados.querySelector("[data-busca]");
+        if (primeiro) primeiro.click(); }
+    });
+  }
+  if (window.__v2) { window.__v280Decisoes(); window.__v280Historico(); }
 })();
 </script>

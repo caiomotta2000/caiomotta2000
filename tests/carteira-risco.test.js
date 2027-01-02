@@ -163,7 +163,7 @@ test("bloco na Alocação: superfície limpa, metodologia no (i)", () => {
     "benchmark indisponível declarado");
   const versoes = [...html.matchAll(/\?v=([\d-]+)/g)].map((m) => m[1]);
   assert.ok(versoes.length >= 3 &&
-    versoes.every((v) => v === "20270101-2"),
+    versoes.every((v) => v === "20270102-1"),
     "cache-busting subiu com calculo.js");
 });
 

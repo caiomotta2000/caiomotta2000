@@ -152,7 +152,7 @@ test("blocos na aba Crescimento, privacidade e leitura intacta", () => {
   assert.ok(html.includes("\"'Cota Crescimento'!A1:H\""));
   assert.ok(html.includes("\"'Fluxos Crescimento'!A1:E\""));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('src="js/calculo.js?v=20270101-2"'),
+  assert.ok(html.includes('src="js/calculo.js?v=20270102-1"'),
     "cache-busting subiu junto com os módulos");
 });
 
