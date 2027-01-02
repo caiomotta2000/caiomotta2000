@@ -90,14 +90,14 @@ test("v2 oficial tem 8 abas, mesmo login, módulos e link da v1 congelada", () =
   });
   assert.ok(v2.includes("accounts.google.com/gsi/client"));
   assert.ok(v2.includes("spreadsheets.readonly"));
-  assert.ok(v2.includes('<script src="js/contrato.js?v=20270101-1"></script>'));
-  assert.ok(v2.includes('<script src="js/modelo.js?v=20270101-1"></script>'));
-  assert.ok(v2.includes('<script src="js/calculo.js?v=20270101-1"></script>'));
+  assert.ok(v2.includes('<script src="js/contrato.js?v=20270101-2"></script>'));
+  assert.ok(v2.includes('<script src="js/modelo.js?v=20270101-2"></script>'));
+  assert.ok(v2.includes('<script src="js/calculo.js?v=20270101-2"></script>'));
   assert.ok(v2.includes("CarteiraCalculo.paridade"));
   assert.ok(v2.includes("<title>Painel da Carteira</title>"), "oficial sem sufixo v2");
   assert.ok(v2.includes('href="v1/"'), "oficial linka a v1 congelada");
   assert.ok(v1.includes('href="../"'), "v1 congelada linka de volta à oficial");
-  assert.ok(v1.includes('<script src="../js/calculo.js?v=20270101-1"></script>'));
+  assert.ok(v1.includes('<script src="../js/calculo.js?v=20270101-2"></script>'));
   assert.ok(redir.includes('url=../') && redir.includes('location.replace("../")'),
     "carteira/v2/ redireciona para a oficial");
 });
@@ -109,7 +109,7 @@ test("v2 de produção não carrega dado fictício embutido", () => {
 });
 
 test("Fase 4: simulador, swing, caixa e IR estimado na v2", () => {
-  assert.ok(v2.includes("Simulador de aporte"));
+  assert.ok(v2.includes("Decisão assistida de aporte"));
   assert.ok(v2.includes("Copiar lista de ordens"));
   assert.ok(v2.includes("Caixa parado"));
   assert.ok(v2.includes("Swing — lotes abertos"));

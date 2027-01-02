@@ -60,7 +60,7 @@ test("Bencho: toast de confirmação em vidro, um por vez", () => {
   assert.ok(html.includes('id="toast" role="status" aria-live="polite"'));
   assert.ok(html.includes("function mostrarToast"));
   assert.ok(html.includes('s.mostrarToast("Lista de ordens copiada")'));
-  assert.ok(html.includes('"Sinais pela meta do simulador"'));
+  assert.ok(html.includes('"Sinais agora seguem a " + rotuloBase()'));
   assert.ok(html.includes("bottom:calc(86px + env(safe-area-inset-bottom))"),
     "toast acima da barra de abas");
   assert.ok(html.includes("nav,#pop,#info-pop,#toast,.seg,dialog,.olho,.topo{background:var(--card)}"),
@@ -82,7 +82,7 @@ test("reduced-motion desliga toda animação nova", () => {
 });
 
 test("módulos intocados: ?v= mantido, sem framework novo", () => {
-  assert.ok(html.includes('src="js/calculo.js?v=20270101-1"'));
+  assert.ok(html.includes('src="js/calculo.js?v=20270101-2"'));
   assert.ok(!/react|tailwind/i.test(html.replace(/React Bits|affectUI/g, "")),
     "nada de React/Tailwind");
 });

@@ -74,8 +74,9 @@ test("alvos de toque de 44px e alça separada do (i)", () => {
 
 test("cabeçalho em uma linha, vidro opaco e hero que escala", () => {
   assert.ok(html.includes('class="topo-titulo"'));
-  assert.ok(html.includes('$("asof").textContent = D.asof;'),
-    "data curta, sem Atualizado em quebrando");
+  assert.ok(html.includes('"lida " + horaLeitura(F.lidaEm)'),
+    "cabeçalho curto com hora da leitura");
+  assert.ok(html.includes('" · fech. "'), "fechamento curto");
   assert.ok(html.includes("var(--card) 94%"), "vidro mais opaco ao rolar");
   assert.ok(html.includes(".hero.longo"), "número longo reduz a escala");
   assert.ok(html.includes("heroTxt.length > 15"), "classe por comprimento");
@@ -102,11 +103,11 @@ test("tabelas largas têm pista de rolagem", () => {
     "sombra interna indica conteúdo à direita");
 });
 
-test("versão 2.6.0, changelog e cache-busting coerentes", () => {
-  assert.ok(versao.includes('PAINEL_VERSAO = "2.6.0"'));
-  assert.ok(versao.includes('versao: "2.6.0"'));
+test("versão 2.7.0, changelog e cache-busting coerentes", () => {
+  assert.ok(versao.includes('PAINEL_VERSAO = "2.7.0"'));
+  assert.ok(versao.includes('versao: "2.7.0"'));
   const queries = [...html.matchAll(/js\/\w+\.js\?v=([\d-]+)/g)].map((m) => m[1]);
-  assert.ok(queries.length >= 4 && queries.every((q) => q === "20270101-1"));
+  assert.ok(queries.length >= 4 && queries.every((q) => q === "20270101-2"));
 });
 
 console.log("\n" + passed + " testes da Hoje enxuta passaram");

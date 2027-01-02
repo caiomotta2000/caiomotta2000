@@ -487,6 +487,88 @@
   .mais-lista button[aria-current="page"]{border-color:var(--s-carteira);
     box-shadow:inset 0 0 0 1px var(--s-carteira)}
   .mais-atual{color:var(--s-carteira)!important;font-weight:700}
+
+  /* Pacote v2.7: frescor, meta governante, listas mobile, aporte,
+   * iPad em duas colunas e gate com identidade discreta. */
+  .gate-marca{width:58px;height:58px;margin:0 auto 16px;border-radius:18px;
+    display:grid;place-items:center;background:var(--acc);color:var(--bg);
+    font-size:25px;font-weight:800;letter-spacing:-.04em;
+    box-shadow:0 16px 36px rgb(0 0 0/.2)}
+  .gate-nome{font-size:24px;font-weight:750;letter-spacing:-.025em}
+  .gate-confianca{color:var(--mut);font-size:14px;margin:6px 0 0}
+  .frescor{display:grid;grid-template-columns:auto minmax(0,1fr) auto;
+    align-items:center;gap:4px 8px;color:var(--mut);font-size:13px;
+    margin:-8px 0 14px}
+  .frescor .selo-frescor{grid-column:2;justify-self:start}
+  .frescor .ponto{width:8px;height:8px;border-radius:99px;background:var(--good);flex:none}
+  .frescor[data-estado="parcial"] .ponto,
+  .frescor[data-estado="defasado"] .ponto{background:#c08a3e}
+  .frescor[data-estado="erro"] .ponto{background:var(--bad)}
+  .frescor .info-btn{width:44px;height:44px;grid-column:3;grid-row:1}
+  .selo-frescor{border:1px solid color-mix(in srgb,#c08a3e 45%,var(--line));
+    color:color-mix(in srgb,#c08a3e 78%,var(--ink));border-radius:99px;
+    padding:2px 8px;font-size:11px;font-weight:700}
+  .frescor[data-estado="erro"] .selo-frescor{border-color:color-mix(in srgb,var(--bad) 45%,var(--line));color:var(--bad)}
+  .meta-resumo{display:grid;gap:6px;margin:12px 0 0;padding-top:12px;
+    border-top:1px solid var(--line);font-size:13.5px;line-height:1.45}
+  .meta-resumo p{margin:0}
+  .lista-empilhada{display:none}
+  .linha-empilhada{border-bottom:1px solid var(--line)}
+  .linha-empilhada:last-child{border-bottom:0}
+  .linha-empilhada>summary{min-height:64px;padding:10px 2px;cursor:pointer;
+    list-style:none;display:grid;grid-template-columns:minmax(92px,1.15fr) repeat(3,minmax(58px,.8fr));
+    gap:8px;align-items:center}
+  .linha-empilhada>summary::-webkit-details-marker{display:none}
+  .linha-empilhada .le-titulo{font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+  .linha-empilhada .le-sub{display:block;color:var(--mut);font-size:11.5px;
+    font-weight:500;margin-top:2px}
+  .linha-empilhada .le-metrica{text-align:right;font-variant-numeric:tabular-nums;
+    font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+  .linha-empilhada .le-metrica small{display:block;color:var(--mut);
+    font-size:10.5px;font-weight:650;text-transform:uppercase;letter-spacing:.04em}
+  .linha-empilhada .le-detalhe{display:grid;grid-template-columns:1fr auto;
+    gap:7px 16px;padding:4px 2px 14px 12px;color:var(--mut);font-size:13.5px}
+  .linha-empilhada .le-detalhe b{color:var(--ink);text-align:right;
+    font-variant-numeric:tabular-nums}
+  .linha-empilhada.sel{background:var(--card2);border-radius:12px;padding-inline:8px}
+  @media (max-width:640px){
+    .tabela-desktop{display:none!important}
+    .lista-empilhada{display:grid}
+    .linha-empilhada>summary{grid-template-columns:minmax(82px,1.05fr) repeat(3,minmax(52px,.78fr));gap:6px}
+  }
+  .aporte-form{display:grid;gap:12px}
+  .aporte-form label{font-weight:650}
+  .aporte-linha{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+  .aporte-linha label{display:grid;gap:6px}
+  .aporte-opcoes{display:grid;gap:8px}
+  .check-linha{min-height:44px;display:flex;align-items:center;gap:10px;
+    font-weight:550;cursor:pointer}
+  .check-linha input{width:22px;height:22px;accent-color:var(--s-carteira);flex:none}
+  .nao-mexer{display:flex;gap:8px;flex-wrap:wrap}
+  .nao-mexer label{min-height:44px;display:inline-flex;align-items:center;gap:7px;
+    border:1px solid var(--line);border-radius:99px;padding:7px 12px;cursor:pointer;
+    font-size:13px;font-weight:650}
+  .nao-mexer input{width:19px;height:19px;accent-color:var(--s-carteira)}
+  .aporte-resumo{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));
+    gap:10px;margin:14px 0}
+  @media (min-width:700px){
+    body{max-width:1120px;padding-inline:24px}
+    nav{max-width:640px}
+    section:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;align-items:start}
+    section:not([hidden])>.card{margin:0;min-width:0}
+    section:not([hidden])>.seg,section:not([hidden])>.hero,
+    section:not([hidden])>.sub,section:not([hidden])>.frescor,
+    section:not([hidden])>.hoje-detalhes,
+    section:not([hidden])>.versao-rodape,
+    section:not([hidden])>#decisoes-extra,
+    section:not([hidden])>#historico-ir{grid-column:1/-1}
+    #decisoes-extra,#historico-ir{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:14px;align-items:start}
+    #decisoes-extra>.card,#historico-ir>.card{margin:0;min-width:0}
+    #tab-hoje>[data-card="dia-origem"]{grid-column:1/-1}
+    section:not([hidden])>.card-largo{grid-column:1/-1}
+  }
   @media (prefers-reduced-motion:reduce){
     .card,section,section.entra-dir,section.entra-esq,dialog[open],
     .kpi b,.alerta,.selo,#simulacao,.rent-big,.seg button[aria-pressed="true"],
@@ -503,7 +585,9 @@
 </head>
 <body>
 <div id="gate"><div>
-  <div style="font-size:22px;font-weight:600;margin-bottom:8px">Carteira do Caio</div>
+  <div class="gate-marca" aria-hidden="true">C</div>
+  <div class="gate-nome">Carteira do Caio</div>
+  <p class="gate-confianca">Somente leitura da planilha</p>
   <p id="gate-msg" style="opacity:.75;line-height:1.4">Entre com sua conta Google para ler a planilha.<br>
   <small>Versão oficial <span id="gate-versao"></span>. A versão anterior está congelada em <a href="v1/">carteira/v1/</a>.</small></p>
   <button id="gate-btn" type="button">Entrar com Google</button>
@@ -558,10 +642,10 @@
 </dialog>
 
 <!-- Cache-busting: ao alterar carteira/js/*.js, suba a versão ?v= aqui E em v1/index.html (ver MIGRACAO.md). -->
-<script src="js/versao.js?v=20270101-1"></script>
-<script src="js/contrato.js?v=20270101-1"></script>
-<script src="js/modelo.js?v=20270101-1"></script>
-<script src="js/calculo.js?v=20270101-1"></script>
+<script src="js/versao.js?v=20270101-2"></script>
+<script src="js/contrato.js?v=20270101-2"></script>
+<script src="js/modelo.js?v=20270101-2"></script>
+<script src="js/calculo.js?v=20270101-2"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function () {
@@ -729,14 +813,153 @@
   /* ---------- estado ---------- */
   var D = null, MODELO = null, DIARIO = null, CRESC = null, ABAS = null;
 
+  var LEITURA = { lidaEm: null, parciais: [], erro: null, hoje: null };
+  var BASE_META = "oficial";
+  try {
+    if (localStorage.getItem("carteira-base-meta") === "simulador")
+      BASE_META = "simulador";
+  } catch (e) {}
+  function rotuloBase(base) {
+    return (base || BASE_META) === "simulador"
+      ? "meta do simulador" : "meta oficial";
+  }
+  function alocacaoAtual(base) {
+    return window.CarteiraCalculo.alocacaoTopDown(
+      D, MODELO, base || BASE_META);
+  }
+  function seletorMetaHtml() {
+    var A = alocacaoAtual();
+    if (!A.temSimulador)
+      return '<p class="mut">Meta governante: <b>meta oficial</b>. ' +
+        'A meta do simulador não está disponível nesta leitura.</p>';
+    return '<div class="seg" role="group" aria-label="Meta governante">' +
+      '<button type="button" data-base-meta="oficial" aria-pressed="' +
+      (BASE_META === "oficial") + '">Meta oficial</button>' +
+      '<button type="button" data-base-meta="simulador" aria-pressed="' +
+      (BASE_META === "simulador") + '">Meta do simulador</button></div>';
+  }
+  function ligarSeletorMeta(raiz) {
+    if (!raiz || !raiz.querySelectorAll) return;
+    Array.prototype.forEach.call(
+      raiz.querySelectorAll("[data-base-meta]"), function (b) {
+        b.addEventListener("click", function () {
+          if (b.dataset.baseMeta === BASE_META) return;
+          BASE_META = b.dataset.baseMeta;
+          try { localStorage.setItem("carteira-base-meta", BASE_META); }
+          catch (e) {}
+          renderTudo();
+          mostrarToast("Sinais agora seguem a " + rotuloBase());
+        });
+      });
+  }
+  function resumoMetasHtml(A) {
+    A = A || alocacaoAtual();
+    if (!A.temSimulador)
+      return '<div class="meta-resumo"><p><b>Metas:</b> só a meta ' +
+        'oficial está disponível nesta leitura; nenhum sinal usa ' +
+        'meta ausente.</p></div>';
+    var oficial = alocacaoAtual("oficial");
+    var simulador = alocacaoAtual("simulador");
+    function total(X) {
+      return X.nivel1.reduce(function (t, i) {
+        return t + Math.max(0, i.ajuste || 0);
+      }, 0);
+    }
+    var conflitos = A.nivel1.filter(function (i) { return i.conflito; });
+    var lista = conflitos.length
+      ? conflitos.map(function (i) {
+          return esc(i.nome) + " (oficial " +
+            (i.sinalOficial === "comprar" ? "compra" :
+              i.sinalOficial === "vender" ? "vende" : "no alvo") +
+            "; simulador " +
+            (i.sinalSimulador === "comprar" ? "compra" :
+              i.sinalSimulador === "vender" ? "vende" : "no alvo") + ")";
+        }).join(", ")
+      : "nenhuma classe com sinais opostos";
+    return '<div class="meta-resumo"><p><b>Meta governante:</b> ' +
+      esc(rotuloBase()) + ' em todos os sinais. A outra meta aparece ' +
+      'só como referência rotulada.</p><p><b>Divergência:</b> ' +
+      lista + '.</p><p><b>Se alinhar na planilha:</b> realocação ' +
+      'positiva de ' + money(total(oficial)) + ' pela oficial contra ' +
+      money(total(simulador)) + ' pelo simulador. O painel não ' +
+      'altera a planilha nem escolhe a meta por você.</p></div>';
+  }
+  function frescorAtual() {
+    return window.CarteiraCalculo.frescorDados({
+      lidaEm: LEITURA.lidaEm,
+      ultimoFechamento: DIARIO && DIARIO.ultimoFechamento,
+      asof: D && D.asof,
+      hoje: LEITURA.hoje,
+      parciais: LEITURA.parciais,
+      erro: LEITURA.erro
+    });
+  }
+  function horaLeitura(ms) {
+    if (!ms) return null;
+    return new Date(ms).toLocaleTimeString("pt-BR",
+      { hour: "2-digit", minute: "2-digit" });
+  }
+  function frescorHtml() {
+    var F = frescorAtual();
+    var partes = [];
+    if (F.lidaEm) partes.push("planilha lida às " + horaLeitura(F.lidaEm));
+    if (F.ultimoFechamento)
+      partes.push("último fechamento da série " +
+        dm(F.ultimoFechamento).slice(0, 5));
+    if (!partes.length) partes.push("frescor da leitura indisponível");
+    var selo = F.estado === "erro" ? "última leitura boa preservada"
+      : F.estado === "parcial" ? "leitura parcial"
+      : F.estado === "defasado" ? "fechamento defasado" : "";
+    var detalhe = "<p><b>Planilha lida</b> é o horário em que esta " +
+      "tela recebeu as abas. <b>Último fechamento da série</b> é a " +
+      "data mais recente sustentada pela aba Rentabilidade.</p>" +
+      "<p>As abas lidas não trazem timestamp de preço por posição; " +
+      "por isso o painel não afirma “preços de” uma data para todas " +
+      "as posições.</p>" +
+      (F.parciais.length ? "<p><b>Leitura parcial:</b> " +
+        esc(F.parciais.join("; ")) + ".</p>" : "") +
+      (F.erro ? "<p><b>Última tentativa:</b> " + esc(F.erro) +
+        ". Os números exibidos são da última leitura boa.</p>" : "") +
+      (F.idadeDias != null ? "<p>Idade do último fechamento: " +
+        F.idadeDias + " dia(s) corridos.</p>" : "");
+    return '<div class="frescor" data-estado="' + F.estado +
+      '" data-frescor="' + F.estado + '"><span class="ponto" ' +
+      'aria-hidden="true"></span><span>' + esc(partes.join(" · ")) +
+      "</span>" + (selo ? '<span class="selo-frescor">' + selo +
+      "</span>" : "") + infoBtn("Frescor dos dados", detalhe) + "</div>";
+  }
+  function listaEmpilhadaHtml(linhas, rotulo) {
+    if (!linhas.length) return "";
+    return '<div class="lista-empilhada" aria-label="' + esc(rotulo) +
+      '">' + linhas.map(function (l) {
+        var principais = (l.principais || []).slice(0, 3).map(
+          function (m) {
+            return '<span class="le-metrica ' + (m[2] || "") +
+              '"><small>' + esc(m[0]) + "</small>" + m[1] + "</span>";
+          }).join("");
+        var detalhes = (l.detalhes || []).map(function (m) {
+          return "<span>" + esc(m[0]) + "</span><b class=\"" +
+            (m[2] || "") + '">' + m[1] + "</b>";
+        }).join("");
+        return '<details class="linha-empilhada' +
+          (l.selecionado ? " sel" : "") + '"><summary>' +
+          '<span class="le-titulo">' + esc(l.titulo) +
+          (l.subtitulo ? '<span class="le-sub">' + esc(l.subtitulo) +
+            "</span>" : "") + "</span>" + principais + "</summary>" +
+          (detalhes ? '<div class="le-detalhe">' + detalhes + "</div>" : "") +
+          "</details>";
+      }).join("") + "</div>";
+  }
+
   function alertas() {
     var out = [];
-    (D.alocacao_classe || []).forEach(function (d) {
-      var desvio = d.atual - d.alvo;
-      if (Math.abs(desvio) >= 3) out.push(d.classe + " " + num(Math.abs(desvio), 1) +
-        " p.p. " + (desvio > 0 ? "acima" : "abaixo") +
-        " da meta oficial · " +
-        (d.ajuste_rs >= 0 ? "comprar " : "vender ") + brl(Math.abs(d.ajuste_rs)));
+    alocacaoAtual().nivel1.forEach(function (d) {
+      if (d.desvio == null || d.ajuste == null) return;
+      if (Math.abs(d.desvio) >= 3) out.push(d.nome + " " +
+        num(Math.abs(d.desvio), 1) + " p.p. " +
+        (d.desvio > 0 ? "acima" : "abaixo") + " da " + rotuloBase() +
+        " · " + (d.ajuste >= 0 ? "comprar " : "vender ") +
+        brl(Math.abs(d.ajuste)));
     });
     (D.posicoes || []).forEach(function (p) {
       if (p.peso > 5 && !/caixa/i.test(p.classe || "")) {
@@ -973,8 +1196,11 @@
     var K = D.kpis, rm = D.retorno_mensal || [];
     var ultimoMes = rm[rm.length - 1];
     var al = alertas();
-    var maiorDesvio = (D.alocacao_classe || []).slice().sort(function (a, b) {
-      return Math.abs(b.atual - b.alvo) - Math.abs(a.atual - a.alvo);
+    var alocHoje = alocacaoAtual();
+    var maiorDesvio = alocHoje.nivel1.filter(function (d) {
+      return d.desvio != null && d.ajuste != null;
+    }).slice().sort(function (a, b) {
+      return Math.abs(b.desvio) - Math.abs(a.desvio);
     })[0];
     var pva = D.patrimonio_vs_aportes || [];
     var spark = pva.length >= 2
@@ -985,35 +1211,39 @@
           "Patrimônio contra total aportado", { mini: true, dinheiro: true }) +
         "</div>"
       : "";
-    var donutHtml = donut((D.alocacao_classe || []).map(function (d) {
-      return { nome: d.classe, valor: d.valor,
-        pop: popHtml(d.classe, [
+    var donutHtml = donut(alocHoje.nivel1.map(function (d) {
+      return { nome: d.nome, valor: d.valor,
+        pop: popHtml(d.nome, [
           linhaPop("#3b82c4", "Valor", money(d.valor)),
           linhaPop("#8a94a6", "Atual", num(d.atual, 1) + "%"),
-          linhaPop("#b23a2e", "Meta oficial", num(d.alvo, 1) + "%"),
-          linhaPop(d.atual >= d.alvo ? "#b23a2e" : "#4da167", "Desvio",
-            pct(d.atual - d.alvo) + " p.p.")
+          linhaPop("#b23a2e", rotuloBase(),
+            d.meta == null ? "—" : num(d.meta, 1) + "%"),
+          linhaPop(d.desvio >= 0 ? "#b23a2e" : "#4da167", "Desvio",
+            d.desvio == null ? "—" : pct(d.desvio) + " p.p.")
         ]) };
     }), "", "Alocação");
-    var decisao = maiorDesvio ? esc(maiorDesvio.classe) + " está " +
-        num(Math.abs(maiorDesvio.atual - maiorDesvio.alvo), 1) + " p.p. " +
-        (maiorDesvio.atual > maiorDesvio.alvo ? "acima" : "abaixo") +
-        " da meta oficial (" + num(maiorDesvio.atual, 1) + "% contra " +
-        num(maiorDesvio.alvo, 1) + "%). Ajuste pela meta oficial: <b>" +
-        (maiorDesvio.ajuste_rs >= 0 ? "comprar " : "vender ") +
-        money(Math.abs(maiorDesvio.ajuste_rs)) + "</b>." : "Sem desvio relevante.";
+    var decisao = maiorDesvio ? esc(maiorDesvio.nome) + " está " +
+        num(Math.abs(maiorDesvio.desvio), 1) + " p.p. " +
+        (maiorDesvio.desvio > 0 ? "acima" : "abaixo") + " da " +
+        rotuloBase() + " (" + num(maiorDesvio.atual, 1) + "% contra " +
+        num(maiorDesvio.meta, 1) + "%). Ajuste pela " + rotuloBase() +
+        ": <b>" + (maiorDesvio.ajuste >= 0 ? "comprar " : "vender ") +
+        money(Math.abs(maiorDesvio.ajuste)) + "</b>." : "Sem desvio relevante.";
     var decisaoCurta = maiorDesvio
-      ? (maiorDesvio.ajuste_rs >= 0 ? "comprar " : "vender ") +
-        money(Math.abs(maiorDesvio.ajuste_rs)) + " em " +
-        esc(maiorDesvio.classe) + " para voltar à meta oficial."
+      ? (maiorDesvio.ajuste >= 0 ? "comprar " : "vender ") +
+        money(Math.abs(maiorDesvio.ajuste)) + " em " +
+        esc(maiorDesvio.nome) + " para voltar à " + rotuloBase() + "."
       : decisao;
     var foco = '<div class="card" data-card="foco"><h2>Foco de hoje' +
       infoBtn("Foco de hoje",
-        "<p>O maior alerta e a próxima decisão usam a <b>meta " +
-        "oficial</b>. Alertas completos ficam em <b>Mais da Hoje</b>; " +
-        "simulador de aporte na aba Decisões.</p>") + "</h2>" +
+        "<p>O maior alerta e a próxima decisão usam a <b>" +
+        esc(rotuloBase()) + "</b>, a meta governante escolhida. " +
+        "Alertas completos ficam em <b>Mais da Hoje</b>; decisão " +
+        "assistida de aporte na aba Decisões.</p>") + "</h2>" +
+      seletorMetaHtml() +
       (al.length ? '<p class="foco-alerta">' + dinheiroTexto(al[0]) + "</p>"
-        : '<p class="foco-alerta ok">Tudo dentro da meta oficial.</p>') +
+        : '<p class="foco-alerta ok">Tudo dentro da ' + rotuloBase() +
+          '.</p>') +
       '<p class="foco-decisao"><b>Próxima decisão:</b> ' +
       (al.length ? decisaoCurta : decisao) + "</p>" +
       '<p class="foco-acoes"><button class="btn" type="button" ' +
@@ -1025,17 +1255,18 @@
         infoBtn("Patrimônio x aportado",
           "<p>Toque num ponto do gráfico para ver os valores do mês.</p>") +
         "</h2>" + spark + "</div>" : "") +
-      (donutHtml ? '<div class="card reordenavel" data-card="donut"><h2>Alocação por classe — meta oficial' +
+      (donutHtml ? '<div class="card reordenavel" data-card="donut"><h2>Alocação por classe — ' + rotuloBase() +
         infoBtn("Alocação por classe",
-          "<p>Desvio contra a <b>meta oficial</b> (Referência " +
-          "Portfólio). Na aba Alocação dá para trocar a base para a " +
-          "meta do simulador.</p>") +
+          "<p>Desvio contra a <b>" + esc(rotuloBase()) +
+          "</b>, a meta governante. Trocar a meta no Foco de hoje " +
+          "ou em Alocação muda todos os sinais ao mesmo tempo.</p>") +
         "</h2>" + donutHtml + "</div>" : "") +
       '<div class="card reordenavel" data-card="visita"><h2>Desde sua última visita</h2>' + ultimaVisita() + "</div>" +
       '<div class="card reordenavel" data-card="alertas"><h2>Alertas</h2>' +
       (al.length ? al.map(function (a) {
         return '<div class="alerta">' + dinheiroTexto(a) + "</div>";
-      }).join("") : '<p class="ok">Tudo dentro da meta oficial.</p>') + "</div>" +
+      }).join("") : '<p class="ok">Tudo dentro da ' + rotuloBase() +
+        '.</p>') + "</div>" +
       '<div class="card reordenavel" data-card="resumo"><h2>Resumo' +
       infoBtn("Resumo",
         "<p><b>Lucro</b> é o lucro consolidado; <b>Aportado</b>, o " +
@@ -1057,7 +1288,7 @@
       '<p class="sub">Dia <b class="' + cls(K.resultado_dia) + '">' + sMoney(K.resultado_dia) +
       '</b> · <span class="money">cota R$ ' + num(K.cota, 2) + "</span> · ano " + pct(K.rent_2026) +
       " contra CDI " + pct(K.cdi_2026) + " e Ibov " + pct(K.ibov_2026) + "</p>" +
-      foco + rentabilidadeHtml() + diaOrigemHtml() +
+      frescorHtml() + foco + rentabilidadeHtml() + diaOrigemHtml() +
       '<details class="hoje-detalhes" id="hoje-detalhes"' +
       (hojeDetalhesAberto ? " open" : "") +
       '><summary>Mais da Hoje <span>patrimônio, alocação, visita e resumo</span></summary>' +
@@ -1075,7 +1306,7 @@
     animarNumero($("hero-valor"), K.patrimonio, function (v) {
       return esc(brl(v));
     });
-    ligarPops($("tab-hoje"));
+    ligarPops($("tab-hoje")); ligarSeletorMeta($("tab-hoje"));
     Array.prototype.forEach.call(
       $("tab-hoje").querySelectorAll("[data-rent-periodo]"), function (b) {
         b.addEventListener("click", function () {
@@ -1321,7 +1552,10 @@
         '<p>Simulação com as premissas editáveis da aba "Cenários" ' +
         "da planilha — não é previsão. Como a própria aba declara: " +
         "sem impostos e sem aportes/resgates.</p>" +
-        "<p>Aqui, <b>meta é a meta do simulador</b> (editável na " +
+        "<p>Aqui, <b>meta do simulador é referência de projeção</b>, " +
+        "não sinal governante. Os sinais seguem a <b>" +
+        esc(rotuloBase()) + "</b> escolhida. Meta do simulador é " +
+        "editável na " +
         "planilha), não a meta oficial da Referência Portfólio.</p>") +
       "</h2>" +
       '<p class="mut">Meta do simulador · simulação, não previsão</p>' +
@@ -1371,11 +1605,6 @@
    * outra meta só aparece rotulada e no selo de conflito. Níveis:
    * 1 grandes classes, 2 subclasses/objetivos sob a classe-mãe,
    * 3 posições. Cálculo em CarteiraCalculo.alocacaoTopDown. */
-  var BASE_META = "oficial";
-  try {
-    if (localStorage.getItem("carteira-base-meta") === "simulador")
-      BASE_META = "simulador";
-  } catch (e) {}
   function verboSinal(sinal) {
     return sinal === "comprar" ? "compra"
       : sinal === "vender" ? "vende" : "no alvo";
@@ -1656,29 +1885,19 @@
     var A = window.CarteiraCalculo.alocacaoTopDown(D, MODELO, BASE_META);
     var rotuloMeta = A.base === "simulador"
       ? "Meta do simulador" : "Meta oficial";
-    var seletor = A.temSimulador
-      ? '<div class="seg" role="group" aria-label="Base de meta">' +
-        [["oficial", "Meta oficial"], ["simulador", "Meta do simulador"]]
-          .map(function (o) {
-            return '<button type="button" data-base-meta="' + o[0] +
-              '" aria-pressed="' +
-              (A.base === o[0] ? "true" : "false") + '">' + o[1] +
-              "</button>";
-          }).join("") + "</div>"
-      : '<p class="mut">A aba "Cenários" da planilha não foi ' +
-        "encontrada ou mudou de formato — a Alocação segue só com a " +
-        "meta oficial, sem seletor.</p>";
+    var seletor = seletorMetaHtml();
     var md = A.resumo.maiorDesvio;
     var conflitos = A.resumo.conflitosNivel2;
-    var topo = '<div class="card"><h2>Base de meta' +
-      infoBtn("Base de meta",
-        "<p><b>Meta oficial</b> = Referência Portfólio (alertas, " +
-        "próxima decisão, simulador de aporte e caixa parado usam " +
-        "esta).</p><p><b>Meta do simulador</b> = meta editável da " +
-        'aba "Cenários" da planilha (a projeção da aba Cenários usa ' +
-        "esta).</p><p>Todos os sinais comprar/vender abaixo seguem " +
-        "a base escolhida; onde as duas metas mandam o oposto, o " +
-        "selo avisa.</p>") +
+    var topo = '<div class="card card-largo"><h2>Meta governante' +
+      infoBtn("Meta governante",
+        "<p><b>Meta oficial</b> = Referência Portfólio e é o padrão. " +
+        "<b>Meta do simulador</b> = meta editável da aba Cenários.</p>" +
+        "<p>Uma só governa por vez: Hoje, alertas, próxima decisão, " +
+        "Alocação, Decisões, aporte e caixa seguem a escolhida. A " +
+        "projeção de Cenários continua rotulada como referência do " +
+        "simulador, sem virar sinal governante.</p><p>Alinhar as " +
+        "metas na planilha continua sendo decisão sua; o painel não " +
+        "escreve na planilha.</p>") +
       "</h2>" + seletor +
       '<div class="grid">' +
       '<div class="kpi"><b>' + (md ? esc(md.nome) + " " +
@@ -1690,7 +1909,7 @@
       "</b><span>Metas em conflito</span></div></div>" +
       (conflitos.length ? '<p class="sub">Divergem de sinal: ' +
         conflitos.map(function (c) { return esc(c.nome); }).join(", ") +
-        ".</p>" : "") + "</div>";
+        ".</p>" : "") + resumoMetasHtml(A) + "</div>";
     var nivel1 = '<div class="card"><h2>Nível 1 · Grandes classes — ' +
       rotuloMeta.toLowerCase() +
       infoBtn("Grandes classes",
@@ -1730,20 +1949,7 @@
       "</tbody></table></div>";
     $("tab-alocacao").innerHTML = topo + nivel1 +
       riscoPortfolioHtml(A, rotuloMeta) + nivel2 + nivel3;
-    Array.prototype.forEach.call(
-      $("tab-alocacao").querySelectorAll("button[data-base-meta]"),
-      function (b) {
-        b.addEventListener("click", function () {
-          BASE_META = b.dataset.baseMeta;
-          try { localStorage.setItem("carteira-base-meta", BASE_META); }
-          catch (e) {}
-          esconderPop();
-          comFlip("tab-alocacao", renderAlocacao);
-          mostrarToast(BASE_META === "simulador"
-            ? "Sinais pela meta do simulador"
-            : "Sinais pela meta oficial");
-        });
-      });
+    ligarSeletorMeta($("tab-alocacao"));
     Array.prototype.forEach.call(
       $("tab-alocacao").querySelectorAll("button[data-risco-janela]"),
       function (b) {
@@ -1830,26 +2036,52 @@
   }
 
   function renderDecisoes() {
-    // Fase 4 preenche simulador, swing, caixa e IR nesta aba.
-    var desvios = (D.alocacao_classe || []).map(function (d) {
-      return "<tr><td>" + esc(d.classe) + "</td><td>" + num(d.atual, 1) +
-        "%</td><td>" + num(d.alvo, 1) + '%</td><td class="' +
-        cls(d.alvo - d.atual) + '">' + pct(d.atual - d.alvo) + "</td><td>" +
-        (d.ajuste_rs >= 0 ? "comprar " : "vender ") +
-        money(Math.abs(d.ajuste_rs)) + "</td></tr>";
+    var A = alocacaoAtual();
+    var desvios = A.nivel1.map(function (d) {
+      return "<tr><td>" + esc(d.nome) + seloConflito(d) + "</td><td>" +
+        num(d.atual, 1) + "%</td><td>" +
+        (d.meta == null ? "—" : num(d.meta, 1) + "%") +
+        '</td><td class="' + cls(-(d.desvio || 0)) + '">' +
+        (d.desvio == null ? "—" : pct(d.desvio) + " p.p.") + "</td><td>" +
+        (d.ajuste == null ? '<span class="mut">sem meta</span>'
+          : (d.ajuste >= 0 ? "comprar " : "vender ") +
+            money(Math.abs(d.ajuste))) + "</td></tr>";
     }).join("");
+    var listaDesvios = listaEmpilhadaHtml(A.nivel1.map(function (d) {
+      return {
+        titulo: d.nome,
+        subtitulo: d.conflito ? "metas divergem" : rotuloBase(),
+        principais: [
+          ["Atual", num(d.atual, 1) + "%"],
+          ["Meta", d.meta == null ? "—" : num(d.meta, 1) + "%"],
+          ["Desvio", d.desvio == null ? "—" : pct(d.desvio) + " p.p.",
+            cls(-(d.desvio || 0))]
+        ],
+        detalhes: [
+          ["Valor", money(d.valor)],
+          ["Ajuste", d.ajuste == null ? "sem meta"
+            : (d.ajuste >= 0 ? "comprar " : "vender ") +
+              money(Math.abs(d.ajuste))],
+          ["Meta oficial", num(d.metaOficial, 1) + "%"],
+          ["Meta do simulador", d.metaSimulador == null ? "—"
+            : num(d.metaSimulador, 1) + "%"]
+        ]
+      };
+    }), "Desvio por classe");
     $("tab-decisoes").innerHTML =
-      '<div class="card"><h2>Desvio por classe — meta oficial' +
+      '<div class="card card-largo"><h2>Desvio por classe — ' + rotuloBase() +
       infoBtn("Desvio por classe",
-        "<p>Base desta aba: <b>meta oficial</b> (Referência " +
-        "Portfólio), no desvio, no simulador de aporte e no caixa " +
-        "parado.</p><p>A meta do simulador só governa a Alocação " +
-        "quando escolhida lá e a projeção da aba Cenários.</p>") +
-      "</h2>" +
-      "<table><thead><tr><th>Classe</th>" +
-      "<th>Atual</th><th>Meta oficial</th><th>Desvio</th><th>Ajuste</th></tr></thead>" +
-      "<tbody>" + desvios + "</tbody></table></div>" +
-      '<div id="decisoes-extra"></div>';
+        "<p>Todos os sinais desta aba seguem a <b>" +
+        esc(rotuloBase()) + "</b>, a meta governante escolhida. " +
+        "Trocar a meta muda Hoje, Alocação, Decisões, aporte e " +
+        "caixa ao mesmo tempo.</p>") + "</h2>" + seletorMetaHtml() +
+      resumoMetasHtml(A) +
+      '<div class="scrollx tabela-desktop"><table><thead><tr><th>Classe</th>' +
+      "<th>Atual</th><th>" + esc(rotuloBase()) +
+      "</th><th>Desvio</th><th>Ajuste</th></tr></thead>" +
+      "<tbody>" + desvios + "</tbody></table></div>" + listaDesvios +
+      "</div>" + '<div id="decisoes-extra"></div>';
+    ligarSeletorMeta($("tab-decisoes"));
     if (window.__v2Decisoes) window.__v2Decisoes();
   }
 
@@ -2402,6 +2634,18 @@
         cel(l.ibov) + cel(l.ipca) + cel(l.ganhoReal) + cel(l.excessoCdi) +
         "</tr>";
     }).join("");
+    var listaTabela = listaEmpilhadaHtml(P.total.tabela.map(function (l) {
+      function v(x) { return x == null ? "—" : pct(x, 2); }
+      return { titulo: l.rotulo,
+        subtitulo: mesRotulo(l.de) + "–" + mesRotulo(l.ate),
+        selecionado: l.selecionado,
+        principais: [["Carteira", v(l.carteira), cls(l.carteira || 0)],
+          ["CDI", v(l.cdi)], ["Excesso", v(l.excessoCdi),
+            cls(l.excessoCdi || 0)]],
+        detalhes: [["Ibovespa", v(l.ibov)], ["IPCA", v(l.ipca)],
+          ["Ganho real", v(l.ganhoReal), cls(l.ganhoReal || 0)],
+          ["Faixa", mesRotulo(l.de) + "–" + mesRotulo(l.ate)]] };
+    }), "Retornos por período");
     var ipcaNota = P.total.tabela.some(function (l) {
       return l.ipcaAte && l.ipcaAte < l.ate;
     }) ? "<p>IPCA e ganho real só até o último mês publicado pelo " +
@@ -2410,6 +2654,13 @@
     var crescHtml = "";
     if (P.crescimento) {
       var C = P.crescimento;
+      var fluxosEmpilhados = listaEmpilhadaHtml(
+        C.fluxos.lista.slice(0, 6).map(function (f) {
+          return { titulo: f.tipo || "Fluxo", subtitulo: dm(f.data),
+            principais: [["Valor", sMoney(f.valor), cls(f.valor)],
+              ["Data", dm(f.data)], ["Tipo", esc(f.tipo || "Fluxo")]],
+            detalhes: [["Valor", sMoney(f.valor), cls(f.valor)]] };
+        }), "Fluxos do Crescimento");
       var fluxosLista = C.fluxos.lista.slice(0, 6).map(function (f) {
         return "<tr><td>" + dm(f.data) + "</td><td>" + esc(f.tipo || "Fluxo") +
           '</td><td class="' + cls(f.valor) + '">' + sMoney(f.valor) +
@@ -2450,9 +2701,10 @@
         "<h3>Fluxos no período</h3><p>Aportes " + money(C.fluxos.aportes) +
         " · resgates " + money(C.fluxos.resgates) + " · líquido <b class='" +
         cls(C.fluxos.liquido) + "'>" + sMoney(C.fluxos.liquido) + "</b></p>" +
-        (fluxosLista ? "<table><thead><tr><th>Data</th><th>Tipo</th>" +
+        (fluxosLista ? '<div class="tabela-desktop"><table><thead><tr><th>Data</th><th>Tipo</th>' +
           "<th>Valor</th></tr></thead><tbody>" + fluxosLista +
-          "</tbody></table>" : '<p class="vazio">Sem aportes/resgates no período</p>') +
+          "</tbody></table></div>" + fluxosEmpilhados
+          : '<p class="vazio">Sem aportes/resgates no período</p>') +
         "</div>";
     } else {
       crescHtml = '<div class="card cresc"><h2>Crescimento — performance própria</h2>' +
@@ -2469,6 +2721,41 @@
         cel(c.total) + cel(c.crescimento) + cel(c.cdi) + "</tr>";
     }).join("");
 
+    var listaComparacao = listaEmpilhadaHtml(P.comparacao.map(function (c) {
+      function v(x) { return x == null ? "—" : pct(x, 2); }
+      return { titulo: c.label,
+        subtitulo: mesRotulo(c.de) + "–" + mesRotulo(c.ate),
+        principais: [["Total", v(c.total), cls(c.total || 0)],
+          ["Crescimento", v(c.crescimento), cls(c.crescimento || 0)],
+          ["CDI", v(c.cdi)]],
+        detalhes: [["Faixa", mesRotulo(c.de) + "–" + mesRotulo(c.ate)]] };
+    }), "Comparativo total, Crescimento e CDI");
+    var anosHeat = {};
+    P.total.mensal.forEach(function (m) {
+      var ano = m.mes.slice(0, 4);
+      if (!anosHeat[ano]) anosHeat[ano] = [];
+      anosHeat[ano].push(m);
+    });
+    var listaHeat = listaEmpilhadaHtml(Object.keys(anosHeat).sort()
+      .map(function (ano) {
+        var meses = anosHeat[ano];
+        var anual = (P.total.anual || []).filter(function (a) {
+          return String(a.ano).slice(0, 4) === ano;
+        })[0];
+        var melhor = meses.slice().sort(function (a, b) {
+          return b.carteira - a.carteira; })[0];
+        var pior = meses.slice().sort(function (a, b) {
+          return a.carteira - b.carteira; })[0];
+        return { titulo: ano, subtitulo: meses.length + " meses",
+          principais: [["Ano", anual ? pct(anual.carteira, 2) : "—",
+              cls(anual ? anual.carteira : 0)],
+            ["Melhor mês", pct(melhor.carteira, 2), "pos"],
+            ["Pior mês", pct(pior.carteira, 2), "neg"]],
+          detalhes: meses.map(function (m) {
+            return [mesRotulo(m.mes), pct(m.carteira, 2),
+              cls(m.carteira)];
+          }) };
+      }), "Retorno mensal por ano");
     var pico = -Infinity;
     var ddSerie = P.total.curva.map(function (d) {
       if (d.carteira != null) pico = Math.max(pico, d.carteira);
@@ -2516,15 +2803,16 @@
         { chave: "ibov", nome: "Ibov" }, { chave: "ipca", nome: "IPCA" }
       ], "leitura-total", fmtBase100, "Curva da cota da carteira base 100",
         { delta: true }) + "</div>" +
-      '<div class="card"><h2>Retornos por período' +
+      '<div class="card card-largo"><h2>Retornos por período' +
       infoBtn("Retornos por período",
         "<p>Carteira contra CDI, Ibovespa e IPCA; excesso em " +
         "pontos percentuais.</p>" + ipcaNota) +
-      '</h2><div class="scrollx"><table><thead><tr><th scope=\'col\'>Período</th>' +
+      '</h2><div class="scrollx tabela-desktop"><table><thead><tr><th scope=\'col\'>Período</th>' +
       "<th scope='col'>Carteira</th><th scope='col'>CDI</th>" +
       "<th scope='col'>Ibov</th><th scope='col'>IPCA</th>" +
       "<th scope='col'>Ganho real</th><th scope='col'>Excesso vs. CDI</th>" +
-      "</tr></thead><tbody>" + tabela + "</tbody></table></div></div>" +
+      "</tr></thead><tbody>" + tabela + "</tbody></table></div>" +
+      listaTabela + "</div>" +
       '<div class="card"><h2>Risco — carteira total' +
       riscoInfo(P.total.risco) + "</h2>" +
       riscoHtml(P.total.risco, sel.label) + "</div>" + ddHtml +
@@ -2539,9 +2827,13 @@
         "<p>Retorno mensal da carteira; coluna Ano = retorno do ano " +
         "(parcial no ano corrente). Toque num mês para carteira, " +
         "CDI e IPCA.</p>") + "</h2>" +
-      heatmapMensal(P.total.mensal, P.total.anual) + "</div>" +
+      (function () {
+        return '<div class="tabela-desktop">' +
+          heatmapMensal(P.total.mensal, P.total.anual) + "</div>" +
+          listaHeat;
+      })() + "</div>" +
       crescHtml +
-      '<div class="card"><h2>Comparativo: total x Crescimento x CDI' +
+      '<div class="card card-largo"><h2>Comparativo: total x Crescimento x CDI' +
       infoBtn("Comparativo",
         "<p>Mesmos períodos para os três; Crescimento só entra " +
         "onde a série dele cobre o período.</p>" +
@@ -2549,10 +2841,11 @@
         "trazem a posição atual e as movimentações, mas não o " +
         "histórico de posições e preços por classe — sem isso, " +
         "seria estimativa disfarçada.</p>") +
-      '</h2><div class="scrollx"><table>' +
+      '</h2><div class="scrollx tabela-desktop"><table>' +
       "<thead><tr><th scope='col'>Período</th><th scope='col'>Carteira total</th>" +
       "<th scope='col'>Crescimento</th><th scope='col'>CDI</th></tr></thead>" +
-      "<tbody>" + comparacao + "</tbody></table></div></div>";
+      "<tbody>" + comparacao + "</tbody></table></div>" +
+      listaComparacao + "</div>";
 
     Array.prototype.forEach.call(el.querySelectorAll("button[data-periodo]"),
       function (b) {
@@ -3334,6 +3627,12 @@
     var ultimoPva = pva[pva.length - 1];
     var checks = window.CarteiraCalculo.paridade(D, MODELO, DIARIO, CRESC);
     var divergentes = checks.filter(function (c) { return !c.ok; });
+    var listaParidade = listaEmpilhadaHtml(checks.map(function (c) {
+      return { titulo: c.nome, subtitulo: c.ok ? "confere" : "diverge",
+        principais: [["v1", num(c.v1, 2)], ["Modelo", num(c.modelo, 2)],
+          ["Status", c.ok ? "ok" : "DIVERGE", c.ok ? "ok" : "neg"]],
+        detalhes: [["Diferença", num(c.modelo - c.v1, 2)]] };
+    }), "Paridade com a v1");
     var paridade = checks.map(function (c) {
       return "<tr><td>" + esc(c.nome) + "</td><td>" + num(c.v1, 2) +
         "</td><td>" + num(c.modelo, 2) + '</td><td class="' +
@@ -3358,20 +3657,26 @@
         sMoney(ultimoPva.patrimonio - ultimoPva.aportes) + "</b> (" +
         mesRotulo(ultimoPva.mes) + ").</p>" : "") + "</div>" +
       '<div id="historico-ir"></div>' +
-      '<div class="card"><h2>Paridade com a v1</h2><p class="' +
+      '<div class="card card-largo"><h2>Paridade com a v1</h2><p class="' +
       (divergentes.length ? "neg" : "ok") + '">' +
       (divergentes.length
         ? divergentes.length + " divergência(s) — não virar a chave."
         : "Todos os números conferem com o modelo independente.") +
-      "</p><table><thead><tr><th>Número</th><th>v1</th><th>Modelo</th><th></th>" +
-      "</tr></thead><tbody>" + paridade + "</tbody></table></div>";
+      '</p><div class="tabela-desktop"><table><thead><tr><th>Número</th><th>v1</th><th>Modelo</th><th></th>' +
+      "</tr></thead><tbody>" + paridade + "</tbody></table></div>" +
+      listaParidade + "</div>";
     ligarLeitura($("tab-historico"));
     if (window.__v2HistoricoIr) window.__v2HistoricoIr();
   }
 
 
   function renderTudo() {
-    $("asof").textContent = D.asof;
+    var F = frescorAtual();
+    $("asof").textContent =
+      (F.lidaEm ? "lida " + horaLeitura(F.lidaEm) : D.asof) +
+      (F.ultimoFechamento ? " · fech. " +
+        dm(F.ultimoFechamento).slice(0, 5) : "") +
+      (F.estado === "ok" ? "" : " · " + F.estado);
     renderHoje(); renderAlocacao(); renderCenarios(); renderPerformance(); renderUpside(); renderFernando(); renderDecisoes(); renderHistorico();
     $("app").hidden = false; $("nav").hidden = false; gate.style.display = "none";
     setTimeout(function () {
@@ -3391,21 +3696,23 @@
       : Math.round((Date.UTC(+pz[0], +pz[1] - 1, +pz[2]) - Date.UTC(1899, 11, 30)) / 86400000);
     var prep = window.CarteiraModelo.preparar(abasCruas,
       { hojeSerial: hoje, mercado: M });
-    ABAS = prep.abas; MODELO = prep.modelo;
+    var novasAbas = prep.abas, novoModelo = prep.modelo;
     var calculo = window.CarteiraCalculo.criar({
       SpreadsheetApp: { openById: function () {
         return { getSheetByName: function (n) {
-          return fakeSheet(ABAS[n] || [[]]);
+          return fakeSheet(novasAbas[n] || [[]]);
         } };
       } },
       Utilities: Utilities, CacheService: CacheService,
       UrlFetchApp: UrlFetchApp, Logger: { log: function () {} }
     });
-    D = calculo.getPainelDados();
-    DIARIO = window.CarteiraCalculo.diarioResumo(ABAS);
-    var cdiF = {};
+    var novoD = calculo.getPainelDados();
+    var novoDiario = window.CarteiraCalculo.diarioResumo(novasAbas);
+    var cdiF = {}, parciais = Object.keys(OPC_ERROS).map(function (n) {
+      return n + ": " + OPC_ERROS[n];
+    });
     try {
-      var primeiro = (ABAS["Cota Crescimento"] || []).slice(1)
+      var primeiro = (novasAbas["Cota Crescimento"] || []).slice(1)
         .filter(function (x) { return typeof x[0] === "number"; })[0];
       if (primeiro) {
         var sd = new Date(Date.UTC(1899, 11, 30) +
@@ -3415,14 +3722,27 @@
         var resp = UrlFetchApp.fetch(
           "https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=" + ini);
         if (resp.getResponseCode() === 200) {
-          JSON.parse(resp.getResponseText()).forEach(function (o) {
+          JSON.parse(resp.getContentText()).forEach(function (o) {
             var p = o.data.split("/");
             cdiF[p[2] + p[1] + p[0]] = parseFloat(o.valor) / 100;
           });
+        } else {
+          parciais.push("CDI do Crescimento indisponível");
         }
       }
-    } catch (e) {}
-    CRESC = window.CarteiraCalculo.crescimentoResumo(ABAS, cdiF);
+    } catch (e) { parciais.push("CDI do Crescimento indisponível"); }
+    var novoCresc = window.CarteiraCalculo.crescimentoResumo(novasAbas, cdiF);
+    var anterior = { D: D, MODELO: MODELO, DIARIO: DIARIO,
+      CRESC: CRESC, ABAS: ABAS, LEITURA: LEITURA, v2: window.__v2 };
+    ABAS = novasAbas; MODELO = novoModelo; D = novoD;
+    DIARIO = novoDiario; CRESC = novoCresc;
+    var frescorDemo = DEMO && DEMO.frescor ? DEMO.frescor : {};
+    LEITURA = {
+      lidaEm: frescorDemo.lidaEm || Date.now(),
+      hoje: frescorDemo.hoje || r.dia,
+      parciais: (frescorDemo.parciais || []).concat(parciais),
+      erro: frescorDemo.erro || null
+    };
     window.__v2 = { D: D, modelo: MODELO, diario: DIARIO, cresc: CRESC,
       abas: ABAS, money: money, sMoney: sMoney, pct: pct, num: num,
       esc: esc, cls: cls, dm: dm, graficoBarras: graficoBarras,
@@ -3430,12 +3750,37 @@
       regPop: regPop, linhaPop: linhaPop, popHtml: popHtml,
       animarNumero: animarNumero, mesRotulo: mesRotulo,
       mostrarToast: mostrarToast, trocarTextoBotao: trocarTextoBotao,
-      infoBtn: infoBtn };
-    renderTudo();
+      infoBtn: infoBtn, listaEmpilhadaHtml: listaEmpilhadaHtml,
+      alocacaoAtual: alocacaoAtual, rotuloBase: rotuloBase,
+      baseMeta: function () { return BASE_META; },
+      frescorAtual: frescorAtual };
+    try {
+      renderTudo();
+    } catch (e) {
+      if (!anterior.D) throw e;
+      D = anterior.D; MODELO = anterior.MODELO;
+      DIARIO = anterior.DIARIO; CRESC = anterior.CRESC;
+      ABAS = anterior.ABAS; window.__v2 = anterior.v2;
+      LEITURA = { lidaEm: anterior.LEITURA.lidaEm,
+        hoje: anterior.LEITURA.hoje,
+        parciais: anterior.LEITURA.parciais,
+        erro: e.message || String(e) };
+      renderTudo();
+    }
   }
 
-  function erro(t) { msg.textContent = t; btn.style.display = "";
-    btn.disabled = false; var sk = $("gate-skel"); if (sk) sk.hidden = true; }
+  function erro(t) {
+    if (D) {
+      LEITURA = { lidaEm: LEITURA.lidaEm, hoje: LEITURA.hoje,
+        parciais: LEITURA.parciais, erro: t };
+      gate.style.display = "none"; $("app").hidden = false;
+      $("nav").hidden = false; renderTudo();
+      mostrarToast("Última leitura boa preservada");
+      return;
+    }
+    msg.textContent = t; btn.style.display = "";
+    btn.disabled = false; var sk = $("gate-skel"); if (sk) sk.hidden = true;
+  }
   function carregar(token) {
     msg.textContent = "Lendo a planilha…"; btn.style.display = "none";
     var sk = $("gate-skel"); if (sk) sk.hidden = false;
@@ -3635,6 +3980,21 @@
         '</td><td class="' + s.cls(a.lucro) + '">' + s.sMoney(a.lucro) +
         "<br><small>" + s.pct(a.lucroPct) + "</small></td></tr>";
     }).join("");
+    var abertosLista = s.listaEmpilhadaHtml(swing.abertos.map(function (a) {
+      return { titulo: a.ativo, subtitulo: "lote aberto",
+        principais: [["Valor", s.money(a.valor)],
+          ["Idade", a.idadeDias == null ? "—" : a.idadeDias + " dias"],
+          ["Lucro", s.sMoney(a.lucro), s.cls(a.lucro)]],
+        detalhes: [["Lucro %", s.pct(a.lucroPct), s.cls(a.lucro)]] };
+    }), "Swing, lotes abertos");
+    var realizadoLista = s.listaEmpilhadaHtml(
+      swing.realizadoPorMes.slice().reverse().map(function (m) {
+        return { titulo: s.mesRotulo(m.mes), subtitulo: m.mes,
+          principais: [["Lucro", s.sMoney(m.lucro), s.cls(m.lucro)],
+            ["Mês", s.esc(m.mes)], ["Tipo", "realizado"]],
+          detalhes: [["Lucro realizado", s.sMoney(m.lucro),
+            s.cls(m.lucro)]] };
+      }), "Swing realizado por mês");
     var realizado = swing.realizadoPorMes.slice().reverse().map(function (m) {
       return "<tr><td>" + s.esc(m.mes) + '</td><td class="' + s.cls(m.lucro) +
         '">' + s.sMoney(m.lucro) + "</td></tr>";
@@ -3696,43 +4056,78 @@
       function (v) { return "R$ " + s.num(v / 1000, 0) + " mil"; },
       { nome: "Realizado", dinheiro: true, compacto: true });
 
+    var A = s.alocacaoAtual();
+    var caixaItem = A.nivel1.filter(function (i) {
+      return i.classe === "Caixa";
+    })[0] || { valor: caixa.valor, atual: caixa.pct, meta: null,
+      ajuste: null };
+    var caixaExcesso = caixaItem.ajuste == null ? 0
+      : Math.max(0, -caixaItem.ajuste);
+    var caixaCusto = caixaExcesso * Math.max(0, cdiMes || 0) / 100;
+    var classesNaoMexer = A.nivel1.map(function (i) {
+      return '<label><input type="checkbox" data-nao-mexer="' +
+        s.esc(i.nome) + '"> Não mexer: ' + s.esc(i.nome) + "</label>";
+    }).join("");
     alvo.innerHTML =
-      '<div class="card"><h2>Simulador de aporte' +
-      s.infoBtn("Simulador de aporte",
-        "<p>Quanto você vai aportar? A lista só compra, " +
-        "aproximando cada classe/subclasse da <b>meta oficial</b>.</p>" +
-        "<p>Só compras: quem está acima da meta oficial não recebe " +
-        "aporte até o restante alcançar.</p>") + "</h2>" +
-      '<label>Aporte (R$) <input type="number" id="aporte" min="0" step="100" ' +
-      'inputmode="decimal" placeholder="10000"></label> ' +
-      '<button class="btn" type="button" id="simular">Simular</button>' +
+      '<div class="card"><h2>Decisão assistida de aporte' +
+      s.infoBtn("Decisão assistida de aporte",
+        "<p>Simulação de preparação, não execução nem recomendação. " +
+        "A lista só compra, aproximando classes e subclasses da <b>" +
+        s.esc(s.rotuloBase()) + "</b>, a meta governante.</p>" +
+        "<p>As fontes lidas têm meta por classe/subclasse, mas não " +
+        "meta por ativo; por isso a simulação para na subclasse e " +
+        "não inventa ordem por ativo.</p><p>Sobra fica em caixa. " +
+        "Classe marcada como não mexer não recebe compra.</p>") +
+      '</h2><div class="aporte-form">' +
+      '<p class="mut">Meta governante: <b>' + s.esc(s.rotuloBase()) +
+      '</b> · caixa disponível: ' + s.money(caixaItem.valor) +
+      (caixaExcesso ? ' · excesso sobre a meta: ' +
+        s.money(caixaExcesso) : "") + "</p>" +
+      '<div class="aporte-linha"><label>Aporte novo (R$)' +
+      '<input type="number" id="aporte" min="0" step="100" ' +
+      'inputmode="decimal" placeholder="10000"></label>' +
+      '<label>Ordem mínima (R$)<input type="number" id="aporte-minimo" ' +
+      'min="0" step="100" inputmode="decimal" placeholder="0"></label>' +
+      '<button class="btn" type="button" id="simular">Simular</button></div>' +
+      '<div class="aporte-opcoes"><label class="check-linha">' +
+      '<input type="checkbox" id="usar-caixa"><span>Usar caixa ' +
+      'excedente sobre a ' + s.esc(s.rotuloBase()) + " (" +
+      s.money(caixaExcesso) + ")</span></label>" +
+      '<div><p class="mut">Restrições simples</p><div class="nao-mexer">' +
+      classesNaoMexer + "</div></div></div></div>" +
       '<div id="simulacao"></div></div>' +
       '<div class="card"><h2>Caixa parado' +
       s.infoBtn("Caixa parado",
         "<p>Teto estimado: supõe caixa rendendo zero e Div/JCP a " +
-        "receber conta como caixa no painel.</p>") +
-      '</h2><p>Caixa de ' + s.money(caixa.valor) +
-      " (" + s.num(caixa.pct, 1) + "% do patrimônio, meta oficial " +
-      s.num(caixa.alvo, 1) + "%). " +
-      (caixa.excesso > 0
-        ? "Excesso de <b>" + s.money(caixa.excesso) + "</b> sobre a meta oficial; " +
-          "ao CDI do último mês (" + s.pct(cdiMes, 2) + "), o custo de " +
-          "oportunidade é de até <b>" + s.money(caixa.custoOportunidadeMes) +
-          "</b> por mês."
-        : "Sem excesso sobre a meta oficial.") + "</p></div>" +
+        "receber conta como caixa no painel. A meta é a governante " +
+        "escolhida.</p>") +
+      '</h2><p>Caixa de ' + s.money(caixaItem.valor) + " (" +
+      s.num(caixaItem.atual, 1) + "% do patrimônio, " +
+      s.esc(s.rotuloBase()) + " " +
+      (caixaItem.meta == null ? "sem meta" :
+        s.num(caixaItem.meta, 1) + "%") + "). " +
+      (caixaExcesso > 0
+        ? "Excesso de <b>" + s.money(caixaExcesso) + "</b> sobre a " +
+          s.esc(s.rotuloBase()) + "; ao CDI do último mês (" +
+          s.pct(cdiMes, 2) + "), o custo de oportunidade é de até <b>" +
+          s.money(caixaCusto) + "</b> por mês."
+        : "Sem excesso sobre a " + s.esc(s.rotuloBase()) + ".") +
+      "</p></div>" +
       '<div class="card"><h2>Swing — lotes abertos' +
       s.infoBtn("Swing",
         "<p>Idade do lote (→) contra lucro % (↑); tamanho = valor. " +
         "Toque numa bolha para os números.</p>" +
         "<p>Custo FIFO a partir das Movimentações dos ativos com " +
         "objetivo Swing na aba Swing.</p>") + "</h2>" + scatter +
-      (abertos ? "<table><thead><tr><th>Ativo</th><th>Valor</th><th>Idade</th>" +
-        "<th>Lucro</th></tr></thead><tbody>" + abertos + "</tbody></table>"
+      (abertos ? '<div class="tabela-desktop"><table><thead><tr><th>Ativo</th><th>Valor</th><th>Idade</th>' +
+        "<th>Lucro</th></tr></thead><tbody>" + abertos +
+        "</tbody></table></div>" + abertosLista
         : '<p class="mut">Nenhum lote de swing aberto.</p>') +
       "<h2 style='margin-top:18px'>Swing — realizado por mês (FIFO)</h2>" +
       realizadoBarras +
-      (realizado ? "<table><thead><tr><th>Mês</th><th>Lucro realizado</th>" +
-        "</tr></thead><tbody>" + realizado + "</tbody></table>" +
+      (realizado ? '<div class="tabela-desktop"><table><thead><tr><th>Mês</th><th>Lucro realizado</th>' +
+        "</tr></thead><tbody>" + realizado + "</tbody></table></div>" +
+        realizadoLista +
         "<p>Total realizado: <b class='" + s.cls(swing.realizadoTotal) + "'>" +
         s.sMoney(swing.realizadoTotal) + "</b></p>"
         : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +
@@ -3741,53 +4136,102 @@
 
     document.getElementById("simular").addEventListener("click", function () {
       var aporte = parseFloat(document.getElementById("aporte").value) || 0;
-      var sim = window.CarteiraCalculo.simularAporte(s.D, aporte);
+      var minimo = parseFloat(
+        document.getElementById("aporte-minimo").value) || 0;
+      var naoMexer = Array.prototype.map.call(
+        alvo.querySelectorAll("[data-nao-mexer]:checked"), function (c) {
+          return c.getAttribute("data-nao-mexer");
+        });
+      var sim = window.CarteiraCalculo.simularAporteDecisao(
+        s.D, s.modelo, aporte, s.baseMeta(), {
+          usarCaixaExcedente: document.getElementById("usar-caixa").checked,
+          naoMexerClasses: naoMexer,
+          minimoOrdem: minimo
+        });
       var destino = document.getElementById("simulacao");
-      if (!sim.ordensClasse.length) {
-        destino.innerHTML = '<p class="mut">Informe um aporte maior que zero.</p>';
-        return;
-      }
-      function tabela(titulo, ordens) {
-        return "<h3>" + titulo + "</h3><table><thead><tr><th>Comprar</th>" +
-          "<th>Valor</th><th>Depois</th></tr></thead><tbody>" +
+      function ordensHtml(titulo, ordens) {
+        if (!ordens.length) return "<h3>" + titulo +
+          '</h3><p class="mut">Nenhuma compra sugerida neste nível.</p>';
+        var tabela = '<div class="scrollx tabela-desktop"><table><thead><tr>' +
+          "<th>Comprar</th><th>Valor</th><th>Antes</th><th>Depois</th>" +
+          "<th>Desvio depois</th></tr></thead><tbody>" +
           ordens.map(function (o) {
-            return "<tr><td>" + s.esc(o.nome) + "</td><td>" + s.money(o.comprar) +
-              "</td><td>" + s.num(o.pctDepois, 1) + "% (meta oficial " +
-              s.num(o.alvo, 1) + "%)</td></tr>";
-          }).join("") + "</tbody></table>";
+            return "<tr><td>" + s.esc(o.nome) + "</td><td>" +
+              s.money(o.comprar) + "</td><td>" + s.num(o.atual, 1) +
+              "%</td><td>" + s.num(o.pctDepois, 1) + "% (meta " +
+              s.num(o.alvo, 1) + '%)</td><td class="' +
+              s.cls(-o.desvioDepois) + '">' + s.pct(o.desvioDepois) +
+              " p.p.</td></tr>";
+          }).join("") + "</tbody></table></div>";
+        var lista = s.listaEmpilhadaHtml(ordens.map(function (o) {
+          return { titulo: o.nome, subtitulo: "comprar",
+            principais: [["Valor", s.money(o.comprar)],
+              ["Depois", s.num(o.pctDepois, 1) + "%"],
+              ["Desvio", s.pct(o.desvioDepois) + " p.p.",
+                s.cls(-o.desvioDepois)]],
+            detalhes: [["Antes", s.num(o.atual, 1) + "%"],
+              ["Meta", s.num(o.alvo, 1) + "%"],
+              ["Desvio antes", s.pct(o.desvioAntes) + " p.p."],
+              ["Valor depois", s.money(o.valorDepois)]] };
+        }), titulo);
+        return "<h3>" + titulo + "</h3>" + tabela + lista;
       }
-      var antesDepois = s.barrasDivergentes(sim.ordensClasse.map(function (o) {
-        return { nome: o.nome, valor: o.pctDepois - o.alvo,
+      var desvios = s.barrasDivergentes(sim.classes.filter(function (o) {
+        return o.desvioDepois != null;
+      }).map(function (o) {
+        return { nome: o.nome, valor: o.desvioDepois,
           pop: s.popHtml(o.nome, [
             s.linhaPop("#8a94a6", "Antes", s.num(o.atual, 1) + "%"),
             s.linhaPop("#3b82c4", "Depois", s.num(o.pctDepois, 1) + "%"),
-            s.linhaPop("#b23a2e", "Meta oficial", s.num(o.alvo, 1) + "%"),
+            s.linhaPop("#b23a2e", s.rotuloBase(), s.num(o.alvo, 1) + "%"),
             s.linhaPop("#4da167", "Comprar", s.money(o.comprar))
           ]) };
       }));
       destino.innerHTML =
-        '<p>Patrimônio depois do aporte: <b class="money" ' +
-        'id="sim-patrimonio">' + s.money(sim.patrimonioDepois) + "</b></p>" +
-        "<h3>Desvio depois do aporte (p.p. vs. meta oficial)</h3>" + antesDepois +
-        tabela("Por classe", sim.ordensClasse) +
-        tabela("Por subclasse", sim.ordensSubclasse) +
+        '<div class="aporte-resumo">' +
+        '<div class="kpi"><b>' + s.money(sim.patrimonioDepois) +
+        '</b><span>Patrimônio depois</span></div>' +
+        '<div class="kpi"><b>' + s.money(sim.comprado) +
+        '</b><span>Compras sugeridas</span></div>' +
+        '<div class="kpi"><b>' + s.money(sim.sobra) +
+        '</b><span>Sobra</span></div>' +
+        '<div class="kpi"><b>' + s.money(sim.caixaDepois) +
+        '</b><span>Caixa depois</span></div></div>' +
+        '<p class="mut">Premissas: ' + s.esc(s.rotuloBase()) +
+        "; aporte novo " + s.money(sim.aporte) + "; caixa excedente " +
+        "usado " + s.money(sim.caixaUsado) + "; ordem mínima " +
+        s.money(sim.minimoOrdem) + "; não mexer: " +
+        (sim.naoMexerClasses.length
+          ? s.esc(sim.naoMexerClasses.join(", ")) : "nenhuma classe") +
+        ". Ordens por classe/subclasse; ativo individual não é " +
+        "sustentado por meta nas fontes." +
+        (sim.classesSemSubclasseConsistente.length
+          ? " Subclasse não detalhada em " +
+            s.esc(sim.classesSemSubclasseConsistente.join(", ")) +
+            " porque os valores/metas das folhas não fecham com a classe."
+          : "") + " Simulação, sem execução.</p>" +
+        "<h3>Desvio depois (p.p. vs. " + s.esc(s.rotuloBase()) +
+        ")</h3>" + desvios +
+        ordensHtml("Ordens sugeridas por classe", sim.ordensClasse) +
+        ordensHtml("Ordens sugeridas por subclasse",
+          sim.ordensSubclasse) +
         '<p><button class="btn" type="button" id="copiar-ordens">' +
         '<span class="troca">Copiar lista de ordens</span></button></p>';
       s.ligarPops(destino);
-      var elPat = document.getElementById("sim-patrimonio");
-      if (elPat) {
-        elPat.setAttribute("data-v", sim.patrimonioDepois - aporte);
-        s.animarNumero(elPat, sim.patrimonioDepois, function (v) {
-          return s.money(v);
-        });
-      }
       document.getElementById("copiar-ordens").addEventListener("click", function () {
-        var texto = "Ordens de aporte (meta oficial) — " +
-          aporte.toLocaleString("pt-BR") +
-          "\n" + sim.ordensSubclasse.map(function (o) {
+        var linhas = (sim.ordensSubclasse.length
+          ? sim.ordensSubclasse : sim.ordensClasse).map(function (o) {
             return "Comprar " + o.nome + ": R$ " +
               o.comprar.toLocaleString("pt-BR");
-          }).join("\n");
+          });
+        var texto = "Simulação de aporte (" + s.rotuloBase() +
+          ") — sem execução\nAporte novo: R$ " +
+          sim.aporte.toLocaleString("pt-BR") +
+          "\nCaixa excedente usado: R$ " +
+          sim.caixaUsado.toLocaleString("pt-BR") +
+          "\nSobra: R$ " + sim.sobra.toLocaleString("pt-BR") +
+          "\n" + (linhas.length ? linhas.join("\n")
+            : "Nenhuma compra sugerida.");
         function pronto() {
           var b = document.getElementById("copiar-ordens");
           s.trocarTextoBotao(b, "✓ Copiado"); b.classList.add("feito");
@@ -3810,6 +4254,15 @@
     var s = v2(), alvo = document.getElementById("historico-ir");
     if (!s || !alvo) return;
     var ir = window.CarteiraCalculo.irSwingResumo(s.modelo);
+    var listaIr = s.listaEmpilhadaHtml(
+      ir.meses.slice().reverse().map(function (m) {
+        return { titulo: s.mesRotulo(m.mes), subtitulo: m.mes,
+          principais: [["Vendas", s.money(m.vendas)],
+            ["Lucro", s.sMoney(m.lucro), s.cls(m.lucro)],
+            ["DARF", m.isento ? "isento" : s.money(m.darfEstimado)]],
+          detalhes: [["Regra", m.isento
+            ? "isento (vendas ≤ R$ 20 mil)" : "DARF estimado"]] };
+      }), "IR do swing por mês");
     var linhas = ir.meses.slice().reverse().map(function (m) {
       return "<tr><td>" + s.esc(m.mes) + "</td><td>" + s.money(m.vendas) +
         '</td><td class="' + s.cls(m.lucro) + '">' + s.sMoney(m.lucro) +
@@ -3844,9 +4297,10 @@
         "abas, então não há número de proventos aqui.</p>" +
         "<p>Não é apuração oficial.</p>") + "</h2>" +
       (irBarras ? '<div class="money">' + irBarras + "</div>" : "") +
-      (linhas ? "<table><thead><tr><th>Mês</th><th>Vendas</th><th>Lucro</th>" +
+      (linhas ? '<div class="tabela-desktop"><table><thead><tr><th>Mês</th><th>Vendas</th><th>Lucro</th>' +
         "<th>DARF estimado</th></tr></thead><tbody>" + linhas +
-        "</tbody></table><p>DARF total estimado no período: <b>" +
+        "</tbody></table></div>" + listaIr +
+        "<p>DARF total estimado no período: <b>" +
         s.money(ir.darfTotalEstimado) + "</b> · prejuízo acumulado a " +
         "compensar: " + s.money(ir.prejuizoAcumulado) + "</p>"
         : '<p class="mut">Nenhuma venda de swing nas Movimentações.</p>') +

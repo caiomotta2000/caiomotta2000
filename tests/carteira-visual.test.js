@@ -47,7 +47,7 @@ test("gráficos novos por aba", () => {
     "Nível 1 · Grandes classes", "Nível 2 · Subclasses",
     "Nível 3 · Concentração",
     "Drawdown da cota no período", "Retorno anual", "Últimos 12 meses",
-    "Desvio depois do aporte", "Idade do lote",
+    "Desvio depois (p.p. vs. ", "Idade do lote",
     "DARF estimado por mês", "function donut", "function graficoBarras",
     "function barrasDivergentes"])
     assert.ok(html.includes(s), s);
@@ -72,9 +72,9 @@ test("reduced-motion respeitado", () => {
 test("leitura, login e módulos intocados; bug do caixa corrigido", () => {
   assert.ok(html.includes('"Swing!A1:BZ"'));
   assert.ok(html.includes("spreadsheets.readonly"));
-  assert.ok(html.includes('<script src="js/calculo.js?v=20270101-1"></script>'),
+  assert.ok(html.includes('<script src="js/calculo.js?v=20270101-2"></script>'),
     "cache-busting na versão desta entrega");
-  assert.ok(html.includes("s.num(caixa.alvo, 1)"), "alvo do caixa sem NaN");
+  assert.ok(html.includes("s.num(caixaItem.meta, 1)"), "meta governante do caixa sem NaN");
   assert.ok(!html.includes("caixa.alvoPct"));
 });
 

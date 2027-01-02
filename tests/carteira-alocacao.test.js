@@ -278,13 +278,13 @@ test("UI: seletor persistido, selo, privacidade e rótulos de base", () => {
   assert.ok(item.includes("ajusteTexto(it)"));
   assert.ok(html.includes("body.priv .money"), "privacidade global");
   // Auditoria: cada aba diz a base que usa.
-  assert.ok(html.includes("da meta oficial ·"), "alertas da Hoje");
-  assert.ok(html.includes("Ajuste pela meta oficial"), "próxima decisão");
-  assert.ok(html.includes("Desvio por classe — meta oficial"), "Decisões");
-  assert.ok(html.includes("aproximando cada classe/subclasse da <b>meta oficial</b>"),
+  assert.ok(html.includes("da \" + rotuloBase()"), "alertas da Hoje");
+  assert.ok(html.includes("Ajuste pela \" + rotuloBase()"), "próxima decisão");
+  assert.ok(html.includes("Desvio por classe — ' + rotuloBase()"), "Decisões");
+  assert.ok(html.includes("aproximando classes e subclasses da <b>"),
     "simulador de aporte");
-  assert.ok(html.includes("sobre a meta oficial"), "caixa parado");
-  assert.ok(html.includes("meta é a meta do simulador"), "Cenários");
+  assert.ok(html.includes("Sem excesso sobre a \" + s.esc(s.rotuloBase())"), "caixa parado");
+  assert.ok(html.includes("meta do simulador é referência de projeção"), "Cenários");
   assert.ok(html.includes("Real na meta (simulador)"), "tabela Cenários");
   assert.ok(!html.includes("do alvo ·"), "sem 'alvo' sem base nos alertas");
   // Leitura larga da aba Cenários (nome/número podem crescer).
@@ -371,7 +371,7 @@ test("renderiza as 8 abas em DOM falso, sem NaN/undefined", () => {
         tab + " sem NaN/undefined (base " + base + ")");
     }
     const aloc = elementos["tab-alocacao"].innerHTML;
-    assert.ok(aloc.includes("Base de meta"));
+    assert.ok(aloc.includes("Meta governante"));
     assert.ok(aloc.includes("Nível 1 · Grandes classes"));
     assert.ok(aloc.includes("Nível 2 · Subclasses"));
     assert.ok(aloc.includes("Nível 3 · Posições"));
@@ -380,8 +380,8 @@ test("renderiza as 8 abas em DOM falso, sem NaN/undefined", () => {
       : "Grandes classes — meta oficial"));
     assert.ok(elementos["tab-cenarios"].innerHTML
       .includes("meta do simulador"));
-    assert.ok(elementos["tab-decisoes"].innerHTML
-      .includes("meta oficial"));
+    assert.ok(elementos["tab-decisoes"].innerHTML.includes(
+      base === "simulador" ? "meta do simulador" : "meta oficial"));
     assert.ok(elementos["tab-fernando"].innerHTML
       .includes("não foi encontrada"), "sem aba Fernando: aviso claro");
     // Navegação troca a aba visível.
