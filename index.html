@@ -8,8 +8,37 @@
 <meta name="apple-mobile-web-app-title" content="Lili Leitura">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#8fd3ff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171233">
+<meta name="theme-color" content="#8fd3ff">
+<script>
+/* Tema antes da pintura: a escolha salva manda; Automático segue o aparelho. */
+(function(){
+  var CHAVE='leituraDivertida_tema_v1', pref='auto';
+  try{ var salvo=localStorage.getItem(CHAVE); if(salvo==='claro'||salvo==='escuro'||salvo==='auto') pref=salvo; }catch(e){}
+  var mq=window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function efetivo(){ return pref==='auto' ? (mq && mq.matches ? 'escuro' : 'claro') : pref; }
+  function aplicar(){
+    var e=efetivo(), raiz=document.documentElement;
+    raiz.dataset.tema=pref; raiz.dataset.temaEfetivo=e;
+    raiz.style.colorScheme=e==='escuro'?'dark':'light';
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta) meta.setAttribute('content',e==='escuro'?'#171233':'#8fd3ff');
+    return e;
+  }
+  function avisar(){ try{ document.dispatchEvent(new CustomEvent('lili-tema',{detail:{preferencia:pref,efetivo:efetivo()}})); }catch(e){} }
+  function definir(v){
+    pref=(v==='claro'||v==='escuro'||v==='auto')?v:'auto';
+    try{ localStorage.setItem(CHAVE,pref); }catch(e){}
+    aplicar(); avisar(); return pref;
+  }
+  window.LiliTema={chave:CHAVE,preferencia:function(){return pref;},efetivo:efetivo,aplicar:aplicar,definir:definir};
+  aplicar();
+  if(mq){
+    var mudou=function(){ if(pref==='auto'){ aplicar(); avisar(); } };
+    if(mq.addEventListener) mq.addEventListener('change',mudou);
+    else if(mq.addListener) mq.addListener(mudou);
+  }
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -557,45 +586,102 @@
     .cartao,.balao,.topo,.dock,.perfil,.stat,.atalho{outline-width:2px}
     .dock button:not([aria-current="page"]){opacity:1}
   }
-  @media (prefers-color-scheme:dark){
-    :root{--texto:#fff8e8;--contorno:rgba(255,248,232,.72);--papel:#241d4d;
+  /* Escuro efetivo: manual ou Automático seguindo o aparelho. */
+  html[data-tema-efetivo="escuro"]{--texto:#fff8e8;--contorno:rgba(255,248,232,.72);--papel:#241d4d;
       --vidro:rgba(42,34,86,.82);--vidro-forte:rgba(48,39,96,.94);--vidro-suave:rgba(255,255,255,.14);
       --vidro-borda:rgba(255,255,255,.38);
       --vidro-sombra:0 20px 46px rgba(0,0,0,.38),0 4px 16px rgba(0,0,0,.28);
       --vidro-brilho:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.10)}
-    body{background:#171233;background-image:
+  html[data-tema-efetivo="escuro"] body{background:#171233;background-image:
       radial-gradient(circle at 15% 18%,rgba(255,255,255,.92) 0 3px,transparent 4px),
       radial-gradient(circle at 78% 12%,rgba(255,255,255,.8) 0 2px,transparent 3px),
       radial-gradient(circle at 88% 30%,rgba(255,210,63,.75) 0 2px,transparent 3px),
       linear-gradient(#171233 0%,#2a2160 68%,#174d3a 68%,#123d2e 100%)}
-    .cartao{background:linear-gradient(145deg,rgba(58,47,112,.82),rgba(36,29,77,.86))}
-    .balao,.menu-idioma,.versoes-modal .cartao{background:var(--vidro-forte)}
-    .balao:before{border-right-color:rgba(48,39,96,.96)}
-    .topo,.dock{background:linear-gradient(145deg,rgba(58,47,112,.72),rgba(36,29,77,.62))}
-    .ola .av,.atalho .ic,.avatar,.perfil .del{background:rgba(255,255,255,.16)}
-    .perfil{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.82));color:var(--texto)}
-    .perfil.sel{background:linear-gradient(145deg,rgba(255,230,120,.96),rgba(255,210,63,.88));color:#2d2250}
-    .perfil.novo{background:rgba(255,255,255,.10)}
-    input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{
-      background:rgba(23,18,51,.82);color:var(--texto);border-color:rgba(255,248,232,.72)}
-    .btn.branco,.voltar,.idioma,.rk-periodo,.menu-idioma button{background:rgba(255,255,255,.16);color:var(--texto)}
-    .idioma.sel.pt,.idioma.sel.es,.rk-periodo.sel{color:#2d2250}
-    .stat,.atalho{color:#2d2250}
-    .seq-dia,.medalha,.rk-local-linha,.rk-linha,.q-item,.resp,.mapa-ponto,.trofeu,.upload{
-      background:rgba(255,255,255,.13);color:var(--texto)}
-    .seq-dia.leu{background:rgba(61,220,151,.34)}.seq-dia.escudo{background:rgba(58,180,255,.34)}
-    .seq-dia.falhado{background:rgba(255,255,255,.08)}.mapa-ponto.conquistado{background:rgba(61,220,151,.30)}
-    .mapa-ponto.atual{background:rgba(255,210,63,.88);color:#2d2250}.mapa-ponto.futuro{background:rgba(255,255,255,.08)}
-    .rk-local-linha.eu,.rk-linha.eu{background:rgba(255,210,63,.88);color:#2d2250}
-    .opcao{background:rgba(255,255,255,.16);color:var(--texto)}
-    .opcao:nth-child(1){background:rgba(255,210,63,.34)}.opcao:nth-child(2){background:rgba(58,180,255,.34)}
-    .opcao:nth-child(3){background:rgba(255,95,162,.34)}
-    .btn-musica,.btn-idioma,.versao-app{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.72));color:var(--texto)}
-    .btn-idioma small{color:var(--texto)}
-    .dock button{color:var(--texto)}.dock button[aria-current="page"]{color:#2d2250}
-    .meta-barra{background:rgba(23,18,51,.72)}.meta-txt{text-shadow:0 1px 0 rgba(0,0,0,.35)}
-    .erro{color:#ffb3cd}.seq-recorde,.seq-escudo,.mapa-faltam,.rk-local-linha .paginas,.rk-linha .xp{color:#ffd23f}
-    .certificado{color:#2d2250}
+  html[data-tema-efetivo="escuro"] .cartao{background:linear-gradient(145deg,rgba(58,47,112,.82),rgba(36,29,77,.86))}
+  html[data-tema-efetivo="escuro"] .balao,html[data-tema-efetivo="escuro"] .menu-idioma,html[data-tema-efetivo="escuro"] .versoes-modal .cartao{background:var(--vidro-forte)}
+  html[data-tema-efetivo="escuro"] .balao:before{border-right-color:rgba(48,39,96,.96)}
+  html[data-tema-efetivo="escuro"] .topo,html[data-tema-efetivo="escuro"] .dock{background:linear-gradient(145deg,rgba(58,47,112,.72),rgba(36,29,77,.62))}
+  html[data-tema-efetivo="escuro"] .ola .av,html[data-tema-efetivo="escuro"] .atalho .ic,html[data-tema-efetivo="escuro"] .avatar,html[data-tema-efetivo="escuro"] .perfil .del{background:rgba(255,255,255,.16)}
+  html[data-tema-efetivo="escuro"] .perfil{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.82));color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .perfil.sel{background:linear-gradient(145deg,rgba(255,230,120,.96),rgba(255,210,63,.88));color:#2d2250}
+  html[data-tema-efetivo="escuro"] .perfil.novo{background:rgba(255,255,255,.10)}
+  html[data-tema-efetivo="escuro"] input[type=text],html[data-tema-efetivo="escuro"] input[type=number],html[data-tema-efetivo="escuro"] input[type=password],html[data-tema-efetivo="escuro"] input[type=date],html[data-tema-efetivo="escuro"] select,html[data-tema-efetivo="escuro"] textarea{background:rgba(23,18,51,.82);color:var(--texto);border-color:rgba(255,248,232,.72)}
+  html[data-tema-efetivo="escuro"] .btn.branco,html[data-tema-efetivo="escuro"] .voltar,html[data-tema-efetivo="escuro"] .idioma,html[data-tema-efetivo="escuro"] .rk-periodo,html[data-tema-efetivo="escuro"] .menu-idioma button{background:rgba(255,255,255,.16);color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .idioma.sel.pt,html[data-tema-efetivo="escuro"] .idioma.sel.es,html[data-tema-efetivo="escuro"] .rk-periodo.sel{color:#2d2250}
+  html[data-tema-efetivo="escuro"] .stat,html[data-tema-efetivo="escuro"] .atalho{color:#2d2250}
+  html[data-tema-efetivo="escuro"] .seq-dia,html[data-tema-efetivo="escuro"] .medalha,html[data-tema-efetivo="escuro"] .rk-local-linha,html[data-tema-efetivo="escuro"] .rk-linha,html[data-tema-efetivo="escuro"] .q-item,html[data-tema-efetivo="escuro"] .resp,html[data-tema-efetivo="escuro"] .mapa-ponto,html[data-tema-efetivo="escuro"] .trofeu,html[data-tema-efetivo="escuro"] .upload{background:rgba(255,255,255,.13);color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .seq-dia.leu{background:rgba(61,220,151,.34)}
+  html[data-tema-efetivo="escuro"] .seq-dia.escudo{background:rgba(58,180,255,.34)}
+  html[data-tema-efetivo="escuro"] .seq-dia.falhado{background:rgba(255,255,255,.08)}
+  html[data-tema-efetivo="escuro"] .mapa-ponto.conquistado{background:rgba(61,220,151,.30)}
+  html[data-tema-efetivo="escuro"] .mapa-ponto.atual{background:rgba(255,210,63,.88);color:#2d2250}
+  html[data-tema-efetivo="escuro"] .mapa-ponto.futuro{background:rgba(255,255,255,.08)}
+  html[data-tema-efetivo="escuro"] .rk-local-linha.eu,html[data-tema-efetivo="escuro"] .rk-linha.eu{background:rgba(255,210,63,.88);color:#2d2250}
+  html[data-tema-efetivo="escuro"] .opcao{background:rgba(255,255,255,.16);color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .opcao:nth-child(1){background:rgba(255,210,63,.34)}
+  html[data-tema-efetivo="escuro"] .opcao:nth-child(2){background:rgba(58,180,255,.34)}
+  html[data-tema-efetivo="escuro"] .opcao:nth-child(3){background:rgba(255,95,162,.34)}
+  html[data-tema-efetivo="escuro"] .btn-musica,html[data-tema-efetivo="escuro"] .btn-idioma,html[data-tema-efetivo="escuro"] .versao-app{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.72));color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .btn-idioma small{color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .dock button{color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .dock button[aria-current="page"]{color:#2d2250}
+  html[data-tema-efetivo="escuro"] .meta-barra{background:rgba(23,18,51,.72)}
+  html[data-tema-efetivo="escuro"] .meta-txt{text-shadow:0 1px 0 rgba(0,0,0,.35)}
+  html[data-tema-efetivo="escuro"] .erro{color:#ffb3cd}
+  html[data-tema-efetivo="escuro"] .seq-recorde,html[data-tema-efetivo="escuro"] .seq-escudo,html[data-tema-efetivo="escuro"] .mapa-faltam,html[data-tema-efetivo="escuro"] .rk-local-linha .paginas,html[data-tema-efetivo="escuro"] .rk-linha .xp{color:#ffd23f}
+  html[data-tema-efetivo="escuro"] .certificado{color:#2d2250}
+
+  /* ===== 2.8: Claro / Escuro / Automático ===== */
+  html{color-scheme:light}
+  html[data-tema-efetivo="escuro"]{color-scheme:dark}
+  .btn-tema{position:fixed;left:172px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:46;
+    width:56px;height:56px;border-radius:50%;border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,251,240,.64));color:var(--texto);
+    font:inherit;font-size:1.55rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;
+    box-shadow:var(--vidro-brilho),0 14px 30px rgba(45,34,80,.20);
+    -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .24s var(--mola),box-shadow .24s var(--suave)}
+  .btn-tema:active{transform:scale(.93)}
+  .menu-tema{position:fixed;left:172px;bottom:calc(env(safe-area-inset-bottom,0px) + 164px);z-index:60;
+    display:none;flex-direction:column;gap:8px;min-width:204px;padding:10px;border-radius:26px;
+    background:var(--vidro-forte);border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    box-shadow:var(--vidro-brilho),var(--vidro-sombra);color:var(--texto);
+    -webkit-backdrop-filter:blur(22px) saturate(175%);backdrop-filter:blur(22px) saturate(175%)}
+  .menu-tema.aberto{display:flex}
+  .menu-tema button{font:inherit;font-weight:800;font-size:1.12rem;min-height:56px;border:2px solid rgba(45,34,80,.55);
+    border-radius:18px;background:rgba(255,255,255,.74);color:var(--texto);padding:8px 14px;cursor:pointer;
+    display:flex;align-items:center;gap:10px;text-align:left;box-shadow:var(--vidro-brilho);
+    -webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .22s var(--mola),background .22s var(--suave)}
+  .menu-tema button:active{transform:scale(.97)}
+  .menu-tema button.sel{background:linear-gradient(145deg,rgba(255,230,120,.98),rgba(255,210,63,.90));color:#2d2250;
+    box-shadow:0 0 0 3px rgba(255,255,255,.88),0 10px 22px rgba(45,34,80,.18)}
+  .menu-tema .tema-check{margin-left:auto;font-size:1.25rem;opacity:0}
+  .menu-tema button.sel .tema-check{opacity:1}
+  body.sem-dock .btn-tema{bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+  body.sem-dock .menu-tema{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)}
+  html[data-tema-efetivo="escuro"] .btn-tema,
+  html[data-tema-efetivo="escuro"] .menu-tema{background:linear-gradient(145deg,rgba(58,47,112,.90),rgba(36,29,77,.80));color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .menu-tema button{background:rgba(255,255,255,.15);border-color:rgba(255,248,232,.58);color:var(--texto)}
+  html[data-tema-efetivo="escuro"] .menu-tema button.sel{background:linear-gradient(145deg,rgba(255,230,120,.98),rgba(255,210,63,.90));color:#2d2250}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .btn-tema,.menu-tema{background:var(--papel)}
+    .menu-tema button{background:#fff}
+    html[data-tema-efetivo="escuro"] .btn-tema,html[data-tema-efetivo="escuro"] .menu-tema,
+    html[data-tema-efetivo="escuro"] .btn-musica,html[data-tema-efetivo="escuro"] .btn-idioma,
+    html[data-tema-efetivo="escuro"] .versao-app{background:#241d4d;color:var(--texto)}
+    html[data-tema-efetivo="escuro"] .menu-tema button{background:#332a66;color:var(--texto)}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    .btn-tema,.menu-tema{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--papel)}
+    .menu-tema button{background:#fff}
+    html[data-tema-efetivo="escuro"] .btn-tema,html[data-tema-efetivo="escuro"] .menu-tema,
+    html[data-tema-efetivo="escuro"] .btn-musica,html[data-tema-efetivo="escuro"] .btn-idioma,
+    html[data-tema-efetivo="escuro"] .versao-app{background:#241d4d;color:var(--texto)}
+    html[data-tema-efetivo="escuro"] .menu-tema button{background:#332a66;color:var(--texto)}
+  }
+  @media (max-width:430px){
+    .btn-tema{left:168px;width:54px;height:54px}
+    .menu-tema{left:12px;right:12px;min-width:0}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -608,11 +694,17 @@
 <body class="sem-dock">
 <button id="btn-idioma" class="btn-idioma" aria-label="Idioma do app" onclick="alternarIdioma()">🇧🇷<small>PT</small></button>
 <div id="menu-idioma" class="menu-idioma" data-notr="1"></div>
+<button id="btn-tema" class="btn-tema" type="button" aria-label="Tema do app" title="Tema do app" aria-haspopup="true" aria-expanded="false" onclick="alternarTema()">✨</button>
+<div id="menu-tema" class="menu-tema" role="menu" aria-label="Tema do app">
+  <button type="button" role="menuitemradio" aria-checked="false" data-tema-opcao="claro" onclick="definirTema('claro')"><span aria-hidden="true">☀️</span><span>Claro</span><span class="tema-check" aria-hidden="true">✓</span></button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-tema-opcao="escuro" onclick="definirTema('escuro')"><span aria-hidden="true">🌙</span><span>Escuro</span><span class="tema-check" aria-hidden="true">✓</span></button>
+  <button type="button" role="menuitemradio" aria-checked="false" data-tema-opcao="auto" onclick="definirTema('auto')"><span aria-hidden="true">✨</span><span>Automático</span><span class="tema-check" aria-hidden="true">✓</span></button>
+</div>
 <button id="btn-musica" class="btn-musica mudo" aria-label="Ligar ou desligar a música" onclick="alternarMusica()">🔇</button>
 <div class="app">
 
   <!-- LOGIN -->
-  <button id="versao-app" class="versao-app" onclick="abrirVersoes()">Lili 2.7 · 02/01/2027</button>
+  <button id="versao-app" class="versao-app" onclick="abrirVersoes()">Lili 2.8 · 02/01/2027</button>
   <div id="versoes-modal" class="versoes-modal" onclick="if(event.target===this)this.style.display='none'">
     <div class="cartao"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
     <button class="btn verde" onclick="document.getElementById('versoes-modal').style.display='none'">Fechar</button></div>
@@ -1374,7 +1466,7 @@ function desenharGrafico(mes){
   const leg=document.getElementById('legenda-grafico');
   if(leg) leg.innerHTML=series.map(k=>`<span><i style="background:${IDIOMAS_LEITURA[k].cor}"></i>${bandeira(k)} ${nomeLang(k)}</span>`).join('');
   const esq=28, base=H-22, topo=10, larg=(W-esq-4)/diasMes;
-  const escuro=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const escuro=document.documentElement.dataset.temaEfetivo==='escuro';
   const corTexto=escuro?'#fff8e8':'#2d2250';
   g.font='bold 11px "Baloo 2",sans-serif'; g.fillStyle=corTexto; g.strokeStyle=escuro?'rgba(255,248,232,.22)':'rgba(45,34,80,.15)'; g.lineWidth=1;
   for(let i=0;i<=4;i++){
@@ -2477,7 +2569,7 @@ ${resp.length?resp.join('\n'):'  nenhuma nesta semana'}`);
 // o serviço entrega de verdade. O anexo continua sendo tentado, mas quem
 // vale como backup é o campo “Backup (JSON)”.
 function montarCamposResumo(assunto, resumo, banco, salvoEm, hoje){
-  const json=JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.7', salvoEm, dados:banco});
+  const json=JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.8', salvoEm, dados:banco});
   const kb=Math.max(1, Math.round(json.length/1024));
   const instrucao=`Cópia completa do histórico no campo “Backup (JSON)” abaixo (${kb} KB). Para restaurar: copie todo o conteúdo desse campo, salve como um arquivo .json e, no app, use “📂 Trazer histórico de um arquivo”. Se o e-mail inserir quebras de linha no meio do texto, não tem problema: o app ignora.`;
   return {
@@ -2733,6 +2825,7 @@ function montarLog(){
 
 /* ============ HISTÓRICO DE VERSÕES ============ */
 const VERSOES=[
+ ['2.8','02/01/2027','🌗 Versão 2.8! Agora você escolhe o tema da Lili: Claro, Escuro ou Automático, seguindo o aparelho. Toque no sol, na lua ou nas estrelinhas para trocar quando quiser. A escolha fica guardada neste aparelho e XP, ranking, backup e suas leituras não mudaram. 🦉'],
  ['2.7','02/01/2027','🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉'],
  ['2.6','31/12/2026','📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾'],
  ['2.5','31/12/2026','🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉'],
@@ -3160,7 +3253,7 @@ function abrirApagarPerfil(nome){
 }
 function backupDoPerfil(nome){
   const us=banco.usuarios[nome];
-  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.7', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
+  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.8', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
 }
 function mostrarApagar(nome){
   const us=banco.usuarios[nome], cx=document.getElementById('apagar-caixa'); if(!us) return;
@@ -3437,6 +3530,7 @@ const EN={
 'Marcar esta pergunta como errada? Ela vai valer 10 XP e os pais vão ver no histórico.':'Mark this question as wrong? It will be worth 10 XP and your parents will see it in the history.','Marcar esta pergunta como errada? Ela vai valer 10 XP.':'Mark this question as wrong? It will be worth 10 XP.','⚠️ Pergunta errada':'⚠️ Wrong question',
 'Nível':'Level','XP':'XP','Criança':'Child','Conquistada!':'Earned!','nenhum':'none','Legalzinho!':'Pretty good!','Legalzinho! 🙂':'Pretty good! 🙂',
 "Idioma do app":"App language",
+"Tema do app":"App theme","Claro":"Light","Escuro":"Dark","Automático":"Automatic",
 "Novo perfil":"New profile",
 "É rapidinho!":"It's quick!",
 "Apagar perfil":"Delete profile",
@@ -3643,6 +3737,7 @@ const EN={
 'Você está no pódio! Continue lendo! 🎉':'You are on the podium! Keep reading! 🎉',
 'Todo mundo pode subir: cada página conta! 📖':'Everyone can climb: every page counts! 📖',
 '🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉':'🏆 Version 2.5! The Readers Ranking on this device is here: a podium with medals, pages this week, this month and in total, reading days and books finished. If it\'s a tie, everyone shares the same place! The group ranking is still right below. Thanks for the idea, Pedro! 🦉',
+'🌗 Versão 2.8! Agora você escolhe o tema da Lili: Claro, Escuro ou Automático, seguindo o aparelho. Toque no sol, na lua ou nas estrelinhas para trocar quando quiser. A escolha fica guardada neste aparelho e XP, ranking, backup e suas leituras não mudaram. 🦉':'🌗 Version 2.8! Now you choose Lili’s theme: Light, Dark or Automatic, following your device. Tap the sun, the moon or the little stars to change whenever you like. Your choice stays saved on this device, and XP, ranking, backup and your readings did not change. 🦉',
 '🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉':'🫧 Version 2.7! Lili got real glass: a floating navigation bar with a sliding indicator, translucent cards and buttons with glowing edges, springy taps, rolling numbers and a starry-night dark mode. The main action moved up on the panel and everything stays easy to read. XP, ranking, backup and your readings did not change. 🦉',
 '📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾':'📧 Version 2.6! The weekly email summary now carries the copy of the history in the message body, in the “Backup (JSON)” field — before it went as an attachment and never arrived. Now the history is truly kept safe outside the iPad. 💾',
 };
@@ -4062,6 +4157,7 @@ const ES={
 "Legalzinho!":"¡Bastante bien!",
 "Legalzinho! 🙂":"¡Bastante bien! 🙂",
 "Idioma do app":"Idioma de la app",
+"Tema do app":"Tema de la app","Claro":"Claro","Escuro":"Oscuro","Automático":"Automático",
 "Novo perfil":"Nuevo perfil",
 "É rapidinho!":"¡Es rapidito!",
 "Apagar perfil":"Borrar perfil",
@@ -4263,6 +4359,7 @@ const ES={
 "Você está no pódio! Continue lendo! 🎉":"¡Estás en el podio! ¡Sigue leyendo! 🎉",
 "Todo mundo pode subir: cada página conta! 📖":"Todos pueden subir: ¡cada página cuenta! 📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 ¡Versión 2.5! Llegó el Ranking de lectores en este dispositivo: podio con medallas, páginas de esta semana, de este mes y en total, días de lectura y libros terminados. Si hay empate, todos comparten el mismo lugar. El ranking del grupo sigue justo debajo. ¡Gracias por la idea, Pedro! 🦉",
+"🌗 Versão 2.8! Agora você escolhe o tema da Lili: Claro, Escuro ou Automático, seguindo o aparelho. Toque no sol, na lua ou nas estrelinhas para trocar quando quiser. A escolha fica guardada neste aparelho e XP, ranking, backup e suas leituras não mudaram. 🦉":"🌗 ¡Versión 2.8! Ahora eliges el tema de Lili: Claro, Oscuro o Automático, siguiendo tu dispositivo. Toca el sol, la luna o las estrellitas para cambiar cuando quieras. Tu elección queda guardada en este dispositivo y XP, ranking, copia de seguridad y tus lecturas no cambiaron. 🦉",
 "🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 ¡Versión 2.7! Lili tiene vidrio de verdad: barra de navegación flotante con indicador que se desliza, tarjetas y botones translúcidos con brillo en los bordes, toque elástico, números que ruedan y modo oscuro de noche estrellada. La acción principal subió en el panel y todo sigue siendo fácil de leer. XP, ranking, copia de seguridad y tus lecturas no cambiaron. 🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 ¡Versión 2.6! El resumen semanal por correo ahora lleva la copia del historial en el cuerpo del mensaje, en el campo “Backup (JSON)”: antes iba como adjunto y no llegaba. Así el historial queda guardado de verdad fuera del iPad. 💾",
 };
@@ -4682,6 +4779,7 @@ const FR={
 "Legalzinho!":"Pas mal !",
 "Legalzinho! 🙂":"Pas mal ! 🙂",
 "Idioma do app":"Langue de l'appli",
+"Tema do app":"Thème de l'appli","Claro":"Clair","Escuro":"Sombre","Automático":"Automatique",
 "Novo perfil":"Nouveau profil",
 "É rapidinho!":"C'est super rapide !",
 "Apagar perfil":"Supprimer le profil",
@@ -4883,6 +4981,7 @@ const FR={
 "Você está no pódio! Continue lendo! 🎉":"Tu es sur le podium ! Continue à lire ! 🎉",
 "Todo mundo pode subir: cada página conta! 📖":"Tout le monde peut monter : chaque page compte ! 📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 Version 2.5 ! Le Classement des lecteurs sur cet appareil est là : un podium avec des médailles, les pages de cette semaine, de ce mois et au total, les jours de lecture et les livres terminés. En cas d'égalité, tout le monde partage la même place ! Le classement du groupe est toujours juste en dessous. Merci pour l'idée, Pedro ! 🦉",
+"🌗 Versão 2.8! Agora você escolhe o tema da Lili: Claro, Escuro ou Automático, seguindo o aparelho. Toque no sol, na lua ou nas estrelinhas para trocar quando quiser. A escolha fica guardada neste aparelho e XP, ranking, backup e suas leituras não mudaram. 🦉":"🌗 Version 2.8 ! Maintenant, tu choisis le thème de Lili : Clair, Sombre ou Automatique, en suivant ton appareil. Touche le soleil, la lune ou les petites étoiles pour changer quand tu veux. Ton choix reste enregistré sur cet appareil, et l’XP, le classement, la sauvegarde et tes lectures n’ont pas changé. 🦉",
 "🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 Version 2.7 ! Lili a du vrai verre : barre de navigation flottante avec indicateur qui glisse, cartes et boutons translucides aux bords brillants, toucher élastique, nombres qui défilent et mode sombre de nuit étoilée. L’action principale est montée dans le panneau et tout reste facile à lire. XP, classement, sauvegarde et tes lectures n’ont pas changé. 🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 Version 2.6 ! Le résumé hebdomadaire par e-mail contient maintenant la copie de l'historique dans le corps du message, dans le champ « Backup (JSON) » — avant, elle partait en pièce jointe et n'arrivait jamais. L'historique est maintenant vraiment gardé en sécurité hors de l'iPad. 💾",
 };
@@ -5303,6 +5402,7 @@ const JA={
 "Legalzinho!":"なかなか いいね！",
 "Legalzinho! 🙂":"なかなか いいね！ 🙂",
 "Idioma do app":"アプリの ことば",
+"Tema do app":"アプリの テーマ","Claro":"あかるい","Escuro":"くらい","Automático":"じどう",
 "Novo perfil":"あたらしい プロフィール",
 "É rapidinho!":"すぐ おわるよ！",
 "Apagar perfil":"プロフィールを けす",
@@ -5503,6 +5603,7 @@ const JA={
 "Você está no pódio! Continue lendo! 🎉":"ひょうしょうだいに のったよ！このまま よんでね！🎉",
 "Todo mundo pode subir: cada página conta! 📖":"みんな のぼれるよ。1ページずつ かぞえるよ！📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 バージョン2.5だよ！このたんまつの どくしょランキングが できたよ。メダルの ひょうしょうだい、こんしゅう・こんげつ・ぜんぶの ページ、どくしょの ひ、よみきった ほんが みられるよ。ひきわけなら みんな おなじ じゅんいだよ。グループの ランキングも すぐ したにあるよ。アイデアを ありがとう、Pedro！🦉",
+"🌗 Versão 2.8! Agora você escolhe o tema da Lili: Claro, Escuro ou Automático, seguindo o aparelho. Toque no sol, na lua ou nas estrelinhas para trocar quando quiser. A escolha fica guardada neste aparelho e XP, ranking, backup e suas leituras não mudaram. 🦉":"🌗 バージョン2.8だよ！リリのテーマを「あかるい」「くらい」「じどう」から えらべるようになったよ。たいよう、つき、ほしを おして、いつでも かえられるよ。えらんだ テーマは この たんまつに ほぞんされるよ。XP、ランキング、バックアップ、よんだ きろくは かわっていないよ。🦉",
 "🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 バージョン2.7だよ！リリに本物のガラスが来たよ：スライドする目印つきの浮かぶナビゲーションバー、ふちが光る半透明のカードとボタン、ぷにっとしたタッチ、転がる数字、星空のダークモード。大事なボタンが上になって、全部読みやすいまま。XP、ランキング、バックアップ、読書記録は変わっていないよ。🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 バージョン2.6だよ！1週間のメールまとめに、きろくのコピーが本文の「Backup (JSON)」欄に入るようになったよ。前はてんぷファイルで送っていたけど、とどいていなかったんだ。これでiPadの外にもしっかり残るよ。💾",
 };
@@ -5725,6 +5826,51 @@ function definirIdioma(k){
 // O botão 🌐 abre o seletor com os 5 idiomas
 function alternarIdioma(){ const m=document.getElementById('menu-idioma'); if(m){ montarMenuIdioma(); m.classList.toggle('aberto'); } }
 document.addEventListener('click',e=>{ const m=document.getElementById('menu-idioma'); if(m && m.classList.contains('aberto') && !e.target.closest('#menu-idioma') && !e.target.closest('#btn-idioma')) m.classList.remove('aberto'); });
+
+/* ===== Tema Claro / Escuro / Automático (2.8) =====
+   A preferência vive separada do progresso/backup. O script no <head>
+   já aplicou o tema antes da pintura; aqui só ligamos o controle. */
+function montarTema(){
+  const pref=window.LiliTema ? LiliTema.preferencia() : 'auto';
+  const b=document.getElementById('btn-tema'), m=document.getElementById('menu-tema');
+  if(b) b.textContent=pref==='claro'?'☀️':(pref==='escuro'?'🌙':'✨');
+  if(m) m.querySelectorAll('[data-tema-opcao]').forEach(op=>{
+    const sel=op.dataset.temaOpcao===pref;
+    op.classList.toggle('sel',sel);
+    op.setAttribute('aria-checked',sel?'true':'false');
+  });
+}
+function fecharTema(){
+  const m=document.getElementById('menu-tema'), b=document.getElementById('btn-tema');
+  if(m) m.classList.remove('aberto');
+  if(b) b.setAttribute('aria-expanded','false');
+}
+function alternarTema(){
+  const m=document.getElementById('menu-tema'), b=document.getElementById('btn-tema');
+  if(!m) return;
+  montarTema();
+  const abrir=!m.classList.contains('aberto');
+  m.classList.toggle('aberto',abrir);
+  if(b) b.setAttribute('aria-expanded',abrir?'true':'false');
+  if(abrir){ const sel=m.querySelector('button.sel'); if(sel) sel.focus(); }
+}
+function definirTema(pref){
+  if(window.LiliTema) LiliTema.definir(pref);
+  montarTema(); fecharTema();
+  const b=document.getElementById('btn-tema'); if(b) b.focus();
+}
+document.addEventListener('click',e=>{
+  const m=document.getElementById('menu-tema');
+  if(m && m.classList.contains('aberto') && !e.target.closest('#menu-tema') && !e.target.closest('#btn-tema')) fecharTema();
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') fecharTema(); });
+document.addEventListener('lili-tema',()=>{
+  montarTema();
+  if(typeof atual!=='undefined' && atual && document.getElementById('tela-painel').classList.contains('ativa')){
+    try{ desenharGrafico(leiturasDoMes()); }catch(e){}
+  }
+});
+montarTema();
 aplicarIdioma();
 </script>
 </body>

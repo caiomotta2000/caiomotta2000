@@ -1,4 +1,4 @@
-/* Leitura 2.7: glass/UX sem mudar regra, XP, ranking, backup ou schema.
+/* Leitura 2.8: glass/UX sem mudar regra, XP, ranking, backup ou schema.
  * Rodar da raiz: node tests/glass.test.js */
 "use strict";
 const assert = require("node:assert");
@@ -9,11 +9,11 @@ const sw = fs.readFileSync(path.join(__dirname, "..", "sw.js"), "utf8");
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log("ok -", name); }
 
-test("versão, changelog e cache 2.7 sincronizados", () => {
-  assert.ok(html.includes("Lili 2.7 · 02/01/2027"));
-  assert.ok(html.includes("['2.7','02/01/2027'"));
-  assert.ok(html.includes("appVersao:'2.7'"));
-  assert.ok(sw.includes("const CACHE='lili-2.7'"));
+test("versão, changelog e cache 2.8 sincronizados", () => {
+  assert.ok(html.includes("Lili 2.8 · 02/01/2027"));
+  assert.ok(html.includes("['2.8','02/01/2027'"));
+  assert.ok(html.includes("appVersao:'2.8'"));
+  assert.ok(sw.includes("const CACHE='lili-2.8'"));
 });
 
 test("glass vanilla com blur, brilho e fallback opaco", () => {
@@ -52,7 +52,7 @@ test("microinterações: mola, press, foco e números rolando", () => {
 });
 
 test("escuro, contraste e alvos grandes para criança", () => {
-  assert.ok(html.includes("@media (prefers-color-scheme:dark)"));
+  assert.ok(html.includes('html[data-tema-efetivo="escuro"]'));
   assert.ok(html.includes("@media (prefers-contrast:more)"));
   assert.ok(html.includes(".btn{min-height:58px"));
   assert.ok(html.includes(".dock button{position:relative;z-index:1;min-height:62px"));
