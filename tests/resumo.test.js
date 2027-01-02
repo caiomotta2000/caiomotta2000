@@ -39,7 +39,7 @@ test("o backup vai como campo de texto no corpo, com o JSON completo", () => {
   const j = JSON.parse(json);
   assert.strictEqual(j.app, "leituraDivertida");
   assert.strictEqual(j.versao, 1);               // formato leituraDivertida_v1
-  assert.strictEqual(j.appVersao, "2.6");
+  assert.strictEqual(j.appVersao, "2.7");
   assert.strictEqual(j.salvoEm, "2026-12-27T15:00:00.000Z");
   assert.deepStrictEqual(j.dados, bancoExemplo); // histórico inteiro, sem corte
 });

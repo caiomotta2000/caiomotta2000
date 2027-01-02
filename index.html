@@ -2,13 +2,14 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Leitura Divertida com a Lili</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lili Leitura">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#7b5cff">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#8fd3ff">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#171233">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -347,18 +348,273 @@
   .rk-local-linha .paginas{font-weight:800;color:var(--roxo);text-align:right;flex-shrink:0}
   .rk-local-msg{margin-top:12px;font-weight:800;text-align:center}
   @media (prefers-reduced-motion: reduce){.tela,.mascote,.mapa-ponto .voce{animation:none!important;transition:none!important}}
+
+  /* ===== 2.7: vidro da Lili (glass) =====
+     Material translúcido só onde ajuda a navegar e destacar. O texto fica
+     sobre superfície forte o bastante para criança ler sem esforço; sem
+     backdrop-filter ou com transparência reduzida, tudo vira opaco. */
+  :root{
+    --texto:#2d2250; --contorno:rgba(45,34,80,.78);
+    --vidro:rgba(255,251,240,.80); --vidro-forte:rgba(255,252,244,.92);
+    --vidro-suave:rgba(255,255,255,.58); --vidro-borda:rgba(255,255,255,.86);
+    --vidro-sombra:0 18px 42px rgba(45,34,80,.20),0 4px 14px rgba(45,34,80,.14);
+    --vidro-brilho:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.34);
+    --mola:cubic-bezier(.34,1.45,.64,1); --suave:cubic-bezier(.22,1,.36,1);
+  }
+  html{scroll-behavior:smooth}
+  body{color:var(--texto);min-height:100dvh;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(circle at 8% 12%,rgba(255,95,162,.30),transparent 30%),
+      radial-gradient(circle at 92% 18%,rgba(123,92,255,.28),transparent 34%),
+      radial-gradient(circle at 50% 88%,rgba(61,220,151,.24),transparent 38%)}
+  .app{max-width:640px;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 126px)}
+  .tela{animation:entra .34s var(--suave)}
+  @keyframes entra{from{opacity:0;transform:translateY(10px) scale(.995)}to{opacity:1;transform:none}}
+  .cartao,.balao,.perfil,.stat,.atalho,.medalha,.rk-local-linha,.rk-linha,.q-item,.resp,
+  .mapa-ponto,.seq-dia,.trofeu,.menu-idioma,.toast{
+    -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%)}
+  .cartao{background:linear-gradient(145deg,rgba(255,255,255,.72),rgba(255,250,240,.78));
+    border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:30px;
+    box-shadow:var(--vidro-brilho),var(--vidro-sombra);padding:20px;margin-bottom:16px}
+  .mascote-area{align-items:center}.balao{margin-bottom:0;background:var(--vidro-forte);border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    border-radius:26px;box-shadow:var(--vidro-brilho),0 14px 32px rgba(45,34,80,.18)}
+  .balao:after{border-right-color:var(--contorno)}
+  .balao:before{border-right-color:rgba(255,252,244,.96)}
+  .titulo-logo{letter-spacing:-.02em;text-shadow:0 3px 0 rgba(45,34,80,.92),0 12px 28px rgba(45,34,80,.24)}
+  h1,h2{letter-spacing:-.015em}
+  .btn,.atalho,.idioma,.rk-periodo,.avatar,.perfil,.opcao,.voltar,.contador button,.paleta button,
+  .btn-musica,.btn-idioma,.dock button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .btn{min-height:58px;border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:22px;
+    background:linear-gradient(145deg,rgba(255,230,120,.96),rgba(255,210,63,.88));
+    box-shadow:var(--vidro-brilho),0 12px 26px rgba(45,34,80,.20);
+    transition:transform .22s var(--mola),box-shadow .22s var(--suave),filter .22s var(--suave)}
+  .btn:hover{filter:brightness(1.03)}
+  .btn:active{transform:scale(.97) translateY(1px);box-shadow:var(--vidro-brilho),0 5px 14px rgba(45,34,80,.18)}
+  .btn.rosa{background:linear-gradient(145deg,rgba(255,128,178,.97),rgba(255,70,145,.92))}
+  .btn.verde{background:linear-gradient(145deg,rgba(112,240,183,.97),rgba(45,205,139,.92))}
+  .btn.azul{background:linear-gradient(145deg,rgba(102,199,255,.97),rgba(38,158,240,.92))}
+  .btn.branco{background:linear-gradient(145deg,rgba(255,255,255,.92),rgba(255,251,240,.78));color:var(--texto)}
+  .btn.peq{min-height:48px;border-width:2px;box-shadow:var(--vidro-brilho),0 8px 18px rgba(45,34,80,.16)}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{
+    outline:4px solid rgba(255,210,63,.95);outline-offset:3px}
+  input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{
+    min-height:56px;border:2px solid var(--contorno);border-radius:18px;background:rgba(255,255,255,.88);
+    box-shadow:inset 0 2px 8px rgba(45,34,80,.08),var(--vidro-brilho);color:var(--texto)}
+  input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(255,210,63,.9),inset 0 2px 8px rgba(45,34,80,.08)}
+  .topo{position:sticky;top:calc(env(safe-area-inset-top,0px) + 8px);z-index:35;
+    background:linear-gradient(145deg,rgba(255,255,255,.62),rgba(255,251,240,.52));
+    border:2px solid var(--vidro-borda);outline:1px solid rgba(45,34,80,.55);border-radius:28px;
+    box-shadow:var(--vidro-brilho),0 14px 34px rgba(45,34,80,.18);padding:10px 12px;margin-bottom:14px;
+    -webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%)}
+  .ola .av{background:rgba(255,255,255,.78);border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    box-shadow:var(--vidro-brilho),0 8px 18px rgba(45,34,80,.16)}
+  .ola b{max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topo-acoes{display:flex;gap:6px;flex-shrink:0}
+  .topo .btn.peq{min-width:48px;min-height:48px;padding:6px 10px;margin:0}
+  #tela-painel.ativa{display:flex;flex-direction:column}
+  #tela-painel .topo{order:1}#tela-painel .mascote-area{order:2}#tela-painel .nivel-cartao{order:3}
+  #tela-painel .stats{order:4}#tela-painel .atalhos{order:5}#tela-painel .grid2{order:6}
+  #tela-painel .seq-cartao{order:7}#tela-painel .mes-cartao{order:8}#tela-painel .estante-cartao{order:9}
+  .nivel-cartao{padding:16px 18px!important;background:linear-gradient(145deg,rgba(255,255,255,.78),rgba(227,212,255,.66))}
+  .nivel-topo{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .nivel-topo b{font-size:1.2rem}.nivel-medalhas{font-weight:800;white-space:nowrap}
+  .meta-barra{height:44px;border:2px solid var(--contorno);background:rgba(255,255,255,.72);
+    box-shadow:inset 0 2px 8px rgba(45,34,80,.12)}
+  .meta-enche,.xp-enche{transition:width .75s var(--suave)}
+  .meta-txt{padding:0 10px;text-align:center;line-height:1.05;text-shadow:0 1px 0 rgba(255,255,255,.75)}
+  .stats{gap:10px;margin-bottom:14px}
+  .stat{border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:24px;padding:12px 6px;
+    box-shadow:var(--vidro-brilho),0 12px 26px rgba(45,34,80,.16)}
+  .stat b{font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .atalhos{gap:12px;margin-bottom:12px}
+  .atalho{min-height:88px;border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:28px;
+    box-shadow:var(--vidro-brilho),0 14px 30px rgba(45,34,80,.18);
+    transition:transform .24s var(--mola),box-shadow .24s var(--suave),filter .24s var(--suave)}
+  .atalho:hover{transform:translateY(-2px) rotate(-.35deg);filter:brightness(1.03)}
+  .atalho:active{transform:scale(.975);box-shadow:var(--vidro-brilho),0 6px 16px rgba(45,34,80,.16)}
+  .atalho .ic{background:rgba(255,255,255,.82);border:2px solid var(--vidro-borda);outline:1px solid rgba(45,34,80,.62);
+    border-radius:20px;box-shadow:var(--vidro-brilho),0 8px 18px rgba(45,34,80,.14)}
+  .grid2{margin:0 0 16px}
+  .atalho.mini{min-height:104px}
+  .voltar{min-height:50px;border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:18px;
+    background:var(--vidro-forte);box-shadow:var(--vidro-brilho),0 10px 22px rgba(45,34,80,.16);
+    transition:transform .22s var(--mola)}
+  .voltar:active{transform:scale(.96)}
+  .idioma,.rk-periodo{min-height:58px;border:2px solid var(--contorno);border-radius:20px;background:rgba(255,255,255,.72);
+    box-shadow:var(--vidro-brilho),0 8px 18px rgba(45,34,80,.12);
+    transition:transform .24s var(--mola),box-shadow .24s var(--suave),background .24s var(--suave)}
+  .idioma:active,.rk-periodo:active{transform:scale(.96)}
+  .idioma.sel,.rk-periodo.sel{transform:translateY(-2px);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 12px 24px rgba(45,34,80,.20)}
+  .perfil{background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,251,240,.66));
+    border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    box-shadow:var(--vidro-brilho),0 14px 30px rgba(45,34,80,.16);transition:transform .24s var(--mola),box-shadow .24s var(--suave)}
+  .perfil:active{transform:scale(.97)}
+  .perfil.sel{background:linear-gradient(145deg,rgba(255,243,196,.96),rgba(255,224,130,.82));transform:translateY(-3px) scale(1.02)}
+  .perfil .del{width:44px;height:44px;background:rgba(255,255,255,.9);border:2px solid var(--contorno)}
+  .avatar{width:60px;height:60px;background:rgba(255,255,255,.78);border:2px solid var(--contorno);
+    transition:transform .24s var(--mola),box-shadow .24s var(--suave)}
+  .avatar.sel{transform:scale(1.12);box-shadow:0 0 0 3px #fff,0 10px 22px rgba(45,34,80,.2)}
+  .seq-dia{border:2px solid rgba(45,34,80,.62);background:rgba(255,255,255,.72);box-shadow:var(--vidro-brilho)}
+  .seq-dia.hoje{transform:scale(1.05)}
+  .opcao{border:2px solid var(--contorno);box-shadow:var(--vidro-brilho),0 10px 22px rgba(45,34,80,.14);
+    transition:transform .22s var(--mola),box-shadow .22s var(--suave)}
+  .opcao:active{transform:scale(.98)}
+  .medalha,.rk-local-linha,.rk-linha,.q-item,.resp,.mapa-ponto,.trofeu{
+    border:2px solid rgba(45,34,80,.62);background:rgba(255,255,255,.76);
+    box-shadow:var(--vidro-brilho),0 10px 24px rgba(45,34,80,.13)}
+  .mapa-ponto{transition:transform .24s var(--mola),box-shadow .24s var(--suave)}
+  .mapa-ponto:active{transform:scale(.98)}
+  .rk-local-linha{display:grid;grid-template-columns:42px 38px minmax(0,1fr);align-items:start}
+  .rk-local-linha .paginas{grid-column:3;text-align:left}
+  .rk-local-linha .pos,.rk-local-linha .av{padding-top:2px}
+  .rk-local-linha .quem small{line-height:1.25}
+  .rk-local-linha .paginas{padding-top:4px}
+  .livro .capa,.det-topo .capa,.capa-preview{border:2px solid var(--contorno);border-radius:16px;
+    box-shadow:var(--vidro-brilho),0 12px 24px rgba(45,34,80,.18)}
+  .upload{border:3px dashed rgba(45,34,80,.62);background:rgba(255,255,255,.66);border-radius:24px}
+  .toast{background:rgba(45,34,80,.88);border:2px solid rgba(255,255,255,.72);border-radius:24px;
+    box-shadow:0 18px 40px rgba(45,34,80,.28);bottom:calc(env(safe-area-inset-bottom,0px) + 104px);
+    transition:transform .34s var(--mola),opacity .24s var(--suave);opacity:0}
+  .toast.mostra{opacity:1}
+  .btn-musica,.btn-idioma{bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:45;
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,251,240,.62));
+    border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);
+    box-shadow:var(--vidro-brilho),0 14px 30px rgba(45,34,80,.20);
+    -webkit-backdrop-filter:blur(18px) saturate(165%);backdrop-filter:blur(18px) saturate(165%);
+    transition:transform .24s var(--mola),box-shadow .24s var(--suave)}
+  .btn-musica:active,.btn-idioma:active{transform:scale(.94)}
+  .menu-idioma{bottom:calc(env(safe-area-inset-bottom,0px) + 156px);background:var(--vidro-forte);
+    border:2px solid var(--vidro-borda);outline:1px solid var(--contorno);border-radius:24px;
+    box-shadow:var(--vidro-brilho),var(--vidro-sombra);padding:10px}
+  .menu-idioma button{min-height:50px;border:2px solid rgba(45,34,80,.55);background:rgba(255,255,255,.72)}
+  .versao-app{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 96px);z-index:45;
+    font:800 .82rem inherit;color:var(--texto);background:rgba(255,251,240,.72);
+    border:2px solid var(--vidro-borda);outline:1px solid rgba(45,34,80,.55);border-radius:999px;
+    padding:8px 12px;cursor:pointer;box-shadow:var(--vidro-brilho),0 10px 24px rgba(45,34,80,.16);
+    -webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%)}
+  body.sem-dock .btn-musica,body.sem-dock .btn-idioma,body.sem-dock .versao-app{
+    bottom:calc(env(safe-area-inset-bottom,0px) + 16px)}
+  body.sem-dock .menu-idioma{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}
+  .versoes-modal{display:none;position:fixed;inset:0;z-index:70;overflow:auto;
+    padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 18px);
+    background:rgba(45,34,80,.38);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+  .versoes-modal .cartao{max-width:560px;margin:20px auto;background:var(--vidro-forte)}
+  .dock{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);z-index:50;
+    width:min(560px,calc(100% - 24px));transform:translateX(-50%) translateY(130%);opacity:0;pointer-events:none;
+    display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:8px;border-radius:30px;
+    background:linear-gradient(145deg,rgba(255,255,255,.66),rgba(255,251,240,.48));
+    border:2px solid var(--vidro-borda);outline:1px solid rgba(45,34,80,.58);
+    box-shadow:var(--vidro-brilho),0 22px 48px rgba(45,34,80,.26);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+    transition:transform .38s var(--mola),opacity .24s var(--suave)}
+  body.com-dock .dock{transform:translateX(-50%);opacity:1;pointer-events:auto}
+  .dock-indicador{position:absolute;top:8px;left:8px;width:calc((100% - 24px)/5);height:calc(100% - 16px);
+    border-radius:23px;background:linear-gradient(145deg,rgba(255,230,120,.96),rgba(255,210,63,.82));
+    border:2px solid rgba(255,255,255,.9);outline:1px solid rgba(45,34,80,.55);
+    box-shadow:var(--vidro-brilho),0 10px 22px rgba(45,34,80,.18);
+    transition:transform .38s var(--mola)}
+  .dock button{position:relative;z-index:1;min-height:62px;border:0;background:transparent;color:var(--texto);
+    font:inherit;font-weight:800;font-size:.72rem;line-height:1.05;cursor:pointer;border-radius:23px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:5px 2px;
+    transition:transform .22s var(--mola),opacity .22s var(--suave)}
+  .dock button .dock-ic{font-size:1.45rem;line-height:1}
+  .dock button:active{transform:scale(.93)}
+  .dock button[aria-current="page"]{opacity:1}
+  .dock button:not([aria-current="page"]){opacity:.72}
+  @media (min-width:760px){
+    .app{max-width:760px;padding-left:22px;padding-right:22px}
+    .atalhos{grid-template-columns:1fr 1fr}
+    .atalhos>.atalho:first-child{grid-column:1/-1}
+    .grid2{grid-template-columns:repeat(4,1fr)}
+    .stats{gap:14px}.stat{padding:16px 8px}.stat b{font-size:2.15rem}
+    .mascote{width:132px}.balao{font-size:1.22rem}
+    .perfis{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+  }
+  @media (max-width:430px){
+    .app{padding-left:12px;padding-right:12px}
+    .cartao{padding:17px;border-radius:27px}
+    .topo{padding:9px}.ola{gap:7px}.ola .av{width:50px;height:50px}.ola b{font-size:1.28rem;max-width:22vw}
+    .topo .btn.peq{min-width:44px;padding:5px 7px}
+    .mascote{width:92px}.balao{font-size:1.02rem;margin-bottom:22px}
+    .stats{gap:8px}.stat b{font-size:1.55rem}.stat span{font-size:.82rem}
+    .atalho{font-size:1.22rem;padding:13px 15px}.atalho .ic{width:54px;height:54px}
+    .seq-semana{gap:4px}.seq-dia{border-radius:12px}.seq-dia small{font-size:.68rem}
+  }
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    .cartao,.balao,.topo,.dock,.menu-idioma,.versoes-modal .cartao{background:var(--papel)}
+    .btn-musica,.btn-idioma,.versao-app{background:#fff}
+  }
+  @media (prefers-reduced-transparency:reduce){
+    .cartao,.balao,.perfil,.stat,.atalho,.medalha,.rk-local-linha,.rk-linha,.q-item,.resp,
+    .mapa-ponto,.seq-dia,.trofeu,.menu-idioma,.toast,.topo,.dock,.btn-musica,.btn-idioma,.versao-app,.versoes-modal{
+      -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    .cartao,.balao,.topo,.dock,.menu-idioma,.versoes-modal .cartao{background:var(--papel)}
+    .btn-musica,.btn-idioma,.versao-app{background:#fff}
+    body::before{display:none}
+  }
+  @media (prefers-contrast:more){
+    .cartao,.balao,.topo,.dock,.perfil,.stat,.atalho{outline-width:2px}
+    .dock button:not([aria-current="page"]){opacity:1}
+  }
+  @media (prefers-color-scheme:dark){
+    :root{--texto:#fff8e8;--contorno:rgba(255,248,232,.72);--papel:#241d4d;
+      --vidro:rgba(42,34,86,.82);--vidro-forte:rgba(48,39,96,.94);--vidro-suave:rgba(255,255,255,.14);
+      --vidro-borda:rgba(255,255,255,.38);
+      --vidro-sombra:0 20px 46px rgba(0,0,0,.38),0 4px 16px rgba(0,0,0,.28);
+      --vidro-brilho:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 0 rgba(255,255,255,.10)}
+    body{background:#171233;background-image:
+      radial-gradient(circle at 15% 18%,rgba(255,255,255,.92) 0 3px,transparent 4px),
+      radial-gradient(circle at 78% 12%,rgba(255,255,255,.8) 0 2px,transparent 3px),
+      radial-gradient(circle at 88% 30%,rgba(255,210,63,.75) 0 2px,transparent 3px),
+      linear-gradient(#171233 0%,#2a2160 68%,#174d3a 68%,#123d2e 100%)}
+    .cartao{background:linear-gradient(145deg,rgba(58,47,112,.82),rgba(36,29,77,.86))}
+    .balao,.menu-idioma,.versoes-modal .cartao{background:var(--vidro-forte)}
+    .balao:before{border-right-color:rgba(48,39,96,.96)}
+    .topo,.dock{background:linear-gradient(145deg,rgba(58,47,112,.72),rgba(36,29,77,.62))}
+    .ola .av,.atalho .ic,.avatar,.perfil .del{background:rgba(255,255,255,.16)}
+    .perfil{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.82));color:var(--texto)}
+    .perfil.sel{background:linear-gradient(145deg,rgba(255,230,120,.96),rgba(255,210,63,.88));color:#2d2250}
+    .perfil.novo{background:rgba(255,255,255,.10)}
+    input[type=text],input[type=number],input[type=password],input[type=date],select,textarea{
+      background:rgba(23,18,51,.82);color:var(--texto);border-color:rgba(255,248,232,.72)}
+    .btn.branco,.voltar,.idioma,.rk-periodo,.menu-idioma button{background:rgba(255,255,255,.16);color:var(--texto)}
+    .idioma.sel.pt,.idioma.sel.es,.rk-periodo.sel{color:#2d2250}
+    .stat,.atalho{color:#2d2250}
+    .seq-dia,.medalha,.rk-local-linha,.rk-linha,.q-item,.resp,.mapa-ponto,.trofeu,.upload{
+      background:rgba(255,255,255,.13);color:var(--texto)}
+    .seq-dia.leu{background:rgba(61,220,151,.34)}.seq-dia.escudo{background:rgba(58,180,255,.34)}
+    .seq-dia.falhado{background:rgba(255,255,255,.08)}.mapa-ponto.conquistado{background:rgba(61,220,151,.30)}
+    .mapa-ponto.atual{background:rgba(255,210,63,.88);color:#2d2250}.mapa-ponto.futuro{background:rgba(255,255,255,.08)}
+    .rk-local-linha.eu,.rk-linha.eu{background:rgba(255,210,63,.88);color:#2d2250}
+    .opcao{background:rgba(255,255,255,.16);color:var(--texto)}
+    .opcao:nth-child(1){background:rgba(255,210,63,.34)}.opcao:nth-child(2){background:rgba(58,180,255,.34)}
+    .opcao:nth-child(3){background:rgba(255,95,162,.34)}
+    .btn-musica,.btn-idioma,.versao-app{background:linear-gradient(145deg,rgba(58,47,112,.86),rgba(36,29,77,.72));color:var(--texto)}
+    .btn-idioma small{color:var(--texto)}
+    .dock button{color:var(--texto)}.dock button[aria-current="page"]{color:#2d2250}
+    .meta-barra{background:rgba(23,18,51,.72)}.meta-txt{text-shadow:0 1px 0 rgba(0,0,0,.35)}
+    .erro{color:#ffb3cd}.seq-recorde,.seq-escudo,.mapa-faltam,.rk-local-linha .paginas,.rk-linha .xp{color:#ffd23f}
+    .certificado{color:#2d2250}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    .tela,.mascote,.mapa-ponto .voce,.btn-musica.tocando{animation:none!important}
+    *,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+    .atalho:hover,.perfil.sel,.idioma.sel,.rk-periodo.sel{transform:none}
+  }
 </style>
 </head>
-<body>
+<body class="sem-dock">
 <button id="btn-idioma" class="btn-idioma" aria-label="Idioma do app" onclick="alternarIdioma()">🇧🇷<small>PT</small></button>
 <div id="menu-idioma" class="menu-idioma" data-notr="1"></div>
 <button id="btn-musica" class="btn-musica mudo" aria-label="Ligar ou desligar a música" onclick="alternarMusica()">🔇</button>
 <div class="app">
 
   <!-- LOGIN -->
-  <button id="versao-app" onclick="abrirVersoes()" style="position:fixed;right:10px;bottom:8px;font-size:.8rem;font-weight:700;opacity:.7;z-index:50;background:none;border:none;font-family:inherit;color:inherit;text-decoration:underline;cursor:pointer">Lili 2.6 · 31/12/2026</button>
-  <div id="versoes-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;overflow:auto;padding:20px" onclick="if(event.target===this)this.style.display='none'">
-    <div class="cartao" style="max-width:560px;margin:20px auto"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
+  <button id="versao-app" class="versao-app" onclick="abrirVersoes()">Lili 2.7 · 02/01/2027</button>
+  <div id="versoes-modal" class="versoes-modal" onclick="if(event.target===this)this.style.display='none'">
+    <div class="cartao"><h2>🗒️ Histórico de versões</h2><div id="versoes-lista"></div>
     <button class="btn verde" onclick="document.getElementById('versoes-modal').style.display='none'">Fechar</button></div>
   </div>
   <section id="tela-login" class="tela ativa">
@@ -393,14 +649,14 @@
   <section id="tela-painel" class="tela">
     <div class="topo">
       <div class="ola"><div class="av" id="p-avatar">🦊</div><div><small>Olá,</small><b id="p-nome">Leitor</b></div></div>
-      <div style="display:flex;gap:6px"><button class="btn peq" data-ir="historico" title="Histórico">📜</button><button class="btn peq" data-ir="feedback" title="Enviar feedback">💌</button><button class="btn peq" data-ir="resumo" title="Área dos pais">👨‍👩‍👦</button><button class="btn peq branco" id="btn-sair">Sair 👋</button></div>
+      <div class="topo-acoes"><button class="btn peq" data-ir="historico" title="Histórico" aria-label="Histórico">📜</button><button class="btn peq" data-ir="feedback" title="Enviar feedback" aria-label="Enviar feedback">💌</button><button class="btn peq" data-ir="resumo" title="Área dos pais" aria-label="Área dos pais">👨‍👩‍👦</button><button class="btn peq branco" id="btn-sair">Sair 👋</button></div>
     </div>
     <div class="mascote-area">
       <div class="mascote" id="m-painel"></div>
       <div class="balao" id="balao-painel">Que bom te ver!</div>
     </div>
-    <div class="cartao" style="padding:12px 16px;cursor:pointer" data-ir="medalhas">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b id="nivel-nome" style="font-size:1.2rem">Nível 1</b><span style="font-weight:800">🏅 Medalhas ➜</span></div>
+    <div class="cartao nivel-cartao" style="cursor:pointer" data-ir="medalhas">
+      <div class="nivel-topo"><b id="nivel-nome">Nível 1</b><span class="nivel-medalhas">🏅 Medalhas ➜</span></div>
       <div class="meta-barra"><div class="xp-enche" id="xp-enche" style="width:0"></div><div class="meta-txt" id="xp-txt" style="font-size:.9rem"></div></div>
     </div>
     <div class="stats">
@@ -414,7 +670,7 @@
       <div class="seq-msg" id="seq-msg"></div>
       <div class="seq-escudo" id="seq-escudo"></div>
     </div>
-    <div class="cartao">
+    <div class="cartao mes-cartao">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <h2 id="titulo-mes" style="margin:0">Meu mês</h2>
         <button class="btn peq" id="btn-meta">🎯 Meta</button>
@@ -437,7 +693,7 @@
       <button class="atalho mini" style="background:#c8f5dc" data-ir="palavras"><span class="ic">🔤</span>Palavras</button>
       <button class="atalho mini" style="background:#ffe1c4" data-ir="medalhas"><span class="ic">🏅</span>Medalhas</button>
     </div>
-    <div class="cartao">
+    <div class="cartao estante-cartao">
       <h2>Minha estante 📚</h2>
       <div class="estante" id="estante"></div>
     </div>
@@ -720,7 +976,15 @@
   </section>
 
 </div>
-<div class="toast" id="toast"></div>
+<nav class="dock" id="dock" aria-label="Navegação principal">
+  <span class="dock-indicador" id="dock-indicador" aria-hidden="true"></span>
+  <button type="button" data-ir="painel" aria-current="page"><span class="dock-ic">🏠</span>Início</button>
+  <button type="button" data-ir="registrar"><span class="dock-ic">📖</span>Registrar</button>
+  <button type="button" data-ir="mapa"><span class="dock-ic">🗺️</span>Mapa</button>
+  <button type="button" data-ir="medalhas"><span class="dock-ic">🏅</span>Medalhas</button>
+  <button type="button" data-ir="ranking"><span class="dock-ic">🏆</span>Ranking</button>
+</nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="restaurar-arq" accept=".json,application/json" style="display:none">
 
 <script>
@@ -862,9 +1126,42 @@ function confete(){
 }
 
 /* ============ NAVEGAÇÃO ============ */
+const DOCK_TELAS=['painel','registrar','mapa','medalhas','ranking'];
+function atualizarDock(tela){
+  const equivalentes={quiz:'registrar',diario:'registrar',crono:'registrar',adicionar:'painel',quero:'painel',
+    palavras:'painel',historico:'painel',feedback:'painel',resumo:'painel',recomendar:'painel',
+    livro:'painel',terminei:'painel',certificado:'painel',pais:'painel',apagar:'painel'};
+  const destino=DOCK_TELAS.includes(tela)?tela:(equivalentes[tela]||'painel');
+  const mostrar=!!atual && tela!=='login';
+  document.body.classList.toggle('com-dock',mostrar);
+  document.body.classList.toggle('sem-dock',!mostrar);
+  document.querySelectorAll('#dock button').forEach((b,i)=>{
+    if(b.dataset.ir===destino) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+    if(b.dataset.ir===destino){
+      const ind=document.getElementById('dock-indicador');
+      if(ind) ind.style.transform=`translateX(calc(${i} * (100% + 2px)))`;
+    }
+  });
+}
+function animarNumero(el, valor, sufixo=''){
+  if(!el) return;
+  const fim=Number(valor)||0, inicio=Number(el.dataset.valor||0);
+  el.dataset.valor=String(fim);
+  const reduzido=window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduzido || inicio===fim){ el.textContent=fim+sufixo; return; }
+  if(el._animNumero) cancelAnimationFrame(el._animNumero);
+  const t0=performance.now(), dur=480;
+  const passo=t=>{
+    const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(inicio+(fim-inicio)*e)+sufixo;
+    if(p<1) el._animNumero=requestAnimationFrame(passo);
+  };
+  el._animNumero=requestAnimationFrame(passo);
+}
 function ir(tela){
   document.querySelectorAll('.tela').forEach(t=>t.classList.remove('ativa'));
   document.getElementById('tela-'+tela).classList.add('ativa');
+  atualizarDock(tela);
   window.scrollTo(0,0);
   if(tela==='painel') montarPainel();
   if(tela==='registrar') montarRegistrar();
@@ -1036,9 +1333,9 @@ function montarPainel(){
   document.getElementById('p-nome').textContent=atual;
   document.getElementById('p-avatar').textContent=user.avatar;
   const mes=leiturasDoMes(), total=mes.reduce((s,l)=>s+l.paginas,0), seq=sequencia();
-  document.getElementById('s-paginas').textContent=total;
-  document.getElementById('s-livros').textContent=user.livros.filter(l=>l.status!=='quero').length;
-  document.getElementById('s-sequencia').textContent=seq+'🔥';
+  animarNumero(document.getElementById('s-paginas'),total);
+  animarNumero(document.getElementById('s-livros'),user.livros.filter(l=>l.status!=='quero').length);
+  animarNumero(document.getElementById('s-sequencia'),seq,'🔥');
   montarSequencia();
   document.getElementById('titulo-mes').textContent='Meu '+MESES[new Date().getMonth()]+' 📅';
   const pct=Math.min(100,Math.round(total/user.meta*100));
@@ -1077,7 +1374,9 @@ function desenharGrafico(mes){
   const leg=document.getElementById('legenda-grafico');
   if(leg) leg.innerHTML=series.map(k=>`<span><i style="background:${IDIOMAS_LEITURA[k].cor}"></i>${bandeira(k)} ${nomeLang(k)}</span>`).join('');
   const esq=28, base=H-22, topo=10, larg=(W-esq-4)/diasMes;
-  g.font='bold 11px "Baloo 2",sans-serif'; g.fillStyle='#2d2250'; g.strokeStyle='rgba(45,34,80,.15)'; g.lineWidth=1;
+  const escuro=window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const corTexto=escuro?'#fff8e8':'#2d2250';
+  g.font='bold 11px "Baloo 2",sans-serif'; g.fillStyle=corTexto; g.strokeStyle=escuro?'rgba(255,248,232,.22)':'rgba(45,34,80,.15)'; g.lineWidth=1;
   for(let i=0;i<=4;i++){
     const y=base-(base-topo)*i/4; g.beginPath(); g.moveTo(esq,y); g.lineTo(W,y); g.stroke();
     g.fillText(Math.round(max*i/4), 0, y+4);
@@ -1092,9 +1391,9 @@ function desenharGrafico(mes){
     const x=esq+i*larg+larg*.15, w=larg*.7;
     let acum=0; series.forEach(k=>{ const h=(base-topo)*dados[k][i]/max; barra(x,base-acum-h,w,h,IDIOMAS_LEITURA[k].cor); acum+=h; });
     if(i===hoje.getDate()-1){ g.fillStyle='#ff5fa2'; g.beginPath(); g.arc(x+w/2,base+8,4,0,7); g.fill(); }
-    if((i+1)%5===0||i===0){ g.fillStyle='#2d2250'; g.textAlign='center'; g.fillText(i+1,x+w/2,H-2); g.textAlign='left'; }
+    if((i+1)%5===0||i===0){ g.fillStyle=corTexto; g.textAlign='center'; g.fillText(i+1,x+w/2,H-2); g.textAlign='left'; }
   }
-  g.strokeStyle='#2d2250'; g.lineWidth=3; g.beginPath(); g.moveTo(esq,base); g.lineTo(W,base); g.stroke();
+  g.strokeStyle=corTexto; g.lineWidth=3; g.beginPath(); g.moveTo(esq,base); g.lineTo(W,base); g.stroke();
 }
 function paginasDoLivro(idl){ return u().leituras.filter(l=>l.livro===idl).reduce((s,l)=>s+l.paginas,0); }
 function montarEstante(){
@@ -2178,7 +2477,7 @@ ${resp.length?resp.join('\n'):'  nenhuma nesta semana'}`);
 // o serviço entrega de verdade. O anexo continua sendo tentado, mas quem
 // vale como backup é o campo “Backup (JSON)”.
 function montarCamposResumo(assunto, resumo, banco, salvoEm, hoje){
-  const json=JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.6', salvoEm, dados:banco});
+  const json=JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.7', salvoEm, dados:banco});
   const kb=Math.max(1, Math.round(json.length/1024));
   const instrucao=`Cópia completa do histórico no campo “Backup (JSON)” abaixo (${kb} KB). Para restaurar: copie todo o conteúdo desse campo, salve como um arquivo .json e, no app, use “📂 Trazer histórico de um arquivo”. Se o e-mail inserir quebras de linha no meio do texto, não tem problema: o app ignora.`;
   return {
@@ -2434,6 +2733,7 @@ function montarLog(){
 
 /* ============ HISTÓRICO DE VERSÕES ============ */
 const VERSOES=[
+ ['2.7','02/01/2027','🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉'],
  ['2.6','31/12/2026','📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾'],
  ['2.5','31/12/2026','🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉'],
  ['2.3.1','31/12/2026','⭐ Versão 2.3.1! Correção importante: agora cada página lida vale mesmo 1 XP, além do XP do quiz do capítulo. As páginas que você já tinha registrado também entraram na conta, sem tirar nenhum XP. Obrigada por avisar, Pedro! 🦉'],
@@ -2860,7 +3160,7 @@ function abrirApagarPerfil(nome){
 }
 function backupDoPerfil(nome){
   const us=banco.usuarios[nome];
-  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.6', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
+  return JSON.stringify({app:'leituraDivertida', versao:1, appVersao:'2.7', perfil:nome, salvoEm:new Date().toISOString(), dados:{usuarios:{[nome]:us}, ultimo:nome}});
 }
 function mostrarApagar(nome){
   const us=banco.usuarios[nome], cx=document.getElementById('apagar-caixa'); if(!us) return;
@@ -3343,6 +3643,7 @@ const EN={
 'Você está no pódio! Continue lendo! 🎉':'You are on the podium! Keep reading! 🎉',
 'Todo mundo pode subir: cada página conta! 📖':'Everyone can climb: every page counts! 📖',
 '🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉':'🏆 Version 2.5! The Readers Ranking on this device is here: a podium with medals, pages this week, this month and in total, reading days and books finished. If it\'s a tie, everyone shares the same place! The group ranking is still right below. Thanks for the idea, Pedro! 🦉',
+'🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉':'🫧 Version 2.7! Lili got real glass: a floating navigation bar with a sliding indicator, translucent cards and buttons with glowing edges, springy taps, rolling numbers and a starry-night dark mode. The main action moved up on the panel and everything stays easy to read. XP, ranking, backup and your readings did not change. 🦉',
 '📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾':'📧 Version 2.6! The weekly email summary now carries the copy of the history in the message body, in the “Backup (JSON)” field — before it went as an attachment and never arrived. Now the history is truly kept safe outside the iPad. 💾',
 };
 const ES={
@@ -3962,6 +4263,7 @@ const ES={
 "Você está no pódio! Continue lendo! 🎉":"¡Estás en el podio! ¡Sigue leyendo! 🎉",
 "Todo mundo pode subir: cada página conta! 📖":"Todos pueden subir: ¡cada página cuenta! 📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 ¡Versión 2.5! Llegó el Ranking de lectores en este dispositivo: podio con medallas, páginas de esta semana, de este mes y en total, días de lectura y libros terminados. Si hay empate, todos comparten el mismo lugar. El ranking del grupo sigue justo debajo. ¡Gracias por la idea, Pedro! 🦉",
+"🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 ¡Versión 2.7! Lili tiene vidrio de verdad: barra de navegación flotante con indicador que se desliza, tarjetas y botones translúcidos con brillo en los bordes, toque elástico, números que ruedan y modo oscuro de noche estrellada. La acción principal subió en el panel y todo sigue siendo fácil de leer. XP, ranking, copia de seguridad y tus lecturas no cambiaron. 🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 ¡Versión 2.6! El resumen semanal por correo ahora lleva la copia del historial en el cuerpo del mensaje, en el campo “Backup (JSON)”: antes iba como adjunto y no llegaba. Así el historial queda guardado de verdad fuera del iPad. 💾",
 };
 const FR={
@@ -4581,6 +4883,7 @@ const FR={
 "Você está no pódio! Continue lendo! 🎉":"Tu es sur le podium ! Continue à lire ! 🎉",
 "Todo mundo pode subir: cada página conta! 📖":"Tout le monde peut monter : chaque page compte ! 📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 Version 2.5 ! Le Classement des lecteurs sur cet appareil est là : un podium avec des médailles, les pages de cette semaine, de ce mois et au total, les jours de lecture et les livres terminés. En cas d'égalité, tout le monde partage la même place ! Le classement du groupe est toujours juste en dessous. Merci pour l'idée, Pedro ! 🦉",
+"🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 Version 2.7 ! Lili a du vrai verre : barre de navigation flottante avec indicateur qui glisse, cartes et boutons translucides aux bords brillants, toucher élastique, nombres qui défilent et mode sombre de nuit étoilée. L’action principale est montée dans le panneau et tout reste facile à lire. XP, classement, sauvegarde et tes lectures n’ont pas changé. 🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 Version 2.6 ! Le résumé hebdomadaire par e-mail contient maintenant la copie de l'historique dans le corps du message, dans le champ « Backup (JSON) » — avant, elle partait en pièce jointe et n'arrivait jamais. L'historique est maintenant vraiment gardé en sécurité hors de l'iPad. 💾",
 };
 const JA={
@@ -5200,6 +5503,7 @@ const JA={
 "Você está no pódio! Continue lendo! 🎉":"ひょうしょうだいに のったよ！このまま よんでね！🎉",
 "Todo mundo pode subir: cada página conta! 📖":"みんな のぼれるよ。1ページずつ かぞえるよ！📖",
 "🏆 Versão 2.5! Chegou o Ranking de Leitores neste aparelho: pódio com medalhas, páginas desta semana, deste mês e no total, dias de leitura e livros terminados. Empatou, todo mundo fica no mesmo lugar! O ranking da turma continua logo abaixo. Obrigada pela ideia, Pedro! 🦉":"🏆 バージョン2.5だよ！このたんまつの どくしょランキングが できたよ。メダルの ひょうしょうだい、こんしゅう・こんげつ・ぜんぶの ページ、どくしょの ひ、よみきった ほんが みられるよ。ひきわけなら みんな おなじ じゅんいだよ。グループの ランキングも すぐ したにあるよ。アイデアを ありがとう、Pedro！🦉",
+"🫧 Versão 2.7! A Lili ganhou vidro de verdade: barra de navegação flutuante com indicador que desliza, cartões e botões translúcidos com brilho nas bordas, toque elástico, números que rolam e modo escuro de noite estrelada. A ação principal subiu no painel e tudo continua fácil de ler. XP, ranking, backup e suas leituras não mudaram. 🦉":"🫧 バージョン2.7だよ！リリに本物のガラスが来たよ：スライドする目印つきの浮かぶナビゲーションバー、ふちが光る半透明のカードとボタン、ぷにっとしたタッチ、転がる数字、星空のダークモード。大事なボタンが上になって、全部読みやすいまま。XP、ランキング、バックアップ、読書記録は変わっていないよ。🦉",
 "📧 Versão 2.6! O resumo semanal por e-mail agora leva a cópia do histórico no corpo da mensagem, no campo “Backup (JSON)” — antes ela ia como anexo e não chegava. Assim o histórico fica guardado de verdade fora do iPad. 💾":"📧 バージョン2.6だよ！1週間のメールまとめに、きろくのコピーが本文の「Backup (JSON)」欄に入るようになったよ。前はてんぷファイルで送っていたけど、とどいていなかったんだ。これでiPadの外にもしっかり残るよ。💾",
 };
 const DIC={en:EN, es:ES, fr:FR, ja:JA};
