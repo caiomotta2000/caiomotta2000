@@ -7,8 +7,16 @@
  * nela; o aviso de atualização só aparece com versão maior publicada. */
 (function (g) {
   "use strict";
-  var PAINEL_VERSAO = "2.8.0";
+  var PAINEL_VERSAO = "2.9.0";
   var PAINEL_CHANGELOG = [
+    {
+      versao: "2.9.0", data: "2027-01-02",
+      itens: [
+        "Atribuição de performance na aba Performance: no dia, impacto por classe ou moeda em p.p. do patrimônio no início do dia e em R$, com caixa, detalhe no toque e fechamento com resíduo.",
+        "Em mês/ano, retorno decomposto contra o CDI (base + excesso em p.p.), com Ibovespa, IPCA e ganho real ao lado.",
+        "Alocação, seleção e câmbio puro aparecem como lacuna declarada com a série necessária — sem número estimado onde a fonte não sustenta."
+      ]
+    },
     {
       versao: "2.8.0", data: "2027-01-02",
       itens: [

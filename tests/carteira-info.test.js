@@ -51,7 +51,7 @@ test("textos migrados: fora da superfície, dentro do (i)", () => {
     "Não é apuração oficial",
     "Capturado = lucro aberto sobre o custo",
     "Todos os sinais desta aba seguem",
-    "Contribuição por classe/objetivo não entra",
+    "Contribuição por classe no período longo não entra aqui",
     "Teto estimado: supõe caixa rendendo zero",
     "filtro de sanidade (upside plausível entre -80% e ",
     "Toque numa posição para ver os lotes"])
@@ -160,7 +160,7 @@ test("8 abas limpas, (i) funcional, essenciais visíveis", () => {
   for (const frase of ["sem impostos e sem aportes",
     "Volatilidade: desvio-padrão", "Não é apuração oficial",
     "Capturado = lucro aberto", "Todos os sinais desta aba seguem",
-    "Contribuição por classe/objetivo não entra",
+    "Contribuição por classe no período longo não entra aqui",
     "Teto estimado: supõe", "Toque numa posição para ver os lotes",
     "filtro de sanidade"])
     assert.ok(!tudo.includes(frase), "fora da superfície: " + frase);
